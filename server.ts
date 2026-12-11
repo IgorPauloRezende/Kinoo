@@ -118,7 +118,7 @@ function getApiKey(): string | null {
 
 function sanitizeImagePath(
   rawPath: unknown,
-  size: 'w500' | 'w1280' | 'original',
+  size: 'w500' | 'w780' | 'w1280' | 'original',
 ): string | undefined {
   if (typeof rawPath !== 'string') return undefined;
   if (!/^\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/i.test(rawPath)) return undefined;
@@ -263,7 +263,7 @@ function mapRawItem(
   const title = (item.title || item.name || '').trim();
   const dateStr = item.release_date || item.first_air_date || '';
   const year = /^\d{4}/.test(dateStr) ? dateStr.slice(0, 4) : '';
-  const poster = sanitizeImagePath(item.poster_path, 'w500');
+  const poster = sanitizeImagePath(item.poster_path, 'w780');
   const backdrop = sanitizeImagePath(item.backdrop_path, 'w1280');
 
   if (!poster || !title) return null;

@@ -315,7 +315,7 @@ function TrendingPosterCard({
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer ${
+      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:z-10 hover:scale-[1.045] active:scale-[0.99] ${
         showRank
           ? isDoubleDigit
             ? 'w-[188px] sm:w-[220px] md:w-[236px] pl-9 sm:pl-10'
@@ -323,42 +323,49 @@ function TrendingPosterCard({
           : 'w-[158px] sm:w-[184px] md:w-[198px]'
       }`}
     >
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:scale-[1.035] group-hover:border-[#E50914] group-hover:shadow-[0_14px_40px_rgba(229,9,20,0.28)]">
-        {imgError ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
-            <Film className="h-7 w-7 text-[#ff3b43]" />
-            <span className="font-display text-sm font-bold text-white">{item.title}</span>
-          </div>
-        ) : (
-          <img
-            src={item.poster}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          />
-        )}
-
-        {/* Measured bottom contrast scrim + title offset away from the rank numeral */}
+      <div className="relative aspect-[3/4] w-full">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+          className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 z-10"
         />
-        <div
-          className={`absolute bottom-3 z-10 ${
-            showRank
-              ? isDoubleDigit
-                ? 'left-14 right-3 sm:left-16'
-                : 'left-11 right-3 sm:left-12'
-              : 'inset-x-3'
-          }`}
-        >
-          <p className="font-display text-[13px] sm:text-sm font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] truncate">
-            {item.title}
-          </p>
-          <p className="mt-0.5 text-[11px] text-white/70 truncate">{item.genre}</p>
+
+        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
+          {imgError ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
+              <Film className="h-7 w-7 text-[#ff3b43]" />
+              <span className="font-display text-sm font-bold text-white">{item.title}</span>
+            </div>
+          ) : (
+            <img
+              src={item.poster}
+              alt={item.title}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
+            />
+          )}
+
+          {/* Measured bottom contrast scrim + title offset away from the rank numeral */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+          />
+          <div
+            className={`absolute bottom-3 z-10 ${
+              showRank
+                ? isDoubleDigit
+                  ? 'left-14 right-3 sm:left-16'
+                  : 'left-11 right-3 sm:left-12'
+                : 'inset-x-3'
+            }`}
+          >
+            <p className="font-display text-[13px] sm:text-sm font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] truncate">
+              {item.title}
+            </p>
+            <p className="mt-0.5 text-[11px] text-white/70 truncate">{item.genre}</p>
+          </div>
         </div>
       </div>
 
@@ -367,7 +374,7 @@ function TrendingPosterCard({
         <svg
           viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2 sm:bottom-2.5 z-20 overflow-visible select-none transition-transform duration-300 ease-out group-hover:scale-[1.04] ${
+          className={`pointer-events-none absolute bottom-2 sm:bottom-2.5 z-20 overflow-visible select-none ${
             isDoubleDigit
               ? '-left-1.5 sm:-left-1 h-[84px] w-[86px] sm:h-[100px] sm:w-[102px]'
               : '-left-1 sm:-left-0.5 h-[88px] w-[66px] sm:h-[104px] sm:w-[78px]'
@@ -684,7 +691,7 @@ export function LowerSections({
         </section>
 
         {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
-        <section id="kinoo-trending" className="below-fold-section mt-14 sm:mt-16 scroll-mt-10">
+        <section id="kinoo-trending" className="mt-14 sm:mt-16 scroll-mt-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
@@ -770,7 +777,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('left')}
                 aria-label={landing.scrollLeftAria}
-                className="hidden sm:flex absolute left-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+                className="hidden sm:flex absolute sm:-left-9 md:-left-11 top-1/2 z-30 h-28 w-7 md:w-8 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -844,7 +851,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('right')}
                 aria-label={landing.scrollRightAria}
-                className="hidden sm:flex absolute right-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+                className="hidden sm:flex absolute sm:-right-9 md:-right-11 top-1/2 z-30 h-28 w-7 md:w-8 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
