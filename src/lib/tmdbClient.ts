@@ -28,8 +28,9 @@ interface TmdbSnapshotPayload {
 
 const API_BASE = (import.meta.env.VITE_TMDB_PROXY_URL ?? '').trim().replace(/\/+$/, '');
 
-let liveApiUnavailable = false;
-let snapshotPromise: Promise<TmdbSnapshotPayload | null> | null = null;
+let confirmedStaticHost = false;
+let snapshotCache: TmdbSnapshotPayload | null = null;
+let snapshotInFlight: Promise<TmdbSnapshotPayload | null> | null = null;
 
 function buildApiUrl(path: string): string {
   return API_BASE ? `${API_BASE}${path}` : path;
@@ -42,11 +43,55 @@ function normalizeText(value: string): string {
     .toLowerCase();
 }
 
+function waitWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener('abort', onAbort, {once: true});
+  });
+}
+
+async function loadStaticSnapshot(): Promise<TmdbSnapshotPayload | null> {
+  if (snapshotCache) return snapshotCache;
+  if (!snapshotInFlight) {
+    snapshotInFlight = fetch('./tmdb-snapshot.json', {cache: 'no-cache'})
+      .then(async (res) => {
+        const contentType = res.headers.get('content-type') ?? '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          return null;
+        }
+        const data = (await res.json()) as TmdbSnapshotPayload;
+        if (data && typeof data === 'object') {
+          snapshotCache = data;
+          return data;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        snapshotInFlight = null;
+      });
+  }
+
+  return snapshotInFlight;
+}
+
 async function fetchJsonEndpoint<T>(
   path: string,
   signal?: AbortSignal,
+  allowRetry = true,
 ): Promise<T | null> {
-  if (liveApiUnavailable) return null;
+  if (confirmedStaticHost) return null;
 
   try {
     const res = await fetch(buildApiUrl(path), {signal});
@@ -54,12 +99,24 @@ async function fetchJsonEndpoint<T>(
 
     if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
       if (!API_BASE) {
-        liveApiUnavailable = true;
+        const snap = await loadStaticSnapshot();
+        if (snap) {
+          confirmedStaticHost = true;
+          return null;
+        }
+      }
+      if (allowRetry) {
+        await waitWithSignal(500, signal);
+        return fetchJsonEndpoint<T>(path, signal, false);
       }
       return null;
     }
 
     if (!res.ok) {
+      if (res.status >= 500 && allowRetry) {
+        await waitWithSignal(500, signal);
+        return fetchJsonEndpoint<T>(path, signal, false);
+      }
       return null;
     }
 
@@ -68,25 +125,12 @@ async function fetchJsonEndpoint<T>(
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw err;
     }
+    if (allowRetry) {
+      await waitWithSignal(500, signal);
+      return fetchJsonEndpoint<T>(path, signal, false);
+    }
     return null;
   }
-}
-
-async function loadStaticSnapshot(): Promise<TmdbSnapshotPayload | null> {
-  if (!snapshotPromise) {
-    snapshotPromise = fetch('./tmdb-snapshot.json', {cache: 'no-cache'})
-      .then(async (res) => {
-        const contentType = res.headers.get('content-type') ?? '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          return null;
-        }
-        const data = (await res.json()) as TmdbSnapshotPayload;
-        return data && typeof data === 'object' ? data : null;
-      })
-      .catch(() => null);
-  }
-
-  return snapshotPromise;
 }
 
 export async function fetchTmdbTrending(

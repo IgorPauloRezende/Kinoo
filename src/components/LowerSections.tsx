@@ -448,8 +448,9 @@ export function LowerSections({
   const [searchQuery, setSearchQuery] = useState('');
   const [liveTrending, setLiveTrending] = useState<TrendingItem[] | null>(null);
   const [searchResults, setSearchResults] = useState<TrendingItem[] | null>(null);
-  const [isTrendingLoading, setIsTrendingLoading] = useState(false);
+  const [isTrendingLoading, setIsTrendingLoading] = useState(true);
   const [isSearchLoading, setIsSearchLoading] = useState(false);
+  const [tmdbReloadTick, setTmdbReloadTick] = useState(0);
   const footerLangRef = useRef<HTMLDivElement | null>(null);
   const scrollRafRef = useRef<number | null>(null);
 
@@ -495,7 +496,7 @@ export function LowerSections({
       });
 
     return () => controller.abort();
-  }, [language, mediaFilter]);
+  }, [language, mediaFilter, tmdbReloadTick]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -510,30 +511,13 @@ export function LowerSections({
     const timer = window.setTimeout(() => {
       searchTmdbCatalog(trimmed, language, controller.signal)
         .then((items) => {
-          if (controller.signal.aborted) return;
-          if (items !== null) {
-            setSearchResults(items);
-          } else {
-            const qLower = trimmed.toLowerCase();
-            setSearchResults(
-              landing.trendingItems.filter(
-                (item) =>
-                  item.title.toLowerCase().includes(qLower) ||
-                  item.genre.toLowerCase().includes(qLower),
-              ),
-            );
+          if (!controller.signal.aborted) {
+            setSearchResults(items ?? []);
           }
         })
         .catch(() => {
           if (!controller.signal.aborted) {
-            const qLower = trimmed.toLowerCase();
-            setSearchResults(
-              landing.trendingItems.filter(
-                (item) =>
-                  item.title.toLowerCase().includes(qLower) ||
-                  item.genre.toLowerCase().includes(qLower),
-              ),
-            );
+            setSearchResults([]);
           }
         })
         .finally(() => {
@@ -547,19 +531,11 @@ export function LowerSections({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, language, landing.trendingItems]);
-
-  const fallbackTrending = landing.trendingItems.filter((item) => {
-    if (mediaFilter === 'all') return true;
-    const isSeries = /s[eé]rie|series/i.test(item.genre);
-    return mediaFilter === 'tv' ? isSeries : !isSeries;
-  });
+  }, [searchQuery, language]);
 
   const isSearching = searchQuery.trim().length > 0;
   const isLoadingRail = isSearching ? isSearchLoading : isTrendingLoading;
-  const displayedItems = isSearching
-    ? (searchResults ?? [])
-    : (liveTrending ?? fallbackTrending);
+  const displayedItems = isSearching ? (searchResults ?? []) : (liveTrending ?? []);
 
   useEffect(() => {
     if (!railNode) return;
@@ -870,9 +846,18 @@ export function LowerSections({
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="rounded-2xl border border-[#7c1216]/45 bg-[#0a0102]/85 px-6 py-10 text-center text-sm text-white/65"
+                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#7c1216]/45 bg-[#0a0102]/85 px-6 py-10 text-center text-sm text-white/65"
                   >
-                    {landing.searchEmpty}
+                    <span>{isSearching ? landing.searchEmpty : landing.catalogUnavailable}</span>
+                    {!isSearching && (
+                      <button
+                        type="button"
+                        onClick={() => setTmdbReloadTick((prev) => prev + 1)}
+                        className="rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914]/20 cursor-pointer"
+                      >
+                        {landing.retryLoad}
+                      </button>
+                    )}
                   </motion.div>
                 ) : (
                   <motion.div

@@ -197,6 +197,9 @@ export function LoginModal({
         setError('');
       } else if (code === 'auth/popup-blocked') {
         setError(copy.popupBlockedError);
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setError(host ? `${copy.unauthorizedDomainError} ${host}` : copy.unauthorizedDomainError);
       } else {
         setError(copy.genericError);
       }

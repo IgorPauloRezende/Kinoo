@@ -1,10 +1,3 @@
-import posterCoroa from './assets/images/poster_coroa_sombras_1796969973864.jpg';
-import posterEclipse from './assets/images/poster_eclipse_nocturno_1796969970009.jpg';
-import posterHorizonte from './assets/images/poster_horizonte_vermelho_1796969971308.jpg';
-import posterMar from './assets/images/poster_mar_selvagem_1796969971627.jpg';
-import posterMente from './assets/images/poster_mente_oculta_1796969971812.jpg';
-import posterVerao from './assets/images/poster_verao_dourado_1796969973266.jpg';
-
 export type Language = 'pt' | 'en' | 'es';
 
 export const LANGUAGE_OPTIONS: ReadonlyArray<{code: Language; label: string}> = [
@@ -97,6 +90,7 @@ export interface Translations {
     emailNotVerifiedError: string;
     emailProviderDisabledError: string;
     popupBlockedError: string;
+    unauthorizedDomainError: string;
     genericError: string;
     newPrefix: string;
     newAction: string;
@@ -125,7 +119,8 @@ export interface Translations {
     trailerCta: string;
     closeTrailerCta: string;
     castLabel: string;
-    trendingItems: ReadonlyArray<TrendingItem>;
+    catalogUnavailable: string;
+    retryLoad: string;
     reasonsTitle: string;
     reasons: ReadonlyArray<{
       id: 'tv' | 'offline' | 'everywhere' | 'kids';
@@ -221,6 +216,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emailNotVerifiedError: 'Enviamos um link de confirmação para o seu e-mail. Confirme antes de entrar.',
       emailProviderDisabledError: 'Login por e-mail/senha ainda não está ativado no Firebase Console. Use Continuar com Google ou ative E-mail/Senha.',
       popupBlockedError: 'Permita pop-ups no navegador para entrar com o Google.',
+      unauthorizedDomainError: 'Domínio não autorizado no Firebase. Adicione este domínio em Authentication → Settings → Authorized domains:',
       genericError: 'Não foi possível concluir o login agora. Tente novamente.',
       newPrefix: 'Novo por aqui?',
       newAction: 'Assine já',
@@ -249,80 +245,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trailerCta: 'Ver trailer',
       closeTrailerCta: 'Fechar trailer',
       castLabel: 'Elenco',
-      trendingItems: [
-        {
-          id: 'eclipse-noturno',
-          rank: 1,
-          title: 'Eclipse Noturno',
-          genre: 'Suspense · Série',
-          year: '2026',
-          rating: '16+',
-          duration: '1 Temporada',
-          synopsis:
-            'Em uma metrópole tomada pela chuva constante, um investigador descobre uma rede clandestina ligada a apagões inexplicáveis.',
-          poster: posterEclipse,
-        },
-        {
-          id: 'horizonte-vermelho',
-          rank: 2,
-          title: 'Horizonte Vermelho',
-          genre: 'Ficção Científica · Filme',
-          year: '2026',
-          rating: '14+',
-          duration: '2h 18min',
-          synopsis:
-            'Quando um eclipse solar carmesim altera a gravidade da última estação orbital, uma astronauta precisa atravessar o abismo para salvar a tripulação.',
-          poster: posterHorizonte,
-        },
-        {
-          id: 'verao-na-estrada',
-          rank: 3,
-          title: 'Verão na Estrada',
-          genre: 'Romance · Filme',
-          year: '2025',
-          rating: '12+',
-          duration: '1h 54min',
-          synopsis:
-            'Uma viagem improvisada pela costa ao pôr do sol transforma uma amizade antiga no verão mais inesquecível de suas vidas.',
-          poster: posterVerao,
-        },
-        {
-          id: 'mente-oculta',
-          rank: 4,
-          title: 'Mente Oculta',
-          genre: 'Mistério · Série',
-          year: '2026',
-          rating: '16+',
-          duration: '2 Temporadas',
-          synopsis:
-            'Um estrategista implacável usa leitura comportamental para resolver crimes impossíveis enquanto esconde seu próprio passado.',
-          poster: posterMente,
-        },
-        {
-          id: 'mar-selvagem',
-          rank: 5,
-          title: 'Mar Selvagem',
-          genre: 'Animação · Aventura',
-          year: '2026',
-          rating: 'Livre',
-          duration: '1h 42min',
-          synopsis:
-            'Uma tripulação improvável zarpa em um barco colorido rumo a uma ilha secreta cheia de criaturas falantes e tesouros perdidos.',
-          poster: posterMar,
-        },
-        {
-          id: 'coroa-das-sombras',
-          rank: 6,
-          title: 'Coroa das Sombras',
-          genre: 'Fantasia · Série',
-          year: '2025',
-          rating: '16+',
-          duration: '1 Temporada',
-          synopsis:
-            'Após a queda do último reino, um cavaleiro solitário busca a relíquia capaz de restaurar a luz em terras dominadas pelas cinzas.',
-          poster: posterCoroa,
-        },
-      ],
+      catalogUnavailable: 'Não foi possível carregar o catálogo do TMDB no momento.',
+      retryLoad: 'Tentar novamente',
       reasonsTitle: 'Mais motivos para assinar',
       reasons: [
         {
@@ -474,6 +398,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emailNotVerifiedError: 'We sent a verification link to your email. Please verify before signing in.',
       emailProviderDisabledError: 'Email/Password sign-in is not enabled in Firebase Console yet. Use Continue with Google or enable Email/Password.',
       popupBlockedError: 'Please allow pop-ups in your browser to sign in with Google.',
+      unauthorizedDomainError: 'Domain not authorized in Firebase. Add this domain under Authentication → Settings → Authorized domains:',
       genericError: 'Unable to complete sign in right now. Please try again.',
       newPrefix: 'New to Kinoo?',
       newAction: 'Join now',
@@ -502,80 +427,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trailerCta: 'Watch trailer',
       closeTrailerCta: 'Close trailer',
       castLabel: 'Cast',
-      trendingItems: [
-        {
-          id: 'eclipse-noturno',
-          rank: 1,
-          title: 'Night Eclipse',
-          genre: 'Thriller · Series',
-          year: '2026',
-          rating: '16+',
-          duration: '1 Season',
-          synopsis:
-            'In a rain-drenched metropolis, a lone detective uncovers an underground network tied to unexplained citywide blackouts.',
-          poster: posterEclipse,
-        },
-        {
-          id: 'horizonte-vermelho',
-          rank: 2,
-          title: 'Crimson Horizon',
-          genre: 'Sci-Fi · Movie',
-          year: '2026',
-          rating: '14+',
-          duration: '2h 18m',
-          synopsis:
-            'When a colossal crimson eclipse destabilizes an orbital outpost, an astronaut must cross the void to save her crew.',
-          poster: posterHorizonte,
-        },
-        {
-          id: 'verao-na-estrada',
-          rank: 3,
-          title: 'Golden Coast',
-          genre: 'Romance · Movie',
-          year: '2025',
-          rating: '12+',
-          duration: '1h 54m',
-          synopsis:
-            'An impromptu sunset road trip along coastal cliffs turns a lifelong friendship into an unforgettable summer.',
-          poster: posterVerao,
-        },
-        {
-          id: 'mente-oculta',
-          rank: 4,
-          title: 'Hidden Mind',
-          genre: 'Mystery · Series',
-          year: '2026',
-          rating: '16+',
-          duration: '2 Seasons',
-          synopsis:
-            'A sharp strategist uses behavioral analysis to crack impossible cases while concealing his own past.',
-          poster: posterMente,
-        },
-        {
-          id: 'mar-selvagem',
-          rank: 5,
-          title: 'Wild Cove',
-          genre: 'Animation · Adventure',
-          year: '2026',
-          rating: 'G',
-          duration: '1h 42m',
-          synopsis:
-            'An unlikely crew sets sail on a vibrant adventure toward a hidden island brimming with talking wildlife and lost treasure.',
-          poster: posterMar,
-        },
-        {
-          id: 'coroa-das-sombras',
-          rank: 6,
-          title: 'Crown of Shadows',
-          genre: 'Fantasy · Series',
-          year: '2025',
-          rating: '16+',
-          duration: '1 Season',
-          synopsis:
-            'After the fall of the last kingdom, a solitary knight seeks a forgotten relic to restore light to the ash-swept realm.',
-          poster: posterCoroa,
-        },
-      ],
+      catalogUnavailable: 'Could not load the TMDB catalog right now.',
+      retryLoad: 'Try again',
       reasonsTitle: 'More reasons to join',
       reasons: [
         {
@@ -717,6 +570,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emailNotVerifiedError: 'Enviamos un enlace de verificación a tu correo. Verifícalo antes de entrar.',
       emailProviderDisabledError: 'El inicio con correo/contraseña aún no está habilitado en Firebase Console. Usa Continuar con Google o activa Correo/Contraseña.',
       popupBlockedError: 'Permite las ventanas emergentes en el navegador para iniciar sesión con Google.',
+      unauthorizedDomainError: 'Dominio no autorizado en Firebase. Agrega este dominio en Authentication → Settings → Authorized domains:',
       genericError: 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
       newPrefix: '¿Primera vez en Kinoo?',
       newAction: 'Suscríbete ya',
@@ -745,80 +599,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       trailerCta: 'Ver tráiler',
       closeTrailerCta: 'Cerrar tráiler',
       castLabel: 'Reparto',
-      trendingItems: [
-        {
-          id: 'eclipse-noturno',
-          rank: 1,
-          title: 'Eclipse Nocturno',
-          genre: 'Suspenso · Serie',
-          year: '2026',
-          rating: '16+',
-          duration: '1 Temporada',
-          synopsis:
-            'En una metrópolis bajo lluvia constante, un detective descubre una red clandestina vinculada a apagones inexplicables.',
-          poster: posterEclipse,
-        },
-        {
-          id: 'horizonte-vermelho',
-          rank: 2,
-          title: 'Horizonte Carmesí',
-          genre: 'Ciencia ficción · Película',
-          year: '2026',
-          rating: '14+',
-          duration: '2h 18min',
-          synopsis:
-            'Cuando un eclipse carmesí altera la gravedad de una estación orbital, una astronauta cruza el abismo para salvar a su equipo.',
-          poster: posterHorizonte,
-        },
-        {
-          id: 'verao-na-estrada',
-          rank: 3,
-          title: 'Verano en la Costa',
-          genre: 'Romance · Película',
-          year: '2025',
-          rating: '12+',
-          duration: '1h 54min',
-          synopsis:
-            'Un viaje improvisado junto a los acantilados convierte una vieja amistad en el verano más inolvidable.',
-          poster: posterVerao,
-        },
-        {
-          id: 'mente-oculta',
-          rank: 4,
-          title: 'Mente Oculta',
-          genre: 'Misterio · Serie',
-          year: '2026',
-          rating: '16+',
-          duration: '2 Temporadas',
-          synopsis:
-            'Un brillante estratega descifra crímenes imposibles mediante lectura conductual mientras oculta su propio pasado.',
-          poster: posterMente,
-        },
-        {
-          id: 'mar-selvagem',
-          rank: 5,
-          title: 'Mar Salvaje',
-          genre: 'Animación · Aventura',
-          year: '2026',
-          rating: 'ATP',
-          duration: '1h 42min',
-          synopsis:
-            'Una tripulación inesperada zarpa hacia una isla secreta llena de naturaleza vibrante y tesoros olvidados.',
-          poster: posterMar,
-        },
-        {
-          id: 'coroa-das-sombras',
-          rank: 6,
-          title: 'Corona de Sombras',
-          genre: 'Fantasía · Serie',
-          year: '2025',
-          rating: '16+',
-          duration: '1 Temporada',
-          synopsis:
-            'Tras la caída del último reino, un caballero solitario busca la reliquia capaz de devolver la luz al mundo.',
-          poster: posterCoroa,
-        },
-      ],
+      catalogUnavailable: 'No se pudo cargar el catálogo de TMDB en este momento.',
+      retryLoad: 'Intentar de nuevo',
       reasonsTitle: 'Más motivos para suscribirte',
       reasons: [
         {
