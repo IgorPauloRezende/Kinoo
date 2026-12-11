@@ -1,0 +1,14 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="kinoo-fav-grad" gradientUnits="userSpaceOnUse" x1="0" y1="9.5" x2="0" y2="54">
+      <stop offset="0%" stop-color="#FF2830" />
+      <stop offset="52%" stop-color="#E50914" />
+      <stop offset="100%" stop-color="#BA050E" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(32 32) scale(1.28) translate(-26.625 -31.75)">
+    <rect x="6" y="9.5" width="12" height="44.5" rx="6" fill="url(#kinoo-fav-grad)" />
+    <path d="M 40.5 15.5 L 15.5 36.5" stroke="url(#kinoo-fav-grad)" stroke-width="11.5" stroke-linecap="round" />
+    <path d="M 25.5 28.5 L 41.5 48.2" stroke="url(#kinoo-fav-grad)" stroke-width="11.5" stroke-linecap="round" />
+  </g>
+</svg>
