@@ -1,6 +1,6 @@
 import {Check, ChevronDown, ChevronLeft, ChevronRight, Film, Languages, Plus, Search, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {FormEvent, useEffect, useId, useRef, useState} from 'react';
+import {FormEvent, useCallback, useEffect, useId, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
@@ -367,6 +367,7 @@ export function LowerSections({
   onSelectTitle,
 }: LowerSectionsProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
+  const [railNode, setRailNode] = useState<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -383,11 +384,16 @@ export function LowerSections({
   const footerLangRef = useRef<HTMLDivElement | null>(null);
   const scrollRafRef = useRef<number | null>(null);
 
+  const handleRailRef = useCallback((node: HTMLDivElement | null) => {
+    railRef.current = node;
+    setRailNode(node);
+  }, []);
+
   const updateScrollButtons = () => {
     const el = railRef.current;
     if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 8);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   };
 
   const scheduleScrollButtons = () => {
@@ -494,17 +500,13 @@ export function LowerSections({
     : (liveTrending ?? fallbackTrending);
 
   useEffect(() => {
-    const el = railRef.current;
-    if (el) {
-      el.scrollTo({left: 0});
-      el.addEventListener('scroll', scheduleScrollButtons, {passive: true});
-    }
+    if (!railNode) return;
+    railNode.scrollTo({left: 0});
+    railNode.addEventListener('scroll', scheduleScrollButtons, {passive: true});
     const id = window.requestAnimationFrame(updateScrollButtons);
     window.addEventListener('resize', scheduleScrollButtons, {passive: true});
     return () => {
-      if (el) {
-        el.removeEventListener('scroll', scheduleScrollButtons);
-      }
+      railNode.removeEventListener('scroll', scheduleScrollButtons);
       window.cancelAnimationFrame(id);
       if (scrollRafRef.current !== null) {
         window.cancelAnimationFrame(scrollRafRef.current);
@@ -512,7 +514,7 @@ export function LowerSections({
       }
       window.removeEventListener('resize', scheduleScrollButtons);
     };
-  }, [displayedItems.length, isSearching, mediaFilter, isLoadingRail]);
+  }, [railNode, displayedItems.length, isSearching, mediaFilter, isLoadingRail]);
 
   useEffect(() => {
     if (!footerLangOpen) return;
@@ -762,7 +764,7 @@ export function LowerSections({
                 ) : (
                   <motion.div
                     key={`rail-${isSearching ? 'search' : mediaFilter}-${displayedItems[0]?.id ?? 'list'}`}
-                    ref={railRef}
+                    ref={handleRailRef}
                     onAnimationComplete={scheduleScrollButtons}
                     variants={CARD_RESIZE_VARIANTS}
                     initial="initial"
