@@ -856,7 +856,7 @@ export function LowerSections({
                     </span>
                     <Plus
                       className={`h-5 w-5 shrink-0 text-white/80 transition-transform duration-300 ease-out ${
-                        isOpen ? 'rotate-45 text-[#ff3b43]' : ''
+                        isOpen ? '-rotate-45 text-[#ff3b43]' : ''
                       }`}
                       strokeWidth={2}
                     />
