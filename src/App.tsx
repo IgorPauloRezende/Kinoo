@@ -1,5 +1,6 @@
+import {onAuthStateChanged, signOut, type User} from 'firebase/auth';
 import {MotionConfig} from 'motion/react';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
@@ -8,6 +9,7 @@ import {LoginModal} from './components/LoginModal';
 import {LowerSections} from './components/LowerSections';
 import {type ModalStep, SubscribeModal} from './components/SubscribeModal';
 import {TitlePreviewModal} from './components/TitlePreviewModal';
+import {auth, isAuthorizedModerator, syncModeratorSession} from './firebase';
 import {type Language, TRANSLATIONS, type TrendingItem} from './i18n';
 
 interface SubscribeLaunchConfig {
@@ -26,8 +28,39 @@ export default function App() {
   });
   const [loginOpen, setLoginOpen] = useState(false);
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
+  const [moderatorUser, setModeratorUser] = useState<User | null>(null);
+  const syncedUidRef = useRef<string | null>(null);
 
   const t = TRANSLATIONS[language];
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        syncedUidRef.current = null;
+        setModeratorUser(null);
+        return;
+      }
+
+      if (!isAuthorizedModerator(user)) {
+        syncedUidRef.current = null;
+        setModeratorUser(null);
+        await signOut(auth);
+        return;
+      }
+
+      setModeratorUser(user);
+      if (syncedUidRef.current !== user.uid) {
+        syncedUidRef.current = user.uid;
+        try {
+          await syncModeratorSession(user);
+        } catch (err) {
+          console.error('Failed to sync moderator session:', err);
+        }
+      }
+    });
+
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang =
@@ -79,6 +112,8 @@ export default function App() {
               onOpenLogin={() => setLoginOpen(true)}
               languageAria={t.languageAria}
               signInLabel={t.signIn}
+              isAuthenticated={Boolean(moderatorUser)}
+              accountLabel={t.myAccount}
             />
           </header>
 
@@ -134,6 +169,15 @@ export default function App() {
           onClose={() => setLoginOpen(false)}
           onSwitchToSubscribe={() => openSubscribe('email', '', 'premium')}
           copy={t.login}
+          moderatorUser={moderatorUser}
+          onModeratorAuthenticated={(user) => {
+            syncedUidRef.current = user.uid;
+            setModeratorUser(user);
+          }}
+          onModeratorSignedOut={() => {
+            syncedUidRef.current = null;
+            setModeratorUser(null);
+          }}
         />
 
         <TitlePreviewModal

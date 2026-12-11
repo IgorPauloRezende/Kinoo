@@ -1,4 +1,4 @@
-import {Check, ChevronDown, Languages} from 'lucide-react';
+import {Check, ChevronDown, Languages, User} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language} from '../i18n';
@@ -9,6 +9,8 @@ interface HeaderControlsProps {
   onOpenLogin: () => void;
   languageAria: string;
   signInLabel: string;
+  isAuthenticated?: boolean;
+  accountLabel?: string;
 }
 
 export function HeaderControls({
@@ -17,6 +19,8 @@ export function HeaderControls({
   onOpenLogin,
   languageAria,
   signInLabel,
+  isAuthenticated = false,
+  accountLabel = 'Minha conta',
 }: HeaderControlsProps) {
   const [langOpen, setLangOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -111,13 +115,18 @@ export function HeaderControls({
         </AnimatePresence>
       </div>
 
-      {/* Sign In button adapted to Kinoo's glowing crimson pill aesthetic */}
+      {/* Sign In or active account pill adapted to Kinoo's obsidian-crimson aesthetic */}
       <button
         type="button"
         onClick={onOpenLogin}
-        className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
+        className={
+          isAuthenticated
+            ? 'inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#E50914]/85 bg-[#190305]/85 px-4 sm:px-5 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] backdrop-blur-md transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out hover:scale-[1.04] hover:border-[#ff474e] hover:bg-[#260408]/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer'
+            : 'inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer'
+        }
       >
-        {signInLabel}
+        {isAuthenticated && <User className="h-4 w-4 shrink-0 text-[#ff4048]" strokeWidth={2.2} />}
+        <span>{isAuthenticated ? accountLabel : signInLabel}</span>
       </button>
     </div>
   );

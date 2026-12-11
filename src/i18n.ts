@@ -36,6 +36,7 @@ export interface Translations {
   heroSubtext: string;
   subscribeCta: string;
   signIn: string;
+  myAccount: string;
   subscribe: {
     closeAria: string;
     emailStepTitle: string;
@@ -90,10 +91,18 @@ export interface Translations {
     emailError: string;
     passwordError: string;
     submit: string;
+    orDivider: string;
+    googleButton: string;
+    invalidCredentialsError: string;
+    emailNotVerifiedError: string;
+    emailProviderDisabledError: string;
+    popupBlockedError: string;
+    genericError: string;
     newPrefix: string;
     newAction: string;
     successTitle: string;
     successBodyPrefix: string;
+    signOut: string;
     backHome: string;
   };
   landing: {
@@ -152,6 +161,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'A partir de R$ 15,90. Cancele quando quiser.',
     subscribeCta: 'ASSINE JÁ',
     signIn: 'Entrar',
+    myAccount: 'Minha conta',
     subscribe: {
       closeAria: 'Fechar janela',
       emailStepTitle: 'Quer se aventurar?',
@@ -197,18 +207,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeAria: 'Fechar janela de login',
       title: 'Entrar na Kinoo',
       subtitle: 'Acesse sua conta para continuar assistindo.',
-      emailPlaceholder: 'E-mail ou número de celular',
+      emailPlaceholder: 'E-mail',
       passwordPlaceholder: 'Senha',
       showPasswordAria: 'Mostrar senha',
       hidePasswordAria: 'Ocultar senha',
       rememberMe: 'Lembrar de mim',
       emailError: 'Informe um e-mail válido.',
-      passwordError: 'Sua senha deve ter pelo menos 4 caracteres.',
+      passwordError: 'Sua senha deve ter pelo menos 6 caracteres.',
       submit: 'Entrar',
+      orDivider: 'ou',
+      googleButton: 'Continuar com Google',
+      invalidCredentialsError: 'E-mail ou senha inválidos, ou conta sem permissão.',
+      emailNotVerifiedError: 'Enviamos um link de confirmação para o seu e-mail. Confirme antes de entrar.',
+      emailProviderDisabledError: 'Login por e-mail/senha ainda não está ativado no Firebase Console. Use Continuar com Google ou ative E-mail/Senha.',
+      popupBlockedError: 'Permita pop-ups no navegador para entrar com o Google.',
+      genericError: 'Não foi possível concluir o login agora. Tente novamente.',
       newPrefix: 'Novo por aqui?',
       newAction: 'Assine já',
       successTitle: 'Bem-vindo de volta!',
       successBodyPrefix: 'Você entrou com a conta',
+      signOut: 'Sair da conta',
       backHome: 'Continuar',
     },
     landing: {
@@ -396,6 +414,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'Starting at $6.99. Cancel anytime.',
     subscribeCta: 'JOIN NOW',
     signIn: 'Sign In',
+    myAccount: 'My account',
     subscribe: {
       closeAria: 'Close modal',
       emailStepTitle: 'Ready for an adventure?',
@@ -441,18 +460,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeAria: 'Close sign in modal',
       title: 'Sign in to Kinoo',
       subtitle: 'Access your account to continue watching.',
-      emailPlaceholder: 'Email or phone number',
+      emailPlaceholder: 'Email',
       passwordPlaceholder: 'Password',
       showPasswordAria: 'Show password',
       hidePasswordAria: 'Hide password',
       rememberMe: 'Remember me',
       emailError: 'Please enter a valid email address.',
-      passwordError: 'Password must be at least 4 characters.',
+      passwordError: 'Password must be at least 6 characters.',
       submit: 'Sign In',
+      orDivider: 'or',
+      googleButton: 'Continue with Google',
+      invalidCredentialsError: 'Invalid email or password, or account not authorized.',
+      emailNotVerifiedError: 'We sent a verification link to your email. Please verify before signing in.',
+      emailProviderDisabledError: 'Email/Password sign-in is not enabled in Firebase Console yet. Use Continue with Google or enable Email/Password.',
+      popupBlockedError: 'Please allow pop-ups in your browser to sign in with Google.',
+      genericError: 'Unable to complete sign in right now. Please try again.',
       newPrefix: 'New to Kinoo?',
       newAction: 'Join now',
       successTitle: 'Welcome back!',
       successBodyPrefix: 'Signed in as',
+      signOut: 'Sign out',
       backHome: 'Continue',
     },
     landing: {
@@ -630,6 +657,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'Desde US$ 5,99. Cancela cuando quieras.',
     subscribeCta: 'SUSCRÍBETE YA',
     signIn: 'Iniciar sesión',
+    myAccount: 'Mi cuenta',
     subscribe: {
       closeAria: 'Cerrar ventana',
       emailStepTitle: '¿Listo para la aventura?',
@@ -675,18 +703,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeAria: 'Cerrar inicio de sesión',
       title: 'Inicia sesión en Kinoo',
       subtitle: 'Accede a tu cuenta para seguir viendo.',
-      emailPlaceholder: 'Correo electrónico o teléfono',
+      emailPlaceholder: 'Correo electrónico',
       passwordPlaceholder: 'Contraseña',
       showPasswordAria: 'Mostrar contraseña',
       hidePasswordAria: 'Ocultar contraseña',
       rememberMe: 'Recuérdame',
       emailError: 'Ingresa un correo electrónico válido.',
-      passwordError: 'La contraseña debe tener al menos 4 caracteres.',
+      passwordError: 'La contraseña debe tener al menos 6 caracteres.',
       submit: 'Iniciar sesión',
+      orDivider: 'o',
+      googleButton: 'Continuar con Google',
+      invalidCredentialsError: 'Correo o contraseña incorrectos, o cuenta no autorizada.',
+      emailNotVerifiedError: 'Enviamos un enlace de verificación a tu correo. Verifícalo antes de entrar.',
+      emailProviderDisabledError: 'El inicio con correo/contraseña aún no está habilitado en Firebase Console. Usa Continuar con Google o activa Correo/Contraseña.',
+      popupBlockedError: 'Permite las ventanas emergentes en el navegador para iniciar sesión con Google.',
+      genericError: 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
       newPrefix: '¿Primera vez en Kinoo?',
       newAction: 'Suscríbete ya',
       successTitle: '¡Bienvenido de nuevo!',
       successBodyPrefix: 'Has iniciado sesión con',
+      signOut: 'Cerrar sesión',
       backHome: 'Continuar',
     },
     landing: {

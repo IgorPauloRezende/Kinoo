@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Authorized moderator access record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the moderator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified moderator email address.",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["moderator"],
+          "description": "Assigned role for platform moderation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "ModeratorSessionProfile": {
+      "title": "ModeratorSessionProfile",
+      "description": "Private moderator profile and last login metadata isolated per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the moderator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified moderator email address.",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google Auth.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["moderator"],
+          "description": "Verified moderator role."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of most recent sign-in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "lastLoginAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminEntry"
+      },
+      "description": "Moderator registry strictly gated to the single verified owner."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ModeratorSessionProfile"
+      },
+      "description": "Private moderator account profile and login history."
+    }
+  }
+}

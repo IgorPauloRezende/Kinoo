@@ -315,69 +315,76 @@ function TrendingPosterCard({
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:z-10 hover:scale-[1.045] active:scale-[0.99] ${
+      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer hover:z-10 ${
         showRank
           ? isDoubleDigit
-            ? 'w-[188px] sm:w-[220px] md:w-[236px] pl-9 sm:pl-10'
-            : 'w-[176px] sm:w-[206px] md:w-[222px] pl-6 sm:pl-7'
-          : 'w-[158px] sm:w-[184px] md:w-[198px]'
+            ? 'w-[208px] sm:w-[244px] md:w-[258px] lg:w-[264px] pl-10 sm:pl-11'
+            : 'w-[194px] sm:w-[228px] md:w-[240px] lg:w-[244px] pl-6'
+          : 'w-[174px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
       }`}
     >
-      <div className="relative aspect-[3/4] w-full">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 z-10"
-        />
-
-        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
-          {imgError ? (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
-              <Film className="h-7 w-7 text-[#ff3b43]" />
-              <span className="font-display text-sm font-bold text-white">{item.title}</span>
-            </div>
-          ) : (
-            <img
-              src={item.poster}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
-            />
-          )}
-
-          {/* Measured bottom contrast scrim + title offset away from the rank numeral */}
+      <div className="relative aspect-[7/10] w-full">
+        {/* Expanding poster surface only: keeps text & rank SVG unscaled and pixel-crisp */}
+        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] group-active:scale-[0.99]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 z-10"
           />
-          <div
-            className={`absolute bottom-3 z-10 ${
-              showRank
-                ? isDoubleDigit
-                  ? 'left-14 right-3 sm:left-16'
-                  : 'left-11 right-3 sm:left-12'
-                : 'inset-x-3'
-            }`}
-          >
-            <p className="font-display text-[13px] sm:text-sm font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] truncate">
-              {item.title}
-            </p>
-            <p className="mt-0.5 text-[11px] text-white/70 truncate">{item.genre}</p>
+
+          <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
+            {imgError ? (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
+                <Film className="h-7 w-7 text-[#ff3b43]" />
+                <span className="font-display text-sm font-bold text-white">{item.title}</span>
+              </div>
+            ) : (
+              <img
+                src={item.poster}
+                alt={item.title}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
+              />
+            )}
+
+            {/* Measured bottom contrast scrim */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+            />
           </div>
+        </div>
+
+        {/* Unscaled 1:1 pixel-crisp title & genre gliding along with the expanding bottom edge */}
+        <div
+          className={`pointer-events-none absolute bottom-3.5 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[6px] group-active:translate-y-0 ${
+            showRank
+              ? isDoubleDigit
+                ? 'left-16 right-3.5 sm:left-[72px]'
+                : 'left-12 right-3.5 sm:left-14'
+              : 'inset-x-3.5'
+          }`}
+        >
+          <p className="font-display text-sm sm:text-[15px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
+            {item.title}
+          </p>
+          <p className="mt-0.5 text-[11px] sm:text-xs text-white/75 [text-shadow:0_1px_6px_rgba(0,0,0,0.95)] truncate">
+            {item.genre}
+          </p>
         </div>
       </div>
 
-      {/* Sculptural Top-10 SVG numeral: obsidian core + glowing crimson rim */}
+      {/* Sculptural Top-10 SVG numeral kept at 1:1 native vector resolution */}
       {showRank && (
         <svg
           viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2 sm:bottom-2.5 z-20 overflow-visible select-none ${
+          className={`pointer-events-none absolute bottom-2.5 sm:bottom-3 z-30 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-[5px] group-hover:translate-y-[6px] group-active:translate-x-0 group-active:translate-y-0 ${
             isDoubleDigit
-              ? '-left-1.5 sm:-left-1 h-[84px] w-[86px] sm:h-[100px] sm:w-[102px]'
-              : '-left-1 sm:-left-0.5 h-[88px] w-[66px] sm:h-[104px] sm:w-[78px]'
+              ? '-left-1.5 sm:-left-1 h-[96px] w-[98px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
+              : '-left-1 sm:-left-0.5 h-[102px] w-[76px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
           }`}
         >
           <defs>
@@ -588,12 +595,63 @@ export function LowerSections({
     return () => window.removeEventListener('mousedown', handleOutside);
   }, [footerLangOpen]);
 
+  const getRailSnapPoints = (el: HTMLDivElement): number[] => {
+    const maxScroll = Math.max(0, Math.round(el.scrollWidth - el.clientWidth));
+    if (maxScroll <= 4) return [0];
+
+    const cards = Array.from(el.children) as HTMLElement[];
+    if (cards.length === 0) return [0, maxScroll];
+
+    const railRect = el.getBoundingClientRect();
+    const railPadLeft = parseFloat(window.getComputedStyle(el).paddingLeft) || 0;
+    const cardPositions = cards.map((card) => {
+      const rect = card.getBoundingClientRect();
+      const left = rect.left - railRect.left + el.scrollLeft;
+      return {left, right: left + rect.width};
+    });
+
+    const anchors: number[] = [0];
+    let cursor = 0;
+
+    for (let guard = 0; guard < cardPositions.length; guard++) {
+      const viewportRight = cursor + el.clientWidth;
+      const nextCard = cardPositions.find(
+        (card) => card.left > cursor + 8 && card.right > viewportRight - 4,
+      );
+
+      if (!nextCard) break;
+
+      const nextAnchor = Math.min(
+        maxScroll,
+        Math.max(0, Math.round(nextCard.left - railPadLeft)),
+      );
+      if (nextAnchor <= cursor + 8) break;
+
+      anchors.push(nextAnchor);
+      if (nextAnchor >= maxScroll - 4) break;
+      cursor = nextAnchor;
+    }
+
+    if (anchors[anchors.length - 1] < maxScroll - 4) {
+      anchors.push(maxScroll);
+    }
+
+    return anchors;
+  };
+
   const scrollRail = (direction: 'left' | 'right') => {
     const el = railRef.current;
     if (!el) return;
-    const step = Math.max(300, el.clientWidth * 0.72);
-    el.scrollBy({
-      left: direction === 'right' ? step : -step,
+    const anchors = getRailSnapPoints(el);
+    const current = el.scrollLeft;
+
+    const target =
+      direction === 'right'
+        ? (anchors.find((pos) => pos > current + 10) ?? anchors[anchors.length - 1])
+        : ([...anchors].reverse().find((pos) => pos < current - 10) ?? 0);
+
+    el.scrollTo({
+      left: target,
       behavior: 'smooth',
     });
   };
@@ -666,7 +724,7 @@ export function LowerSections({
         </svg>
       </div>
 
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-10 md:px-12 pb-20">
+      <div className="mx-auto max-w-[1280px] px-6 sm:px-10 md:px-12 pb-20">
         {/* 1. Promotional Banner */}
         <section aria-label={landing.promoTitle} className="below-fold-section pt-2">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-6 py-5 sm:px-8 sm:py-5 transition-colors duration-300 hover:border-[#E50914]/80">
@@ -777,7 +835,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('left')}
                 aria-label={landing.scrollLeftAria}
-                className="hidden sm:flex absolute sm:-left-9 md:-left-11 top-1/2 z-30 h-28 w-7 md:w-8 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
+                className="hidden sm:flex absolute sm:-left-9 md:-left-11 top-1/2 z-30 h-32 w-8 md:w-9 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -793,18 +851,18 @@ export function LowerSections({
                     animate="animate"
                     exit="exit"
                     aria-busy="true"
-                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-5 sm:gap-7 overflow-hidden pt-4 pb-8 pl-3 pr-5 sm:pr-6"
+                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-4 sm:gap-5 overflow-hidden pt-4 pb-8 pl-3 pr-5 sm:pr-6"
                   >
                     {Array.from({length: 6}).map((_, idx) => (
                       <div
                         key={idx}
                         className={`shrink-0 ${
                           isSearching
-                            ? 'w-[158px] sm:w-[184px] md:w-[198px]'
-                            : 'w-[176px] sm:w-[206px] md:w-[222px] pl-6 sm:pl-7'
+                            ? 'w-[174px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
+                            : 'w-[194px] sm:w-[228px] md:w-[240px] lg:w-[244px] pl-6'
                         }`}
                       >
-                        <div className="t-card-skeleton aspect-[3/4] w-full rounded-2xl border border-[#7c1216]/40 p-3 flex flex-col justify-end">
+                        <div className="t-card-skeleton aspect-[7/10] w-full rounded-2xl border border-[#7c1216]/40 p-3.5 flex flex-col justify-end">
                           <div className="h-3.5 w-3/4 rounded bg-white/10" />
                           <div className="mt-1.5 h-2.5 w-1/2 rounded bg-white/[0.06]" />
                         </div>
@@ -831,7 +889,7 @@ export function LowerSections({
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-5 sm:gap-7 overflow-x-auto pt-4 pb-8 pl-3 pr-5 sm:pr-6 scroll-smooth"
+                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-4 sm:gap-5 overflow-x-auto pt-4 pb-8 pl-3 pr-5 sm:pr-6 scroll-smooth"
                   >
                     {displayedItems.map((item) => (
                       <TrendingPosterCard
@@ -851,7 +909,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('right')}
                 aria-label={landing.scrollRightAria}
-                className="hidden sm:flex absolute sm:-right-9 md:-right-11 top-1/2 z-30 h-28 w-7 md:w-8 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
+                className="hidden sm:flex absolute sm:-right-9 md:-right-11 top-1/2 z-30 h-32 w-8 md:w-9 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
