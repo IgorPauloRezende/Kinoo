@@ -20,38 +20,54 @@ body,
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
+.below-fold-section {
+  content-visibility: auto;
+  contain: layout style paint;
+  contain-intrinsic-size: auto 380px;
+}
+
 :root {
   --t-card-duration: 380ms;
   --t-card-easing: cubic-bezier(0.22, 1, 0.36, 1);
   --t-card-distance: 10px;
-  --t-card-blur: 6px;
   --t-card-scale: 0.975;
 }
 
 @keyframes t-card-shimmer {
   0% {
-    background-position: -200% 0;
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    background-position: 200% 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 .t-card-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.t-card-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 0%,
+    transparent 0%,
     rgba(229, 9, 20, 0.14) 45%,
     rgba(255, 255, 255, 0.05) 55%,
-    rgba(255, 255, 255, 0.03) 100%
+    transparent 100%
   );
-  background-size: 220% 100%;
+  will-change: transform;
   animation: t-card-shimmer 1.4s var(--t-card-easing) infinite;
 }
 
@@ -59,11 +75,11 @@ body,
   :root {
     --t-card-duration: 1ms;
     --t-card-distance: 0px;
-    --t-card-blur: 0px;
     --t-card-scale: 1;
   }
 
-  .t-card-skeleton {
+  .t-card-skeleton::after {
     animation: none;
+    transform: none;
   }
 }

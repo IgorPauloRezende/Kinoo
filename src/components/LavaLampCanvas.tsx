@@ -496,7 +496,7 @@ function stepPhysics(
     b.vy = (b.vy + ay * clampedDt) * drag;
 
     // Clamp max velocity for hypnotic viscous feel
-    const speed = Math.hypot(b.vx, b.vy);
+    const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     const maxSpeed = b.kind === 'droplet' ? 0.42 : 0.28;
     if (speed > maxSpeed) {
       b.vx = (b.vx / speed) * maxSpeed;
@@ -513,7 +513,7 @@ function stepPhysics(
   // Third pass: smooth velocity-aligned viscoelastic stretch & orientation
   for (let i = 0; i < blobs.length; i++) {
     const b = blobs[i];
-    const speed = Math.hypot(b.vx, b.vy);
+    const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     const targetStretch = 1.0 + Math.min(speed * 1.35, 0.36);
     b.stretch += (targetStretch - b.stretch) * Math.min(1, clampedDt * 4.0);
 
@@ -522,7 +522,7 @@ function stepPhysics(
       const ty = b.vy / speed;
       b.dirX += (tx - b.dirX) * Math.min(1, clampedDt * 3.5);
       b.dirY += (ty - b.dirY) * Math.min(1, clampedDt * 3.5);
-      const dLen = Math.hypot(b.dirX, b.dirY);
+      const dLen = Math.sqrt(b.dirX * b.dirX + b.dirY * b.dirY);
       if (dLen > 0.0001) {
         b.dirX /= dLen;
         b.dirY /= dLen;
@@ -626,19 +626,43 @@ export function LavaLampCanvas() {
       };
     };
 
+    const coarsePointerQuery = window.matchMedia('(pointer: coarse)');
+    let cachedRect: {left: number; top: number; width: number; height: number} | null = null;
+    let resizeRafId = 0;
+
+    const updateCachedRect = () => {
+      const r = canvas.getBoundingClientRect();
+      cachedRect = {left: r.left, top: r.top, width: r.width, height: r.height};
+    };
+
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
-      const height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+      const isMobile = coarsePointerQuery.matches || window.innerWidth < 768;
+      // Preserve sharp desktop DPR up to 2; cap mobile DPR at 1.0 so 28-blob shader holds 60fps
+      const dpr = isMobile
+        ? Math.min(window.devicePixelRatio || 1, 1)
+        : Math.min(window.devicePixelRatio || 1, 2);
+      const clientW = canvas.clientWidth;
+      const clientH = canvas.clientHeight;
+      const width = Math.max(1, Math.floor(clientW * dpr));
+      const height = Math.max(1, Math.floor(clientH * dpr));
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
       gl.viewport(0, 0, width, height);
+      updateCachedRect();
+    };
+
+    const scheduleResize = () => {
+      if (resizeRafId) return;
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = 0;
+        resize();
+      });
     };
 
     resize();
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(scheduleResize);
     resizeObserver.observe(canvas);
 
     const initialAspect = canvas.width / Math.max(canvas.height, 1);
@@ -653,9 +677,15 @@ export function LavaLampCanvas() {
 
     const pointer = {x: 0, y: 0, targetX: 0, targetY: 0, active: 0, targetActive: 0};
 
+    const onScrollInvalidate = () => {
+      cachedRect = null;
+    };
+
     const onPointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.height <= 0) return;
+      if (e.pointerType === 'touch') return;
+      if (!cachedRect) updateCachedRect();
+      const rect = cachedRect;
+      if (!rect || rect.height <= 0) return;
       const px = (e.clientX - rect.left - 0.5 * rect.width) / (0.5 * rect.height);
       const py = -(e.clientY - rect.top - 0.5 * rect.height) / (0.5 * rect.height);
       pointer.targetX = px;
@@ -669,15 +699,32 @@ export function LavaLampCanvas() {
 
     window.addEventListener('pointermove', onPointerMove, {passive: true});
     window.addEventListener('pointerleave', onPointerLeave, {passive: true});
+    window.addEventListener('scroll', onScrollInvalidate, {passive: true});
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let lastTime = performance.now();
     let elapsed = 0;
+    let isVisible = true;
+    let isTabVisible = !document.hidden;
+
+    const resumeRender = () => {
+      if (!rafId && !isContextLost && program && isVisible && isTabVisible) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const pauseRender = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       isContextLost = true;
-      cancelAnimationFrame(rafId);
+      pauseRender();
     };
 
     const handleContextRestored = () => {
@@ -685,18 +732,15 @@ export function LavaLampCanvas() {
       if (initGL()) {
         refreshLocs();
         resize();
-        lastTime = performance.now();
-        rafId = requestAnimationFrame(render);
+        resumeRender();
       }
     };
 
     canvas.addEventListener('webglcontextlost', handleContextLost);
     canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
-    let isVisible = true;
-
     const render = (now: number) => {
-      if (isContextLost || !program || !isVisible) {
+      if (isContextLost || !program || !isVisible || !isTabVisible) {
         rafId = 0;
         return;
       }
@@ -744,6 +788,16 @@ export function LavaLampCanvas() {
       rafId = requestAnimationFrame(render);
     };
 
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        resumeRender();
+      } else {
+        pauseRender();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     const visibilityObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -751,30 +805,27 @@ export function LavaLampCanvas() {
         const nextVisible = entry.isIntersecting;
         if (nextVisible && !isVisible) {
           isVisible = true;
-          lastTime = performance.now();
-          if (!rafId && !isContextLost && program) {
-            rafId = requestAnimationFrame(render);
-          }
+          resumeRender();
         } else if (!nextVisible && isVisible) {
           isVisible = false;
-          if (rafId) {
-            cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
+          pauseRender();
         }
       },
       {threshold: 0},
     );
     visibilityObserver.observe(canvas);
 
-    rafId = requestAnimationFrame(render);
+    resumeRender();
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      pauseRender();
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
       visibilityObserver.disconnect();
       resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('scroll', onScrollInvalidate);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       if (vao) gl.deleteVertexArray(vao);
@@ -799,7 +850,7 @@ export function LavaLampCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full block pointer-events-none select-none bg-black"
+      className="absolute inset-0 h-full w-full block pointer-events-none select-none bg-black transform-gpu"
     />
   );
 }

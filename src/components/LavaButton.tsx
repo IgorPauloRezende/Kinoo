@@ -8,6 +8,7 @@ interface LavaButtonProps {
 
 export function LavaButton({children, onClick, className = ''}: LavaButtonProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const rectRef = useRef<{left: number; top: number; width: number; height: number} | null>(null);
   const stateRef = useRef({
     hovered: false,
     pressed: false,
@@ -123,11 +124,22 @@ export function LavaButton({children, onClick, className = ''}: LavaButtonProps)
     };
   }, []);
 
-  const handlePointerMove = (clientX: number, clientY: number) => {
+  const refreshRect = () => {
     const el = buttonRef.current;
-    if (!el) return;
+    if (!el) return null;
     const rect = el.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    rectRef.current = {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    return rectRef.current;
+  };
+
+  const handlePointerMove = (clientX: number, clientY: number) => {
+    const rect = rectRef.current ?? refreshRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
     const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / rect.height) * 2 - 1));
@@ -146,6 +158,7 @@ export function LavaButton({children, onClick, className = ''}: LavaButtonProps)
       type="button"
       onClick={onClick}
       onMouseEnter={(e) => {
+        refreshRect();
         stateRef.current.hovered = true;
         handlePointerMove(e.clientX, e.clientY);
         animCtrlRef.current?.start();
@@ -154,6 +167,7 @@ export function LavaButton({children, onClick, className = ''}: LavaButtonProps)
         handlePointerMove(e.clientX, e.clientY);
       }}
       onMouseLeave={() => {
+        rectRef.current = null;
         const s = stateRef.current;
         s.hovered = false;
         s.pressed = false;
@@ -176,11 +190,12 @@ export function LavaButton({children, onClick, className = ''}: LavaButtonProps)
         animCtrlRef.current?.start();
       }}
       onBlur={() => {
+        rectRef.current = null;
         stateRef.current.hovered = false;
         stateRef.current.pressed = false;
         animCtrlRef.current?.start();
       }}
-      className={`inline-flex h-[54px] min-w-[230px] sm:h-[62px] sm:min-w-[276px] items-center justify-center rounded-full border border-[#7c1216]/85 bg-[#090102]/75 px-10 text-[13px] sm:text-[14px] font-medium uppercase tracking-[0.14em] text-white backdrop-blur-sm transition-[background-color,border-color,box-shadow,letter-spacing] duration-500 ease-out hover:border-[#E50914] hover:bg-[#190305]/85 hover:tracking-[0.18em] hover:shadow-[0_0_40px_rgba(229,9,20,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer will-change-transform ${className}`}
+      className={`inline-flex h-[54px] min-w-[230px] sm:h-[62px] sm:min-w-[276px] items-center justify-center rounded-full border border-[#7c1216]/85 bg-[#090102]/75 px-10 text-[13px] sm:text-[14px] font-medium uppercase tracking-[0.14em] text-white backdrop-blur-sm transition-[background-color,border-color,box-shadow] duration-500 ease-out hover:border-[#E50914] hover:bg-[#190305]/85 hover:tracking-[0.18em] hover:shadow-[0_0_40px_rgba(229,9,20,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer will-change-transform ${className}`}
     >
       {children}
     </button>

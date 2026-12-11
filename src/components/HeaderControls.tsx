@@ -32,7 +32,7 @@ export function HeaderControls({
       }
     };
     window.addEventListener('keydown', handleKey);
-    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('mousedown', handleOutside, {passive: true});
     return () => {
       window.removeEventListener('keydown', handleKey);
       window.removeEventListener('mousedown', handleOutside);
@@ -52,7 +52,7 @@ export function HeaderControls({
           aria-label={languageAria}
           aria-expanded={langOpen}
           aria-haspopup="listbox"
-          className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 sm:px-4 text-[13px] font-medium text-white/95 backdrop-blur-md transition-all duration-300 ease-out hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 sm:px-4 text-[13px] font-medium text-white/95 backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer ${
             langOpen
               ? 'border-[#E50914] bg-[#190305]/85 shadow-[0_0_24px_rgba(229,9,20,0.3)]'
               : 'border-[#7c1216]/80 bg-[#090102]/75 hover:border-[#E50914]/90 hover:bg-[#160204]/80 hover:shadow-[0_0_22px_rgba(229,9,20,0.22)]'
@@ -73,9 +73,9 @@ export function HeaderControls({
             <motion.div
               role="listbox"
               aria-label={languageAria}
-              initial={{opacity: 0, y: -10, scale: 0.94, filter: 'blur(6px)'}}
-              animate={{opacity: 1, y: 0, scale: 1, filter: 'blur(0px)'}}
-              exit={{opacity: 0, y: -8, scale: 0.96, filter: 'blur(4px)'}}
+              initial={{opacity: 0, y: -10, scale: 0.94}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: -8, scale: 0.96}}
               transition={{type: 'spring', stiffness: 340, damping: 28, mass: 0.8}}
               style={{transformOrigin: 'top right'}}
               className="absolute right-0 mt-2.5 w-44 overflow-hidden rounded-2xl border border-[#7c1216]/70 bg-[#080102]/95 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.88)]"
@@ -115,7 +115,7 @@ export function HeaderControls({
       <button
         type="button"
         onClick={onOpenLogin}
-        className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-all duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
       >
         {signInLabel}
       </button>

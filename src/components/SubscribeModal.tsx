@@ -452,9 +452,9 @@ export function SubscribeModal({
           }}
         >
           <motion.div
-            initial={{opacity: 0, scale: 0.92, y: 20, filter: 'blur(8px)'}}
-            animate={{opacity: 1, scale: 1, y: 0, filter: 'blur(0px)'}}
-            exit={{opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)'}}
+            initial={{opacity: 0, scale: 0.92, y: 20}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={{opacity: 0, scale: 0.95, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
             className="relative w-full max-w-lg rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-6 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
           >
@@ -462,7 +462,7 @@ export function SubscribeModal({
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-all duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

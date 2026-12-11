@@ -1,6 +1,6 @@
-import {ChevronRight, Film, Play, Star, X} from 'lucide-react';
+import {ChevronRight, Film, Pause, Play, Star, Volume2, VolumeX, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import type {Language, TrendingItem} from '../i18n';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
@@ -32,6 +32,30 @@ interface TmdbDetailsPayload {
   trailerKey?: string;
   cast?: string[];
 }
+
+const TRAILER_CONTROL_LABELS: Record<
+  Language,
+  {play: string; pause: string; mute: string; unmute: string}
+> = {
+  pt: {
+    play: 'Reproduzir trailer',
+    pause: 'Pausar trailer',
+    mute: 'Silenciar trailer',
+    unmute: 'Ativar som do trailer',
+  },
+  en: {
+    play: 'Play trailer',
+    pause: 'Pause trailer',
+    mute: 'Mute trailer',
+    unmute: 'Unmute trailer',
+  },
+  es: {
+    play: 'Reproducir tráiler',
+    pause: 'Pausar tráiler',
+    mute: 'Silenciar tráiler',
+    unmute: 'Activar sonido del tráiler',
+  },
+};
 
 function preloadImage(url: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -79,6 +103,9 @@ export function TitlePreviewModal({
   const [details, setDetails] = useState<TmdbDetailsPayload | null>(null);
   const [resolvedKey, setResolvedKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
+  const [isTrailerPaused, setIsTrailerPaused] = useState(false);
+  const [isTrailerMuted, setIsTrailerMuted] = useState(false);
+  const trailerIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const requestKey =
     item?.tmdbId && item.mediaType ? `${item.mediaType}-${item.tmdbId}-${language}` : null;
@@ -89,6 +116,8 @@ export function TitlePreviewModal({
     setLogoError(false);
     setDetails(null);
     setShowTrailer(false);
+    setIsTrailerPaused(false);
+    setIsTrailerMuted(false);
 
     if (!requestKey || !item?.tmdbId || !item.mediaType) {
       setResolvedKey(null);
@@ -141,6 +170,69 @@ export function TitlePreviewModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [item, onClose]);
 
+  useEffect(() => {
+    if (!showTrailer) return;
+
+    const handlePlayerMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== 'https://www.youtube-nocookie.com' &&
+        event.origin !== 'https://www.youtube.com'
+      ) {
+        return;
+      }
+      if (typeof event.data !== 'string') return;
+      try {
+        const parsed = JSON.parse(event.data) as {
+          event?: string;
+          info?: {playerState?: number; muted?: boolean};
+        };
+        if (parsed.event === 'infoDelivery' && parsed.info) {
+          if (typeof parsed.info.playerState === 'number') {
+            if (parsed.info.playerState === 1) setIsTrailerPaused(false);
+            else if (parsed.info.playerState === 2 || parsed.info.playerState === 0) {
+              setIsTrailerPaused(true);
+            }
+          }
+          if (typeof parsed.info.muted === 'boolean') {
+            setIsTrailerMuted(parsed.info.muted);
+          }
+        }
+      } catch {
+        // Ignore non-JSON iframe messages
+      }
+    };
+
+    window.addEventListener('message', handlePlayerMessage);
+    return () => window.removeEventListener('message', handlePlayerMessage);
+  }, [showTrailer]);
+
+  const sendPlayerCommand = (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
+    trailerIframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({event: 'command', func, args: []}),
+      '*',
+    );
+  };
+
+  const toggleTrailerPlay = () => {
+    if (isTrailerPaused) {
+      sendPlayerCommand('playVideo');
+      setIsTrailerPaused(false);
+    } else {
+      sendPlayerCommand('pauseVideo');
+      setIsTrailerPaused(true);
+    }
+  };
+
+  const toggleTrailerMute = () => {
+    if (isTrailerMuted) {
+      sendPlayerCommand('unMute');
+      setIsTrailerMuted(false);
+    } else {
+      sendPlayerCommand('mute');
+      setIsTrailerMuted(true);
+    }
+  };
+
   const title = details?.title ?? item?.title ?? '';
   const year = details?.year ?? item?.year ?? '';
   const rating = details?.rating ?? item?.rating ?? '';
@@ -152,6 +244,15 @@ export function TitlePreviewModal({
   const trailerKey = details?.trailerKey;
   const cast = details?.cast ?? [];
   const hasTitleLogo = Boolean(details?.titleLogo && !logoError);
+  const controlLabels = TRAILER_CONTROL_LABELS[language];
+
+  const originParam =
+    typeof window !== 'undefined'
+      ? `&origin=${encodeURIComponent(window.location.origin)}`
+      : '';
+  const trailerSrc = trailerKey
+    ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&enablejsapi=1${originParam}`
+    : '';
 
   const genreTags = genreString
     .split('·')
@@ -175,9 +276,9 @@ export function TitlePreviewModal({
           }}
         >
           <motion.div
-            initial={{opacity: 0, scale: 0.93, y: 20, filter: 'blur(8px)'}}
-            animate={{opacity: 1, scale: 1, y: 0, filter: 'blur(0px)'}}
-            exit={{opacity: 0, scale: 0.96, y: 12, filter: 'blur(5px)'}}
+            initial={{opacity: 0, scale: 0.93, y: 20}}
+            animate={{opacity: 1, scale: 1, y: 0}}
+            exit={{opacity: 0, scale: 0.96, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
             className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-[#7c1216]/75 bg-[#080202] shadow-[0_28px_100px_rgba(229,9,20,0.28)]"
           >
@@ -185,21 +286,94 @@ export function TitlePreviewModal({
               type="button"
               onClick={onClose}
               aria-label={closeAria}
-              className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white/85 backdrop-blur-md transition-all duration-200 hover:border-[#E50914]/80 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white/85 backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-[#E50914]/80 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
 
-            {/* Full-bleed atmospheric backdrop or inline YouTube trailer */}
+            {/* Full-bleed atmospheric backdrop or chrome-free cinema trailer */}
             <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#120204]">
               {showTrailer && trailerKey ? (
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`}
-                  title={title}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
+                <div className="relative h-full w-full overflow-hidden bg-black">
+                  <iframe
+                    ref={trailerIframeRef}
+                    src={trailerSrc}
+                    title={title}
+                    onLoad={() => {
+                      trailerIframeRef.current?.contentWindow?.postMessage(
+                        JSON.stringify({event: 'listening'}),
+                        '*',
+                      );
+                    }}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    className="pointer-events-none absolute inset-x-0 -top-[84px] h-[calc(100%+168px)] w-full border-0"
+                  />
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#080202] via-[#080202]/45 to-transparent"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={toggleTrailerPlay}
+                    aria-label={isTrailerPaused ? controlLabels.play : controlLabels.pause}
+                    className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-none"
+                  >
+                    <AnimatePresence>
+                      {isTrailerPaused && (
+                        <motion.span
+                          initial={{opacity: 0, scale: 0.85}}
+                          animate={{opacity: 1, scale: 1}}
+                          exit={{opacity: 0, scale: 0.9}}
+                          transition={{duration: 0.2}}
+                          className="flex h-14 w-14 items-center justify-center rounded-full border border-[#7c1216]/85 bg-black/75 text-white shadow-[0_0_30px_rgba(229,9,20,0.45)] backdrop-blur-md"
+                        >
+                          <Play className="h-6 w-6 fill-current translate-x-0.5" />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </button>
+
+                  <div className="absolute bottom-3.5 left-4 z-20 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleTrailerPlay();
+                      }}
+                      aria-label={isTrailerPaused ? controlLabels.play : controlLabels.pause}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                    >
+                      {isTrailerPaused ? (
+                        <Play className="h-4 w-4 fill-current translate-x-0.5" />
+                      ) : (
+                        <Pause className="h-4 w-4 fill-current" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleTrailerMute();
+                      }}
+                      aria-label={isTrailerMuted ? controlLabels.unmute : controlLabels.mute}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                    >
+                      {isTrailerMuted ? (
+                        <VolumeX className="h-4 w-4" />
+                      ) : (
+                        <Volume2 className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
               ) : imgError || !heroImage ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080202] p-6 text-center">
                   <Film className="h-9 w-9 text-[#ff3b43]" />
@@ -212,6 +386,7 @@ export function TitlePreviewModal({
                   key={`${item.id}-${heroImage}`}
                   src={heroImage}
                   alt={title}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   initial={{scale: 1.07, opacity: 0.85}}
@@ -307,6 +482,7 @@ export function TitlePreviewModal({
                           <img
                             src={details.titleLogo}
                             alt={title}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             onError={() => setLogoError(true)}
                             className="max-h-[78px] sm:max-h-[104px] max-w-[290px] sm:max-w-[390px] w-auto object-contain object-left select-none drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] drop-shadow-[0_0_24px_rgba(255,255,255,0.12)]"
@@ -379,7 +555,16 @@ export function TitlePreviewModal({
                         {trailerKey && (
                           <button
                             type="button"
-                            onClick={() => setShowTrailer((prev) => !prev)}
+                            onClick={() => {
+                              setShowTrailer((prev) => {
+                                const next = !prev;
+                                if (next) {
+                                  setIsTrailerPaused(false);
+                                  setIsTrailerMuted(false);
+                                }
+                                return next;
+                              });
+                            }}
                             className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#7c1216]/80 bg-white/[0.07] px-6 py-3.5 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914] hover:bg-white/[0.12] hover:text-white active:scale-[0.98] cursor-pointer"
                           >
                             <Play className="h-4 w-4 fill-current" />

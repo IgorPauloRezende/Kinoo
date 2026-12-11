@@ -17,59 +17,97 @@ interface LowerSectionsProps {
 
 function PromoPopcornPassIllustration() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const cupGrad = `kinoo-cup-${uid}`;
+  const boardGrad = `kinoo-clap-board-${uid}`;
+  const armGrad = `kinoo-clap-arm-${uid}`;
+  const rimGrad = `kinoo-clap-rim-${uid}`;
   const orbGrad = `kinoo-promo-orb-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 76 68"
+      viewBox="0 0 74 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="h-14 w-auto shrink-0 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.34)]"
+      className="h-14 w-auto shrink-0 overflow-visible drop-shadow-[0_12px_26px_rgba(229,9,20,0.34)]"
     >
       <defs>
-        <linearGradient id={cupGrad} x1="18" y1="24" x2="54" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6E0414" />
-          <stop offset="55%" stopColor="#C80716" />
+        <linearGradient id={boardGrad} x1="12" y1="22" x2="62" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1A0205" />
+          <stop offset="55%" stopColor="#5E040D" />
+          <stop offset="100%" stopColor="#B80713" />
+        </linearGradient>
+        <linearGradient id={armGrad} x1="12" y1="10" x2="60" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#260307" />
+          <stop offset="55%" stopColor="#B80714" />
           <stop offset="100%" stopColor="#FF2830" />
         </linearGradient>
+        <linearGradient id={rimGrad} x1="10" y1="12" x2="62" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF7A7F" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#E50914" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#7A040C" stopOpacity="0.7" />
+        </linearGradient>
         <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FF6B70" stopOpacity="0.82" />
-          <stop offset="50%" stopColor="#E50914" stopOpacity="0.28" />
+          <stop offset="0%" stopColor="#FF474E" stopOpacity="0.6" />
+          <stop offset="55%" stopColor="#E50914" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      <circle cx="38" cy="34" r="28" fill={`url(#${orbGrad})`} />
+      <circle cx="37" cy="34" r="28" fill={`url(#${orbGrad})`} />
 
-      <g transform="rotate(-7 38 36)">
-        {/* Popcorn clouds in glowing ruby-cream */}
-        <circle cx="28" cy="21" r="6" fill="#FFD6D8" />
-        <circle cx="38" cy="18" r="7" fill="#FFF0F1" />
-        <circle cx="47" cy="21.5" r="5.8" fill="#FFC2C6" />
-        <circle cx="33.5" cy="23.5" r="5.5" fill="#FFE6E8" />
-        <circle cx="43" cy="24" r="5.2" fill="#FFD0D4" />
-
-        {/* Sculpted crimson bucket */}
-        <path
-          d="M21 25 H55 L50 56 C49.6 58.2 47.8 59.5 45.6 59.5 H30.4 C28.2 59.5 26.4 58.2 26 56 Z"
-          fill={`url(#${cupGrad})`}
-          stroke="#FF5C62"
-          strokeOpacity="0.65"
+      {/* Open top clapper arm */}
+      <g transform="rotate(-13 13 24)">
+        <rect
+          x="12"
+          y="13"
+          width="48"
+          height="10.5"
+          rx="3"
+          fill={`url(#${armGrad})`}
+          stroke="#FF6368"
+          strokeOpacity="0.7"
           strokeWidth="1.2"
         />
-        {/* Vertical cinema stripes */}
         <path
-          d="M31 27 L32.8 57 M38 27 V57 M45 27 L43.2 57"
-          stroke="#160103"
-          strokeOpacity="0.45"
-          strokeWidth="2.6"
-          strokeLinecap="round"
+          d="M21 13.5 L26 23 M33 13.5 L38 23 M45 13.5 L50 23"
+          stroke="#0C0102"
+          strokeOpacity="0.65"
+          strokeWidth="3.4"
+          strokeLinecap="butt"
         />
-        {/* Subtle star emblem */}
-        <circle cx="38" cy="42" r="4.6" fill="#0B0102" stroke="#FF6B70" strokeWidth="1.2" />
       </g>
+
+      {/* Main obsidian-crimson slate body */}
+      <rect
+        x="12"
+        y="24"
+        width="49"
+        height="31"
+        rx="5.5"
+        fill={`url(#${boardGrad})`}
+        stroke={`url(#${rimGrad})`}
+        strokeWidth="1.4"
+      />
+
+      {/* Specular glass reflection */}
+      <path
+        d="M16 25.5 H35 L23 53.5 H16.5 C14.6 53.5 13.5 52.3 13.5 50.5 V28 C13.5 26.6 14.6 25.5 16 25.5 Z"
+        fill="#FFFFFF"
+        fillOpacity="0.08"
+      />
+
+      {/* Top slate hinge rivets */}
+      <circle cx="17.5" cy="24" r="2.2" fill="#090102" stroke="#FF7075" strokeWidth="1.1" />
+
+      {/* Crisp centered play prism */}
+      <path
+        d="M32.5 33.2 L44.5 39.5 L32.5 45.8 Z"
+        fill="#FFF3F4"
+        stroke="#FF5258"
+        strokeOpacity="0.45"
+        strokeWidth="0.9"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -231,7 +269,7 @@ function TrendingPosterCard({
           : 'w-[158px] sm:w-[184px] md:w-[198px]'
       }`}
     >
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-all duration-300 ease-out group-hover:scale-[1.035] group-hover:border-[#E50914] group-hover:shadow-[0_14px_40px_rgba(229,9,20,0.28)]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:scale-[1.035] group-hover:border-[#E50914] group-hover:shadow-[0_14px_40px_rgba(229,9,20,0.28)]">
         {imgError ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
             <Film className="h-7 w-7 text-[#ff3b43]" />
@@ -242,6 +280,7 @@ function TrendingPosterCard({
             src={item.poster}
             alt={item.title}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
@@ -342,12 +381,21 @@ export function LowerSections({
   const [isTrendingLoading, setIsTrendingLoading] = useState(false);
   const [isSearchLoading, setIsSearchLoading] = useState(false);
   const footerLangRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
   const updateScrollButtons = () => {
     const el = railRef.current;
     if (!el) return;
     setCanScrollLeft(el.scrollLeft > 8);
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  const scheduleScrollButtons = () => {
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      updateScrollButtons();
+    });
   };
 
   useEffect(() => {
@@ -446,16 +494,25 @@ export function LowerSections({
     : (liveTrending ?? fallbackTrending);
 
   useEffect(() => {
-    if (railRef.current) {
-      railRef.current.scrollTo({left: 0});
+    const el = railRef.current;
+    if (el) {
+      el.scrollTo({left: 0});
+      el.addEventListener('scroll', scheduleScrollButtons, {passive: true});
     }
     const id = window.requestAnimationFrame(updateScrollButtons);
-    window.addEventListener('resize', updateScrollButtons, {passive: true});
+    window.addEventListener('resize', scheduleScrollButtons, {passive: true});
     return () => {
+      if (el) {
+        el.removeEventListener('scroll', scheduleScrollButtons);
+      }
       window.cancelAnimationFrame(id);
-      window.removeEventListener('resize', updateScrollButtons);
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+      window.removeEventListener('resize', scheduleScrollButtons);
     };
-  }, [displayedItems.length, isSearching, mediaFilter]);
+  }, [displayedItems.length, isSearching, mediaFilter, isLoadingRail]);
 
   useEffect(() => {
     if (!footerLangOpen) return;
@@ -464,7 +521,7 @@ export function LowerSections({
         setFooterLangOpen(false);
       }
     };
-    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('mousedown', handleOutside, {passive: true});
     return () => window.removeEventListener('mousedown', handleOutside);
   }, [footerLangOpen]);
 
@@ -548,8 +605,8 @@ export function LowerSections({
 
       <div className="mx-auto max-w-[1200px] px-6 sm:px-10 md:px-12 pb-20">
         {/* 1. Promotional Banner */}
-        <section aria-label={landing.promoTitle} className="pt-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-6 py-5 sm:px-8 sm:py-5 backdrop-blur-md transition-colors duration-300 hover:border-[#E50914]/80">
+        <section aria-label={landing.promoTitle} className="below-fold-section pt-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-6 py-5 sm:px-8 sm:py-5 transition-colors duration-300 hover:border-[#E50914]/80">
             <div className="flex items-center gap-5">
               <PromoPopcornPassIllustration />
               <div>
@@ -563,7 +620,7 @@ export function LowerSections({
             <button
               type="button"
               onClick={onOpenPlans}
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
             >
               {landing.promoCta}
             </button>
@@ -571,7 +628,7 @@ export function LowerSections({
         </section>
 
         {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
-        <section id="kinoo-trending" className="mt-14 sm:mt-16 scroll-mt-10">
+        <section id="kinoo-trending" className="below-fold-section mt-14 sm:mt-16 scroll-mt-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
@@ -598,7 +655,7 @@ export function LowerSections({
                             setMediaFilter(filterKey);
                           }
                         }}
-                        className={`rounded-full px-3.5 py-1 text-xs font-medium transition-all duration-200 cursor-pointer ${
+                        className={`rounded-full px-3.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-200 cursor-pointer ${
                           active
                             ? 'bg-gradient-to-b from-[#FF1F27] to-[#CC0710] text-white shadow-[0_0_16px_rgba(229,9,20,0.35)]'
                             : 'text-white/65 hover:text-white'
@@ -657,7 +714,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('left')}
                 aria-label={landing.scrollLeftAria}
-                className="hidden sm:flex absolute left-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+                className="hidden sm:flex absolute left-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -706,8 +763,7 @@ export function LowerSections({
                   <motion.div
                     key={`rail-${isSearching ? 'search' : mediaFilter}-${displayedItems[0]?.id ?? 'list'}`}
                     ref={railRef}
-                    onScroll={updateScrollButtons}
-                    onAnimationComplete={updateScrollButtons}
+                    onAnimationComplete={scheduleScrollButtons}
                     variants={CARD_RESIZE_VARIANTS}
                     initial="initial"
                     animate="animate"
@@ -732,7 +788,7 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('right')}
                 aria-label={landing.scrollRightAria}
-                className="hidden sm:flex absolute right-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+                className="hidden sm:flex absolute right-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-[border-color,background-color] duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -741,7 +797,7 @@ export function LowerSections({
         </section>
 
         {/* 3. More Reasons to Join ("Mais motivos para assinar") */}
-        <section className="mt-14 sm:mt-16">
+        <section className="below-fold-section mt-14 sm:mt-16">
           <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
             {landing.reasonsTitle}
           </h2>
@@ -770,7 +826,7 @@ export function LowerSections({
         </section>
 
         {/* 4. Frequently Asked Questions ("Perguntas frequentes") */}
-        <section id="kinoo-faq" className="mt-14 sm:mt-16 scroll-mt-10">
+        <section id="kinoo-faq" className="below-fold-section mt-14 sm:mt-16 scroll-mt-10">
           <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
             {landing.faqTitle}
           </h2>
@@ -807,10 +863,11 @@ export function LowerSections({
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
-                        initial={{height: 0, opacity: 0}}
-                        animate={{height: 'auto', opacity: 1}}
-                        exit={{height: 0, opacity: 0}}
-                        transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+                        initial={{opacity: 0, y: -6, scaleY: 0.96}}
+                        animate={{opacity: 1, y: 0, scaleY: 1}}
+                        exit={{opacity: 0, y: -4, scaleY: 0.98}}
+                        transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+                        style={{transformOrigin: 'top'}}
                         className="overflow-hidden"
                       >
                         <div className="border-t border-white/10 px-6 pb-5 pt-4 text-sm sm:text-base leading-relaxed text-white/75">
@@ -826,7 +883,7 @@ export function LowerSections({
         </section>
 
         {/* 5. Bottom Email Capture CTA */}
-        <section className="mt-14 sm:mt-16 text-center">
+        <section className="below-fold-section mt-14 sm:mt-16 text-center">
           <p className="mx-auto max-w-xl text-sm sm:text-base text-white/85">
             {landing.bottomCtaTitle}
           </p>
@@ -855,7 +912,7 @@ export function LowerSections({
 
             <button
               type="submit"
-              className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-8 text-sm sm:text-base font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-300 ease-out hover:scale-[1.04] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.97] whitespace-nowrap cursor-pointer"
+              className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-8 text-sm sm:text-base font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.04] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.97] whitespace-nowrap cursor-pointer"
             >
               <span>{landing.bottomCtaButton}</span>
               <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
@@ -930,7 +987,7 @@ export function LowerSections({
               onClick={() => setFooterLangOpen((prev) => !prev)}
               aria-label={languageAria}
               aria-expanded={footerLangOpen}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-all duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
             >
               <Languages className="h-4 w-4 text-white/80" />
               <span>{currentLangLabel}</span>
