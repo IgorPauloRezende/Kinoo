@@ -2,6 +2,7 @@ import {Check, ChevronDown, ChevronLeft, ChevronRight, Film, Languages, Plus, Se
 import {AnimatePresence, motion} from 'motion/react';
 import {FormEvent, useCallback, useEffect, useId, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
+import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
 interface LowerSectionsProps {
@@ -476,15 +477,10 @@ export function LowerSections({
     const controller = new AbortController();
     setIsTrendingLoading(true);
 
-    fetch(`/api/tmdb/trending?lang=${language}&type=${mediaFilter}`, {
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: {configured?: boolean; items?: TrendingItem[]} | null) => {
-        if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
-          setLiveTrending(data.items);
-        } else {
-          setLiveTrending(null);
+    fetchTmdbTrending(language, mediaFilter, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setLiveTrending(items && items.length > 0 ? items : null);
         }
       })
       .catch(() => {
@@ -512,13 +508,11 @@ export function LowerSections({
     setIsSearchLoading(true);
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      fetch(`/api/tmdb/search?q=${encodeURIComponent(trimmed)}&lang=${language}`, {
-        signal: controller.signal,
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: {configured?: boolean; items?: TrendingItem[]} | null) => {
-          if (data && data.configured !== false && Array.isArray(data.items)) {
-            setSearchResults(data.items);
+      searchTmdbCatalog(trimmed, language, controller.signal)
+        .then((items) => {
+          if (controller.signal.aborted) return;
+          if (items !== null) {
+            setSearchResults(items);
           } else {
             const qLower = trimmed.toLowerCase();
             setSearchResults(

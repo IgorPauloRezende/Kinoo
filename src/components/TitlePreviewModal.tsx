@@ -2,6 +2,7 @@ import {ChevronRight, Film, Pause, Play, Star, Volume2, VolumeX, X} from 'lucide
 import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
 import type {Language, TrendingItem} from '../i18n';
+import {fetchTmdbDetails, type TmdbDetailsPayload} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
 interface TitlePreviewModalProps {
@@ -14,23 +15,6 @@ interface TitlePreviewModalProps {
   closeTrailerCta: string;
   castLabel: string;
   closeAria: string;
-}
-
-interface TmdbDetailsPayload {
-  configured?: boolean;
-  title?: string;
-  synopsis?: string;
-  tagline?: string;
-  year?: string;
-  rating?: string;
-  duration?: string;
-  genre?: string;
-  voteAverage?: number;
-  backdrop?: string;
-  poster?: string;
-  titleLogo?: string;
-  trailerKey?: string;
-  cast?: string[];
 }
 
 const TRAILER_CONTROL_LABELS: Record<
@@ -127,11 +111,8 @@ export function TitlePreviewModal({
     let cancelled = false;
     const controller = new AbortController();
 
-    fetch(`/api/tmdb/details/${item.mediaType}/${item.tmdbId}?lang=${language}`, {
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(async (data: TmdbDetailsPayload | null) => {
+    fetchTmdbDetails(item.mediaType, item.tmdbId, language, controller.signal)
+      .then(async (data) => {
         if (cancelled) return;
         if (!data || data.configured === false) {
           setResolvedKey(requestKey);
