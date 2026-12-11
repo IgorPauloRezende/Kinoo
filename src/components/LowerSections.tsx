@@ -730,7 +730,7 @@ export function LowerSections({
                     animate="animate"
                     exit="exit"
                     aria-busy="true"
-                    className="no-scrollbar flex items-stretch gap-5 sm:gap-7 overflow-hidden pb-4 pl-2 pt-2"
+                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-5 sm:gap-7 overflow-hidden pt-4 pb-8 pl-3 pr-5 sm:pr-6"
                   >
                     {Array.from({length: 6}).map((_, idx) => (
                       <div
@@ -768,7 +768,7 @@ export function LowerSections({
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="no-scrollbar flex items-stretch gap-5 sm:gap-7 overflow-x-auto pb-4 pl-2 pt-2 scroll-smooth"
+                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-5 sm:gap-7 overflow-x-auto pt-4 pb-8 pl-3 pr-5 sm:pr-6 scroll-smooth"
                   >
                     {displayedItems.map((item) => (
                       <TrendingPosterCard

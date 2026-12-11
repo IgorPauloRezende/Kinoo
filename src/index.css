@@ -30,7 +30,7 @@ body,
 
 .below-fold-section {
   content-visibility: auto;
-  contain: layout style paint;
+  contain: layout style;
   contain-intrinsic-size: auto 380px;
 }
 
