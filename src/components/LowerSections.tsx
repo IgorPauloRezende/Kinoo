@@ -176,36 +176,90 @@ function ReasonIcon({kind}: {kind: 'tv' | 'offline' | 'everywhere' | 'kids'}) {
   }
 
   if (kind === 'everywhere') {
+    const seg1Grad = `kinoo-scope-s1-${uid}`;
+    const seg2Grad = `kinoo-scope-s2-${uid}`;
+    const rimGrad = `kinoo-scope-rim-${uid}`;
+    const lensGrad = `kinoo-scope-lens-${uid}`;
+    const starPath =
+      'M0 -4.2 L1.15 -1.45 L4.1 -1.25 L1.85 0.7 L2.55 3.6 L0 2.05 L-2.55 3.6 L-1.85 0.7 L-4.1 -1.25 L-1.15 -1.45 Z';
+
     return (
-      <svg viewBox="0 0 64 58" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
+      <svg viewBox="0 0 64 60" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
         <defs>
-          <linearGradient id={gradId} x1="12" y1="14" x2="54" y2="44" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#6E0414" />
-            <stop offset="60%" stopColor="#D6081B" />
-            <stop offset="100%" stopColor="#FF3B43" />
+          <linearGradient id={gradId} x1="-9.2" y1="0" x2="9.2" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FF5258" />
+            <stop offset="28%" stopColor="#FF1F27" />
+            <stop offset="68%" stopColor="#B80514" />
+            <stop offset="100%" stopColor="#5C020B" />
           </linearGradient>
+          <linearGradient id={seg2Grad} x1="-6.4" y1="0" x2="6.4" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#E51424" />
+            <stop offset="45%" stopColor="#9E0514" />
+            <stop offset="100%" stopColor="#4A020A" />
+          </linearGradient>
+          <linearGradient id={seg1Grad} x1="-4.4" y1="0" x2="4.4" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#B8081C" />
+            <stop offset="55%" stopColor="#700310" />
+            <stop offset="100%" stopColor="#320107" />
+          </linearGradient>
+          <linearGradient id={rimGrad} x1="-9.6" y1="-19" x2="9.6" y2="-10" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFD4D8" />
+            <stop offset="50%" stopColor="#FF6B78" />
+            <stop offset="100%" stopColor="#B80618" />
+          </linearGradient>
+          <radialGradient id={lensGrad} cx="36%" cy="32%" r="72%">
+            <stop offset="0%" stopColor="#FFF0F2" stopOpacity="0.95" />
+            <stop offset="28%" stopColor="#FF8A96" stopOpacity="0.88" />
+            <stop offset="65%" stopColor="#8A0518" />
+            <stop offset="100%" stopColor="#260106" />
+          </radialGradient>
           <radialGradient id={orbId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FF6B70" stopOpacity="0.7" />
+            <stop offset="0%" stopColor="#FF3B43" stopOpacity="0.58" />
+            <stop offset="60%" stopColor="#E50914" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <circle cx="44" cy="18" r="18" fill={`url(#${orbId})`} />
-        <g transform="rotate(-24 32 32)">
-          <rect
-            x="14"
-            y="24"
-            width="34"
-            height="14"
-            rx="7"
-            fill={`url(#${gradId})`}
-            stroke="#FF5C62"
-            strokeWidth="1.3"
+
+        <circle cx="38" cy="23" r="22" fill={`url(#${orbId})`} />
+
+        {/* Three crisp constellation stars */}
+        <path d={starPath} transform="translate(21 15) scale(0.72) rotate(-12)" fill="#FF3B36" />
+        <path d={starPath} transform="translate(14 28) scale(0.86) rotate(14)" fill="#E01148" />
+        <path d={starPath} transform="translate(47 47) scale(0.95) rotate(-8)" fill="#E50914" />
+
+        {/* 3-stage telescoping spyglass angled cleanly upward-right */}
+        <g transform="translate(33 31) rotate(48)">
+          {/* Eyepiece stage */}
+          <rect x="-4.3" y="13" width="8.6" height="8.5" rx="2.4" fill={`url(#${seg1Grad})`} />
+
+          {/* Middle telescoping barrel */}
+          <path
+            d="M -6.4 5.5 H 6.4 V 14.5 C 6.4 16.3, -6.4 16.3, -6.4 14.5 Z"
+            fill={`url(#${seg2Grad})`}
           />
-          <circle cx="44" cy="31" r="5" fill="#0B0102" stroke="#FF787D" strokeWidth="1.3" />
+
+          {/* Main front barrel */}
+          <path
+            d="M -9.2 -14.5 H 9.2 V 6.2 C 9.2 8.8, -9.2 8.8, -9.2 6.2 Z"
+            fill={`url(#${gradId})`}
+          />
+
+          {/* Subtle collar highlights between stages */}
+          <path d="M -8.4 6.1 C -4 8, 4 8, 8.4 6.1" stroke="#FF7A82" strokeOpacity="0.28" strokeWidth="0.9" />
+
+          {/* Glowing front lens bezel */}
+          <ellipse cx="0" cy="-14.5" rx="9.6" ry="4.7" fill={`url(#${rimGrad})`} />
+          <ellipse cx="0" cy="-14.5" rx="7.2" ry="3.3" fill={`url(#${lensGrad})`} />
+
+          {/* Specular glass arc */}
+          <path
+            d="M -4.4 -15.4 C -2.2 -16.8, 2 -16.8, 4.2 -15.4"
+            stroke="#FFFFFF"
+            strokeOpacity="0.65"
+            strokeWidth="1.15"
+            strokeLinecap="round"
+          />
         </g>
-        <path d="M26 42 L20 50 M33 42 L39 50" stroke="#C80714" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="49" cy="16" r="2.2" fill="#FFD6D8" />
-        <circle cx="54" cy="23" r="1.4" fill="#FF6B70" />
       </svg>
     );
   }
