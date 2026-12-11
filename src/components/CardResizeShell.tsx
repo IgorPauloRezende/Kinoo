@@ -34,5 +34,5 @@ export const CARD_RESIZE_VARIANTS = {
 };
 
 export function CardResizeShell({children, className = ''}: CardResizeShellProps) {
-  return <div className={`overflow-hidden ${className}`}>{children}</div>;
+  return className ? <div className={className}>{children}</div> : <>{children}</>;
 }
