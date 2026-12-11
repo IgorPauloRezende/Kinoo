@@ -1,0 +1,986 @@
+import {Check, ChevronDown, ChevronLeft, ChevronRight, Film, Languages, Plus, Search, X} from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
+import {FormEvent, useEffect, useId, useRef, useState} from 'react';
+import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
+import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+
+interface LowerSectionsProps {
+  language: Language;
+  onChangeLanguage: (lang: Language) => void;
+  languageAria: string;
+  landing: Translations['landing'];
+  onOpenPlans: () => void;
+  onStartWithEmail: (email: string) => void;
+  onOpenLogin: () => void;
+  onSelectTitle: (item: TrendingItem) => void;
+}
+
+function PromoPopcornPassIllustration() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const cupGrad = `kinoo-cup-${uid}`;
+  const orbGrad = `kinoo-promo-orb-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 76 68"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-14 w-auto shrink-0 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.34)]"
+    >
+      <defs>
+        <linearGradient id={cupGrad} x1="18" y1="24" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6E0414" />
+          <stop offset="55%" stopColor="#C80716" />
+          <stop offset="100%" stopColor="#FF2830" />
+        </linearGradient>
+        <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF6B70" stopOpacity="0.82" />
+          <stop offset="50%" stopColor="#E50914" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <circle cx="38" cy="34" r="28" fill={`url(#${orbGrad})`} />
+
+      <g transform="rotate(-7 38 36)">
+        {/* Popcorn clouds in glowing ruby-cream */}
+        <circle cx="28" cy="21" r="6" fill="#FFD6D8" />
+        <circle cx="38" cy="18" r="7" fill="#FFF0F1" />
+        <circle cx="47" cy="21.5" r="5.8" fill="#FFC2C6" />
+        <circle cx="33.5" cy="23.5" r="5.5" fill="#FFE6E8" />
+        <circle cx="43" cy="24" r="5.2" fill="#FFD0D4" />
+
+        {/* Sculpted crimson bucket */}
+        <path
+          d="M21 25 H55 L50 56 C49.6 58.2 47.8 59.5 45.6 59.5 H30.4 C28.2 59.5 26.4 58.2 26 56 Z"
+          fill={`url(#${cupGrad})`}
+          stroke="#FF5C62"
+          strokeOpacity="0.65"
+          strokeWidth="1.2"
+        />
+        {/* Vertical cinema stripes */}
+        <path
+          d="M31 27 L32.8 57 M38 27 V57 M45 27 L43.2 57"
+          stroke="#160103"
+          strokeOpacity="0.45"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+        {/* Subtle star emblem */}
+        <circle cx="38" cy="42" r="4.6" fill="#0B0102" stroke="#FF6B70" strokeWidth="1.2" />
+      </g>
+    </svg>
+  );
+}
+
+function ReasonIcon({kind}: {kind: 'tv' | 'offline' | 'everywhere' | 'kids'}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `kinoo-reason-${kind}-${uid}`;
+  const orbId = `kinoo-reason-orb-${kind}-${uid}`;
+
+  if (kind === 'tv') {
+    return (
+      <svg viewBox="0 0 64 56" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
+        <defs>
+          <linearGradient id={gradId} x1="8" y1="10" x2="56" y2="44" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1B0204" />
+            <stop offset="65%" stopColor="#8A0614" />
+            <stop offset="100%" stopColor="#FF2830" />
+          </linearGradient>
+          <radialGradient id={orbId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FF5258" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="34" cy="28" r="24" fill={`url(#${orbId})`} />
+        <rect
+          x="8"
+          y="10"
+          width="48"
+          height="31"
+          rx="4.5"
+          fill={`url(#${gradId})`}
+          stroke="#FF4D54"
+          strokeWidth="1.4"
+        />
+        <path d="M14 13 H28 L18 39 H12 Z" fill="#FFFFFF" fillOpacity="0.08" />
+        <path d="M32 41 V47 M21 47 H43" stroke="#FF3B43" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (kind === 'offline') {
+    return (
+      <svg viewBox="0 0 60 60" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
+        <defs>
+          <radialGradient id={gradId} cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#160103" />
+            <stop offset="60%" stopColor="#9C0410" />
+            <stop offset="100%" stopColor="#FF2830" />
+          </radialGradient>
+          <radialGradient id={orbId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FF5258" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="30" cy="30" r="26" fill={`url(#${orbId})`} />
+        <circle cx="30" cy="30" r="20" fill={`url(#${gradId})`} stroke="#FF4D54" strokeWidth="1.5" />
+        <path
+          d="M30 20 V38 M23.5 32 L30 38.5 L36.5 32"
+          stroke="#FFE6E8"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (kind === 'everywhere') {
+    return (
+      <svg viewBox="0 0 64 58" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
+        <defs>
+          <linearGradient id={gradId} x1="12" y1="14" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#6E0414" />
+            <stop offset="60%" stopColor="#D6081B" />
+            <stop offset="100%" stopColor="#FF3B43" />
+          </linearGradient>
+          <radialGradient id={orbId} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FF6B70" stopOpacity="0.7" />
+            <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="44" cy="18" r="18" fill={`url(#${orbId})`} />
+        <g transform="rotate(-24 32 32)">
+          <rect
+            x="14"
+            y="24"
+            width="34"
+            height="14"
+            rx="7"
+            fill={`url(#${gradId})`}
+            stroke="#FF5C62"
+            strokeWidth="1.3"
+          />
+          <circle cx="44" cy="31" r="5" fill="#0B0102" stroke="#FF787D" strokeWidth="1.3" />
+        </g>
+        <path d="M26 42 L20 50 M33 42 L39 50" stroke="#C80714" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="49" cy="16" r="2.2" fill="#FFD6D8" />
+        <circle cx="54" cy="23" r="1.4" fill="#FF6B70" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 64 58" fill="none" aria-hidden="true" className="h-12 w-auto overflow-visible">
+      <defs>
+        <linearGradient id={gradId} x1="12" y1="14" x2="54" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#8E0518" />
+          <stop offset="55%" stopColor="#D6081B" />
+          <stop offset="100%" stopColor="#FF3B43" />
+        </linearGradient>
+        <radialGradient id={orbId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF5258" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="34" cy="30" r="24" fill={`url(#${orbId})`} />
+      {/* Back obsidian-ruby mask */}
+      <g transform="rotate(-10 24 26)">
+        <rect x="12" y="13" width="24" height="24" rx="6" fill="#2A0207" stroke="#A60612" strokeWidth="1.3" />
+        <circle cx="20" cy="22" r="1.6" fill="#FF7076" />
+        <circle cx="28" cy="22" r="1.6" fill="#FF7076" />
+        <path d="M19.5 28 C21.5 30.5, 26.5 30.5, 28.5 28" stroke="#FF7076" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+      {/* Front crimson mask */}
+      <g transform="rotate(8 40 34)">
+        <rect x="27" y="21" width="26" height="26" rx="6.5" fill={`url(#${gradId})`} stroke="#FF6B70" strokeWidth="1.2" />
+        <circle cx="35.5" cy="30.5" r="1.7" fill="#FFE6E8" />
+        <circle cx="44.5" cy="30.5" r="1.7" fill="#FFE6E8" />
+        <path d="M34.5 37 C37 40, 43 40, 45.5 37" stroke="#FFE6E8" strokeWidth="1.7" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+function TrendingPosterCard({
+  item,
+  onSelect,
+  showRank = true,
+}: {
+  item: TrendingItem;
+  onSelect: (item: TrendingItem) => void;
+  showRank?: boolean;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const rimGradId = `kinoo-rank-rim-${uid}`;
+  const glowFilterId = `kinoo-rank-glow-${uid}`;
+  const [imgError, setImgError] = useState(false);
+  const isDoubleDigit = item.rank >= 10;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item)}
+      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer ${
+        showRank
+          ? isDoubleDigit
+            ? 'w-[188px] sm:w-[220px] md:w-[236px] pl-9 sm:pl-10'
+            : 'w-[176px] sm:w-[206px] md:w-[222px] pl-6 sm:pl-7'
+          : 'w-[158px] sm:w-[184px] md:w-[198px]'
+      }`}
+    >
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-all duration-300 ease-out group-hover:scale-[1.035] group-hover:border-[#E50914] group-hover:shadow-[0_14px_40px_rgba(229,9,20,0.28)]">
+        {imgError ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
+            <Film className="h-7 w-7 text-[#ff3b43]" />
+            <span className="font-display text-sm font-bold text-white">{item.title}</span>
+          </div>
+        ) : (
+          <img
+            src={item.poster}
+            alt={item.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+        )}
+
+        {/* Measured bottom contrast scrim + title offset away from the rank numeral */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+        />
+        <div
+          className={`absolute bottom-3 z-10 ${
+            showRank
+              ? isDoubleDigit
+                ? 'left-14 right-3 sm:left-16'
+                : 'left-11 right-3 sm:left-12'
+              : 'inset-x-3'
+          }`}
+        >
+          <p className="font-display text-[13px] sm:text-sm font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] truncate">
+            {item.title}
+          </p>
+          <p className="mt-0.5 text-[11px] text-white/70 truncate">{item.genre}</p>
+        </div>
+      </div>
+
+      {/* Sculptural Top-10 SVG numeral: obsidian core + glowing crimson rim */}
+      {showRank && (
+        <svg
+          viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-2 sm:bottom-2.5 z-20 overflow-visible select-none transition-transform duration-300 ease-out group-hover:scale-[1.04] ${
+            isDoubleDigit
+              ? '-left-1.5 sm:-left-1 h-[84px] w-[86px] sm:h-[100px] sm:w-[102px]'
+              : '-left-1 sm:-left-0.5 h-[88px] w-[66px] sm:h-[104px] sm:w-[78px]'
+          }`}
+        >
+          <defs>
+            <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FF6B70" />
+              <stop offset="45%" stopColor="#E50914" />
+              <stop offset="100%" stopColor="#8A050D" />
+            </linearGradient>
+            <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
+              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#E50914" floodOpacity="0.45" />
+            </filter>
+          </defs>
+
+          <text
+            x={isDoubleDigit ? 50 : 36}
+            y="98"
+            textAnchor="middle"
+            fill="#040001"
+            stroke={`url(#${rimGradId})`}
+            strokeWidth="5.2"
+            strokeLinejoin="round"
+            filter={`url(#${glowFilterId})`}
+            style={{
+              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontWeight: 800,
+              fontSize: isDoubleDigit ? '88px' : '98px',
+              letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
+              paintOrder: 'stroke fill',
+            }}
+          >
+            {item.rank}
+          </text>
+        </svg>
+      )}
+    </button>
+  );
+}
+
+export function LowerSections({
+  language,
+  onChangeLanguage,
+  languageAria,
+  landing,
+  onOpenPlans,
+  onStartWithEmail,
+  onOpenLogin,
+  onSelectTitle,
+}: LowerSectionsProps) {
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [bottomEmail, setBottomEmail] = useState('');
+  const [bottomError, setBottomError] = useState('');
+  const [footerInfo, setFooterInfo] = useState<string | null>(null);
+  const [footerLangOpen, setFooterLangOpen] = useState(false);
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'movie' | 'tv'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [liveTrending, setLiveTrending] = useState<TrendingItem[] | null>(null);
+  const [searchResults, setSearchResults] = useState<TrendingItem[] | null>(null);
+  const [isTrendingLoading, setIsTrendingLoading] = useState(false);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
+  const footerLangRef = useRef<HTMLDivElement | null>(null);
+
+  const updateScrollButtons = () => {
+    const el = railRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setIsTrendingLoading(true);
+
+    fetch(`/api/tmdb/trending?lang=${language}&type=${mediaFilter}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {configured?: boolean; items?: TrendingItem[]} | null) => {
+        if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
+          setLiveTrending(data.items);
+        } else {
+          setLiveTrending(null);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setLiveTrending(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsTrendingLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [language, mediaFilter]);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchResults(null);
+      setIsSearchLoading(false);
+      return;
+    }
+
+    setIsSearchLoading(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetch(`/api/tmdb/search?q=${encodeURIComponent(trimmed)}&lang=${language}`, {
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: {configured?: boolean; items?: TrendingItem[]} | null) => {
+          if (data && data.configured !== false && Array.isArray(data.items)) {
+            setSearchResults(data.items);
+          } else {
+            const qLower = trimmed.toLowerCase();
+            setSearchResults(
+              landing.trendingItems.filter(
+                (item) =>
+                  item.title.toLowerCase().includes(qLower) ||
+                  item.genre.toLowerCase().includes(qLower),
+              ),
+            );
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            const qLower = trimmed.toLowerCase();
+            setSearchResults(
+              landing.trendingItems.filter(
+                (item) =>
+                  item.title.toLowerCase().includes(qLower) ||
+                  item.genre.toLowerCase().includes(qLower),
+              ),
+            );
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setIsSearchLoading(false);
+          }
+        });
+    }, 320);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, language, landing.trendingItems]);
+
+  const fallbackTrending = landing.trendingItems.filter((item) => {
+    if (mediaFilter === 'all') return true;
+    const isSeries = /s[eé]rie|series/i.test(item.genre);
+    return mediaFilter === 'tv' ? isSeries : !isSeries;
+  });
+
+  const isSearching = searchQuery.trim().length > 0;
+  const isLoadingRail = isSearching ? isSearchLoading : isTrendingLoading;
+  const displayedItems = isSearching
+    ? (searchResults ?? [])
+    : (liveTrending ?? fallbackTrending);
+
+  useEffect(() => {
+    if (railRef.current) {
+      railRef.current.scrollTo({left: 0});
+    }
+    const id = window.requestAnimationFrame(updateScrollButtons);
+    window.addEventListener('resize', updateScrollButtons, {passive: true});
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.removeEventListener('resize', updateScrollButtons);
+    };
+  }, [displayedItems.length, isSearching, mediaFilter]);
+
+  useEffect(() => {
+    if (!footerLangOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (footerLangRef.current && !footerLangRef.current.contains(e.target as Node)) {
+        setFooterLangOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [footerLangOpen]);
+
+  const scrollRail = (direction: 'left' | 'right') => {
+    const el = railRef.current;
+    if (!el) return;
+    const step = Math.max(300, el.clientWidth * 0.72);
+    el.scrollBy({
+      left: direction === 'right' ? step : -step,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleBottomSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = bottomEmail.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setBottomError(landing.bottomCtaError);
+      return;
+    }
+    setBottomError('');
+    onStartWithEmail(trimmed);
+  };
+
+  const handleFooterAction = (
+    action: 'faq' | 'trending' | 'subscribe' | 'login' | 'info',
+    infoText?: string,
+  ) => {
+    if (action === 'faq') {
+      document.getElementById('kinoo-faq')?.scrollIntoView({behavior: 'smooth'});
+    } else if (action === 'trending') {
+      document.getElementById('kinoo-trending')?.scrollIntoView({behavior: 'smooth'});
+    } else if (action === 'subscribe') {
+      onOpenPlans();
+    } else if (action === 'login') {
+      onOpenLogin();
+    } else if (infoText) {
+      setFooterInfo(infoText);
+    }
+  };
+
+  const currentLangLabel =
+    LANGUAGE_OPTIONS.find((opt) => opt.code === language)?.label ?? 'Português';
+
+  return (
+    <div className="relative z-20 bg-black text-white">
+      {/* Curved glowing crimson horizon arch transitioning from the Lava Lamp hero */}
+      <div className="relative -mt-12 sm:-mt-16 w-full overflow-hidden pointer-events-none select-none">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-2 h-24 bg-[radial-gradient(ellipse_62%_70%_at_50%_0%,rgba(229,9,20,0.34)_0%,rgba(120,4,10,0.12)_50%,transparent_80%)]"
+        />
+        <svg
+          viewBox="0 0 1440 84"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="relative block h-14 sm:h-20 w-full"
+        >
+          <defs>
+            <linearGradient id="kinoo-arch-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3B0205" stopOpacity="0.2" />
+              <stop offset="20%" stopColor="#C80710" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#FF2A32" stopOpacity="1" />
+              <stop offset="80%" stopColor="#C80710" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#3B0205" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 0 64 Q 720 -8 1440 64 L 1440 84 L 0 84 Z"
+            fill="#000000"
+          />
+          <path
+            d="M 0 64 Q 720 -8 1440 64"
+            stroke="url(#kinoo-arch-stroke)"
+            strokeWidth="3.5"
+            fill="none"
+          />
+        </svg>
+      </div>
+
+      <div className="mx-auto max-w-[1200px] px-6 sm:px-10 md:px-12 pb-20">
+        {/* 1. Promotional Banner */}
+        <section aria-label={landing.promoTitle} className="pt-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-6 py-5 sm:px-8 sm:py-5 backdrop-blur-md transition-colors duration-300 hover:border-[#E50914]/80">
+            <div className="flex items-center gap-5">
+              <PromoPopcornPassIllustration />
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white [text-wrap:balance]">
+                  {landing.promoTitle}
+                </h2>
+                <p className="mt-1 text-sm text-white/75">{landing.promoSubtitle}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenPlans}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+            >
+              {landing.promoCta}
+            </button>
+          </div>
+        </section>
+
+        {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
+        <section id="kinoo-trending" className="mt-14 sm:mt-16 scroll-mt-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+                {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
+              </h2>
+
+              {!isSearching && (
+                <div
+                  role="tablist"
+                  aria-label={landing.trendingTitle}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#7c1216]/60 bg-[#090102]/90 p-1"
+                >
+                  {(['all', 'movie', 'tv'] as const).map((filterKey) => {
+                    const active = mediaFilter === filterKey;
+                    return (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          if (filterKey !== mediaFilter) {
+                            setIsTrendingLoading(true);
+                            setMediaFilter(filterKey);
+                          }
+                        }}
+                        className={`rounded-full px-3.5 py-1 text-xs font-medium transition-all duration-200 cursor-pointer ${
+                          active
+                            ? 'bg-gradient-to-b from-[#FF1F27] to-[#CC0710] text-white shadow-[0_0_16px_rgba(229,9,20,0.35)]'
+                            : 'text-white/65 hover:text-white'
+                        }`}
+                      >
+                        {landing.trendingFilters[filterKey]}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="relative w-full md:w-64">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSearchQuery(next);
+                  if (next.trim()) {
+                    setIsSearchLoading(true);
+                  } else {
+                    setIsSearchLoading(false);
+                    setSearchResults(null);
+                  }
+                }}
+                placeholder={landing.searchPlaceholder}
+                aria-label={landing.searchPlaceholder}
+                className="h-10 w-full rounded-full border border-[#7c1216]/65 bg-[#090102]/85 pl-10 pr-9 text-xs sm:text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setIsSearchLoading(false);
+                    setSearchResults(null);
+                  }}
+                  aria-label={landing.clearSearchAria}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="relative mt-5">
+            {canScrollLeft && !isLoadingRail && displayedItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => scrollRail('left')}
+                aria-label={landing.scrollLeftAria}
+                className="hidden sm:flex absolute left-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <CardResizeShell>
+              <AnimatePresence mode="wait">
+                {isLoadingRail ? (
+                  <motion.div
+                    key="rail-loading"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    aria-busy="true"
+                    className="no-scrollbar flex items-stretch gap-5 sm:gap-7 overflow-hidden pb-4 pl-2 pt-2"
+                  >
+                    {Array.from({length: 6}).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className={`shrink-0 ${
+                          isSearching
+                            ? 'w-[158px] sm:w-[184px] md:w-[198px]'
+                            : 'w-[176px] sm:w-[206px] md:w-[222px] pl-6 sm:pl-7'
+                        }`}
+                      >
+                        <div className="t-card-skeleton aspect-[3/4] w-full rounded-2xl border border-[#7c1216]/40 p-3 flex flex-col justify-end">
+                          <div className="h-3.5 w-3/4 rounded bg-white/10" />
+                          <div className="mt-1.5 h-2.5 w-1/2 rounded bg-white/[0.06]" />
+                        </div>
+                      </div>
+                    ))}
+                  </motion.div>
+                ) : displayedItems.length === 0 ? (
+                  <motion.div
+                    key="rail-empty"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="rounded-2xl border border-[#7c1216]/45 bg-[#0a0102]/85 px-6 py-10 text-center text-sm text-white/65"
+                  >
+                    {landing.searchEmpty}
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`rail-${isSearching ? 'search' : mediaFilter}-${displayedItems[0]?.id ?? 'list'}`}
+                    ref={railRef}
+                    onScroll={updateScrollButtons}
+                    onAnimationComplete={updateScrollButtons}
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="no-scrollbar flex items-stretch gap-5 sm:gap-7 overflow-x-auto pb-4 pl-2 pt-2 scroll-smooth"
+                  >
+                    {displayedItems.map((item) => (
+                      <TrendingPosterCard
+                        key={item.id}
+                        item={item}
+                        onSelect={onSelectTitle}
+                        showRank={!isSearching}
+                      />
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </CardResizeShell>
+
+            {canScrollRight && !isLoadingRail && displayedItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => scrollRail('right')}
+                aria-label={landing.scrollRightAria}
+                className="hidden sm:flex absolute right-0 top-1/2 z-30 h-24 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#7c1216]/75 bg-black/80 text-white backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-[#190305] cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* 3. More Reasons to Join ("Mais motivos para assinar") */}
+        <section className="mt-14 sm:mt-16">
+          <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            {landing.reasonsTitle}
+          </h2>
+
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {landing.reasons.map((reason) => (
+              <article
+                key={reason.id}
+                className="flex min-h-[228px] flex-col justify-between rounded-3xl border border-[#7c1216]/50 bg-gradient-to-b from-[#130204]/95 via-[#0a0102]/98 to-[#050001] p-6 transition-colors duration-300 hover:border-[#E50914]/75"
+              >
+                <div>
+                  <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-white [text-wrap:balance]">
+                    {reason.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-white/70">
+                    {reason.description}
+                  </p>
+                </div>
+
+                <div className="mt-6 flex justify-end">
+                  <ReasonIcon kind={reason.id} />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. Frequently Asked Questions ("Perguntas frequentes") */}
+        <section id="kinoo-faq" className="mt-14 sm:mt-16 scroll-mt-10">
+          <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            {landing.faqTitle}
+          </h2>
+
+          <div className="mt-5 space-y-2.5">
+            {landing.faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={faq.question}
+                  className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
+                    isOpen
+                      ? 'border-[#E50914]/65 bg-[#120204]/95'
+                      : 'border-[#7c1216]/45 bg-[#0a0102]/90 hover:border-[#7c1216]/85 hover:bg-[#120203]/95'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq((prev) => (prev === idx ? null : idx))}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E50914]"
+                  >
+                    <span className="font-display text-base sm:text-lg font-semibold text-white">
+                      {faq.question}
+                    </span>
+                    <Plus
+                      className={`h-5 w-5 shrink-0 text-white/80 transition-transform duration-300 ease-out ${
+                        isOpen ? 'rotate-45 text-[#ff3b43]' : ''
+                      }`}
+                      strokeWidth={2}
+                    />
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{height: 0, opacity: 0}}
+                        animate={{height: 'auto', opacity: 1}}
+                        exit={{height: 0, opacity: 0}}
+                        transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+                        className="overflow-hidden"
+                      >
+                        <div className="border-t border-white/10 px-6 pb-5 pt-4 text-sm sm:text-base leading-relaxed text-white/75">
+                          {faq.answer}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Bottom Email Capture CTA */}
+        <section className="mt-14 sm:mt-16 text-center">
+          <p className="mx-auto max-w-xl text-sm sm:text-base text-white/85">
+            {landing.bottomCtaTitle}
+          </p>
+
+          <form
+            onSubmit={handleBottomSubmit}
+            noValidate
+            className="mx-auto mt-5 flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-3"
+          >
+            <div className="flex-1 text-left">
+              <label htmlFor="bottom-email" className="sr-only">
+                {landing.bottomCtaPlaceholder}
+              </label>
+              <input
+                id="bottom-email"
+                type="email"
+                value={bottomEmail}
+                onChange={(e) => {
+                  setBottomEmail(e.target.value);
+                  if (bottomError) setBottomError('');
+                }}
+                placeholder={landing.bottomCtaPlaceholder}
+                className="h-[52px] w-full rounded-full border border-[#7c1216]/75 bg-[#090102]/85 px-6 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-8 text-sm sm:text-base font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-300 ease-out hover:scale-[1.04] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.97] whitespace-nowrap cursor-pointer"
+            >
+              <span>{landing.bottomCtaButton}</span>
+              <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          </form>
+
+          <AnimatePresence>
+            {bottomError && (
+              <motion.p
+                initial={{opacity: 0, y: -4}}
+                animate={{opacity: 1, y: 0}}
+                exit={{opacity: 0, y: -4}}
+                transition={{duration: 0.18}}
+                className="mt-2.5 text-xs text-[#ff5259]"
+              >
+                {bottomError}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </section>
+
+        {/* 6. Quiet Footer */}
+        <footer className="mt-16 border-t border-white/10 pt-12 text-sm text-white/60">
+          <p>
+            {landing.footerQuestions}{' '}
+            <a
+              href={`tel:${landing.footerPhone.replace(/\s+/g, '')}`}
+              className="text-white/80 underline underline-offset-4 hover:text-white transition-colors tabular-nums"
+            >
+              {landing.footerPhone}
+            </a>
+          </p>
+
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs sm:text-[13px]">
+            {landing.footerLinks.map((link) => (
+              <button
+                key={link.label}
+                type="button"
+                onClick={() => handleFooterAction(link.action, link.infoText)}
+                className="text-left text-white/60 underline underline-offset-4 hover:text-white transition-colors cursor-pointer"
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+
+          <AnimatePresence>
+            {footerInfo && (
+              <motion.div
+                initial={{opacity: 0, y: 6}}
+                animate={{opacity: 1, y: 0}}
+                exit={{opacity: 0, y: 4}}
+                transition={{duration: 0.22}}
+                className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-[#7c1216]/60 bg-[#0d0203]/95 px-4 py-3 text-xs text-white/85"
+              >
+                <span>{footerInfo}</span>
+                <button
+                  type="button"
+                  onClick={() => setFooterInfo(null)}
+                  className="shrink-0 font-medium text-[#ff4d55] hover:text-white transition-colors cursor-pointer"
+                >
+                  OK
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Footer language selector */}
+          <div ref={footerLangRef} className="relative mt-8 inline-block">
+            <button
+              type="button"
+              onClick={() => setFooterLangOpen((prev) => !prev)}
+              aria-label={languageAria}
+              aria-expanded={footerLangOpen}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-all duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
+            >
+              <Languages className="h-4 w-4 text-white/80" />
+              <span>{currentLangLabel}</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-white/70 transition-transform duration-200 ${
+                  footerLangOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {footerLangOpen && (
+                <motion.div
+                  initial={{opacity: 0, y: 8, scale: 0.95}}
+                  animate={{opacity: 1, y: 0, scale: 1}}
+                  exit={{opacity: 0, y: 6, scale: 0.96}}
+                  transition={{type: 'spring', stiffness: 340, damping: 28}}
+                  style={{transformOrigin: 'bottom left'}}
+                  className="absolute bottom-full left-0 mb-2 w-44 overflow-hidden rounded-2xl border border-[#7c1216]/70 bg-[#080102]/95 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.88)] z-30"
+                >
+                  {LANGUAGE_OPTIONS.map((option) => {
+                    const selected = option.code === language;
+                    return (
+                      <button
+                        key={option.code}
+                        type="button"
+                        onClick={() => {
+                          onChangeLanguage(option.code);
+                          setFooterLangOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-[#E50914]/20 font-medium text-white'
+                            : 'text-white/75 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" />}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <p className="mt-6 text-xs font-medium text-white/65">{landing.footerCountry}</p>
+          <p className="mt-2 text-xs text-white/45">{landing.footerNote}</p>
+        </footer>
+      </div>
+    </div>
+  );
+}

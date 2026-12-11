@@ -1,0 +1,13 @@
+Add the "Card resize" transition from transitions.dev to my project.
+
+Install the skill (recommended):
+npx skills add Jakubantalik/transitions.dev
+Then ask your agent for "Card resize" and it applies the snippet with the right motion tokens.
+
+Or pull it with the CLI:
+npx transitions-dev add card-resize
+
+The transition ships as namespaced CSS (.t-*) with its motion tokens
+(duration, easing, distance, blur, scale) exposed as CSS variables;
+a React variant is available too.
+Docs: https://transitions.dev/detail.html?t=card-resize

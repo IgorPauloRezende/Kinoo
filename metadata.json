@@ -1,0 +1,6 @@
+{
+  "name": "Netflix — Filmes, séries e muito mais",
+  "description": "Tela inicial imersiva com fundo animado de lâmpada de lava orgânica em metaballs vermelhas e núcleo escuro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

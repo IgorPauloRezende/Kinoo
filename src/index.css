@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #000000;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+:root {
+  --t-card-duration: 380ms;
+  --t-card-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-card-distance: 10px;
+  --t-card-blur: 6px;
+  --t-card-scale: 0.975;
+}
+
+@keyframes t-card-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.t-card-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(229, 9, 20, 0.14) 45%,
+    rgba(255, 255, 255, 0.05) 55%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 220% 100%;
+  animation: t-card-shimmer 1.4s var(--t-card-easing) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-card-duration: 1ms;
+    --t-card-distance: 0px;
+    --t-card-blur: 0px;
+    --t-card-scale: 1;
+  }
+
+  .t-card-skeleton {
+    animation: none;
+  }
+}

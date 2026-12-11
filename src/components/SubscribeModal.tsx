@@ -1,0 +1,884 @@
+import {Check, ChevronRight, Eye, EyeOff, Loader2, X} from 'lucide-react';
+import {AnimatePresence, motion} from 'motion/react';
+import {FormEvent, useEffect, useId, useRef, useState} from 'react';
+import type {Translations} from '../i18n';
+import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+
+interface SubscribeModalProps {
+  open: boolean;
+  onClose: () => void;
+  copy: Translations['subscribe'];
+  initialStep?: ModalStep;
+  initialEmail?: string;
+  initialPlan?: 'ads' | 'standard' | 'premium';
+}
+
+export type ModalStep = 'email' | 'setup' | 'check-email' | 'create-password' | 'plan' | 'submitted';
+
+function AdventureIllustration() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const ringGrad = `kinoo-comp-ring-${uid}`;
+  const northGrad = `kinoo-comp-n-${uid}`;
+  const southGrad = `kinoo-comp-s-${uid}`;
+  const orbGrad = `kinoo-comp-orb-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 76 66"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-14 w-auto sm:h-15 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.34)]"
+    >
+      <defs>
+        <linearGradient id={ringGrad} x1="12" y1="10" x2="60" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF5258" />
+          <stop offset="50%" stopColor="#E50914" />
+          <stop offset="100%" stopColor="#6E040B" />
+        </linearGradient>
+        <linearGradient id={northGrad} x1="34" y1="14" x2="48" y2="36" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF6B70" />
+          <stop offset="60%" stopColor="#E50914" />
+          <stop offset="100%" stopColor="#9C040E" />
+        </linearGradient>
+        <linearGradient id={southGrad} x1="22" y1="32" x2="36" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4A0208" />
+          <stop offset="100%" stopColor="#1B0103" />
+        </linearGradient>
+        <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF5A60" stopOpacity="0.82" />
+          <stop offset="48%" stopColor="#E50914" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Soft scarlet halo */}
+      <circle cx="36" cy="33" r="27" fill={`url(#${orbGrad})`} />
+
+      {/* Outer obsidian dial & crimson rim */}
+      <circle
+        cx="36"
+        cy="33"
+        r="22.5"
+        fill="#0B0102"
+        fillOpacity="0.92"
+        stroke={`url(#${ringGrad})`}
+        strokeWidth="1.8"
+      />
+      <circle
+        cx="36"
+        cy="33"
+        r="17.5"
+        stroke="#FF3B43"
+        strokeOpacity="0.24"
+        strokeWidth="1"
+        strokeDasharray="2.5 3.5"
+      />
+
+      {/* Cardinal ticks */}
+      <path
+        d="M36 13.5 V16.5 M36 49.5 V52.5 M16.5 33 H19.5 M52.5 33 H55.5"
+        stroke="#FF3B43"
+        strokeOpacity="0.7"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+
+      {/* Tilted compass needle pointing NE toward adventure */}
+      <g transform="rotate(36 36 33)">
+        {/* North-east luminous crimson blade */}
+        <path
+          d="M36 13.5 L41.5 33 L30.5 33 Z"
+          fill={`url(#${northGrad})`}
+          stroke="#FF7075"
+          strokeOpacity="0.55"
+          strokeWidth="0.9"
+          strokeLinejoin="round"
+        />
+        {/* South-west dark obsidian-ruby counterweight blade */}
+        <path
+          d="M36 52.5 L41.5 33 L30.5 33 Z"
+          fill={`url(#${southGrad})`}
+          stroke="#8E0712"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Dark-core glowing pivot orb */}
+      <circle cx="36" cy="33" r="3.4" fill="#090001" stroke="#FF474E" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function PlanCheckIllustration() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const frontGrad = `kinoo-tier-front-${uid}`;
+  const midGrad = `kinoo-tier-mid-${uid}`;
+  const orbGrad = `kinoo-tier-orb-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 92 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-13 w-auto sm:h-14 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.34)]"
+    >
+      <defs>
+        <linearGradient id={midGrad} x1="18" y1="12" x2="66" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1B0204" />
+          <stop offset="100%" stopColor="#5C040B" />
+        </linearGradient>
+        <linearGradient id={frontGrad} x1="26" y1="14" x2="76" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#7E051E" />
+          <stop offset="55%" stopColor="#CE0818" />
+          <stop offset="100%" stopColor="#FF2830" />
+        </linearGradient>
+        <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF5A60" stopOpacity="0.85" />
+          <stop offset="48%" stopColor="#E50914" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Soft crimson rim aura */}
+      <circle cx="56" cy="24" r="22" fill={`url(#${orbGrad})`} />
+
+      {/* Tier 1 (back left pass) */}
+      <g transform="rotate(-14 32 36)">
+        <rect
+          x="10"
+          y="17"
+          width="32"
+          height="40"
+          rx="5"
+          fill="#0B0102"
+          stroke="#75060E"
+          strokeWidth="1.4"
+        />
+        <path d="M16 26 H28" stroke="#8E0812" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
+
+      {/* Tier 2 (middle pass) */}
+      <g transform="rotate(-3 46 34)">
+        <rect
+          x="26"
+          y="14"
+          width="34"
+          height="42"
+          rx="5"
+          fill={`url(#${midGrad})`}
+          stroke="#C80714"
+          strokeWidth="1.5"
+        />
+        <path d="M33 23 H46" stroke="#FF3B43" strokeOpacity="0.7" strokeWidth="1.8" strokeLinecap="round" />
+      </g>
+
+      {/* Tier 3 (front featured crimson pass) */}
+      <g transform="rotate(9 62 35)">
+        <rect
+          x="42"
+          y="13"
+          width="35"
+          height="43"
+          rx="5.5"
+          fill={`url(#${frontGrad})`}
+          stroke="#FF5C62"
+          strokeOpacity="0.75"
+          strokeWidth="1.3"
+        />
+        {/* Gloss highlight */}
+        <path
+          d="M46 15 H61 L48 48 H44 Z"
+          fill="#FFFFFF"
+          fillOpacity="0.09"
+        />
+        {/* Fused Kinoo infinity emblem on featured pass */}
+        <circle cx="55.5" cy="27" r="4.2" stroke="#FFE2E4" strokeWidth="1.6" />
+        <circle cx="63.5" cy="27" r="4.2" stroke="#FFE2E4" strokeWidth="1.6" />
+        {/* Tier signal bars */}
+        <path
+          d="M50 39 H69 M50 44.5 H62"
+          stroke="#FFD6D9"
+          strokeOpacity="0.85"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function DevicesIllustration() {
+  return (
+    <svg
+      viewBox="0 0 184 52"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-11 w-auto sm:h-12 drop-shadow-[0_0_16px_rgba(229,9,20,0.32)]"
+    >
+      {/* Laptop */}
+      <rect x="8" y="12" width="38" height="26" rx="2.5" stroke="#FF242C" strokeWidth="1.9" />
+      <path
+        d="M3 40.5 H51 C51 42.2 49.6 43.5 47.8 43.5 H6.2 C4.4 43.5 3 42.2 3 40.5 Z"
+        stroke="#FF242C"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+
+      {/* Smart TV / Desktop display */}
+      <rect x="62" y="5" width="56" height="34" rx="3" stroke="#FF242C" strokeWidth="2" />
+      <path d="M90 39 V44.5 M79 44.5 H101" stroke="#FF242C" strokeWidth="2" strokeLinecap="round" />
+
+      {/* Tablet */}
+      <rect x="130" y="11" width="25" height="33" rx="3" stroke="#FF242C" strokeWidth="1.9" />
+      <circle cx="142.5" cy="39.5" r="1.2" fill="#FF242C" />
+
+      {/* Smartphone */}
+      <rect x="161" y="19" width="16" height="25" rx="2.6" stroke="#FF242C" strokeWidth="1.8" />
+      <circle cx="169" cy="40.2" r="1" fill="#FF242C" />
+    </svg>
+  );
+}
+
+function EnvelopeGlowIllustration() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const envGrad = `kinoo-env-${uid}`;
+  const flapGrad = `kinoo-flap-${uid}`;
+  const orbGrad = `kinoo-orb-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 88 70"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="h-14 w-auto sm:h-16 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.35)]"
+    >
+      <defs>
+        <linearGradient id={envGrad} x1="8" y1="22" x2="62" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#8E0728" />
+          <stop offset="55%" stopColor="#D6081B" />
+          <stop offset="100%" stopColor="#FF2830" />
+        </linearGradient>
+        <linearGradient id={flapGrad} x1="10" y1="18" x2="58" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#B80622" />
+          <stop offset="100%" stopColor="#FF3B43" />
+        </linearGradient>
+        <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF6B6B" stopOpacity="1" />
+          <stop offset="38%" stopColor="#E50914" stopOpacity="0.85" />
+          <stop offset="72%" stopColor="#E50914" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Soft notification orb halo at top-right */}
+      <circle cx="62" cy="18" r="18" fill={`url(#${orbGrad})`} />
+
+      {/* Tilted crimson envelope */}
+      <g transform="rotate(-11 36 40)">
+        <rect x="10" y="20" width="50" height="34" rx="5" fill={`url(#${envGrad})`} />
+        <path
+          d="M12.5 22 L35 39.5 L57.5 22"
+          fill={`url(#${flapGrad})`}
+          stroke="#FF5C62"
+          strokeOpacity="0.45"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M12.5 52 L28 36 M57.5 52 L42 36"
+          stroke="#4A0208"
+          strokeOpacity="0.35"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Bright inner notification dot */}
+      <circle cx="60" cy="20" r="4.2" fill="#FF787D" />
+    </svg>
+  );
+}
+
+export function SubscribeModal({
+  open,
+  onClose,
+  copy,
+  initialStep = 'email',
+  initialEmail = '',
+  initialPlan = 'premium',
+}: SubscribeModalProps) {
+  const [step, setStep] = useState<ModalStep>(initialStep);
+  const [selectedPlan, setSelectedPlan] = useState<'ads' | 'standard' | 'premium'>(initialPlan);
+  const [email, setEmail] = useState(initialEmail);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
+  const submitTimerRef = useRef<number | null>(null);
+
+  const clearSubmitTimer = () => {
+    if (submitTimerRef.current !== null) {
+      window.clearTimeout(submitTimerRef.current);
+      submitTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearSubmitTimer, []);
+
+  useEffect(() => {
+    if (!open) return;
+    clearSubmitTimer();
+    setIsSubmitting(false);
+    setStep(initialStep);
+    setEmail(initialEmail);
+    setSelectedPlan(initialPlan);
+    setError('');
+  }, [open, initialStep, initialEmail, initialPlan]);
+
+  const resetAndClose = () => {
+    clearSubmitTimer();
+    setIsSubmitting(false);
+    onClose();
+    window.setTimeout(() => {
+      setStep('email');
+      setError('');
+      setResent(false);
+      setPassword('');
+    }, 280);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearSubmitTimer();
+        setIsSubmitting(false);
+        onClose();
+        window.setTimeout(() => {
+          setStep('email');
+          setError('');
+          setResent(false);
+          setPassword('');
+        }, 280);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (step === 'email') {
+      const id = window.setTimeout(() => emailInputRef.current?.focus(), 140);
+      return () => window.clearTimeout(id);
+    }
+    if (step === 'create-password') {
+      const id = window.setTimeout(() => passwordInputRef.current?.focus(), 140);
+      return () => window.clearTimeout(id);
+    }
+  }, [open, step]);
+
+  const transitionWithLoading = (nextStep: ModalStep) => {
+    clearSubmitTimer();
+    setIsSubmitting(true);
+    submitTimerRef.current = window.setTimeout(() => {
+      submitTimerRef.current = null;
+      setIsSubmitting(false);
+      setStep(nextStep);
+    }, 320);
+  };
+
+  const handleEmailSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError(copy.emailError);
+      return;
+    }
+    setError('');
+    setStep('setup');
+  };
+
+  const handleResend = () => {
+    setResent(true);
+    window.setTimeout(() => setResent(false), 3200);
+  };
+
+  const handlePasswordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    if (password.trim().length < 6) {
+      setError(copy.passwordError);
+      return;
+    }
+    setError('');
+    transitionWithLoading('plan');
+  };
+
+  const handlePlanSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('');
+      setStep('email');
+      return;
+    }
+    transitionWithLoading('submitted');
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="subscribe-title"
+          initial={{opacity: 0}}
+          animate={{opacity: 1}}
+          exit={{opacity: 0}}
+          transition={{duration: 0.26, ease: [0.16, 1, 0.3, 1]}}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) resetAndClose();
+          }}
+        >
+          <motion.div
+            initial={{opacity: 0, scale: 0.92, y: 20, filter: 'blur(8px)'}}
+            animate={{opacity: 1, scale: 1, y: 0, filter: 'blur(0px)'}}
+            exit={{opacity: 0, scale: 0.95, y: 12, filter: 'blur(6px)'}}
+            transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
+            className="relative w-full max-w-lg rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-6 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
+          >
+            <button
+              type="button"
+              onClick={resetAndClose}
+              aria-label={copy.closeAria}
+              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-all duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <CardResizeShell>
+              <AnimatePresence mode="wait">
+                {step === 'email' && (
+                  <motion.div
+                    key="step-email"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="pt-1"
+                  >
+                  <motion.div
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
+                  >
+                    <AdventureIllustration />
+                  </motion.div>
+
+                  <h2
+                    id="subscribe-title"
+                    className="mt-4 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white pr-8"
+                  >
+                    {copy.emailStepTitle}
+                  </h2>
+                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                    {copy.emailStepSubtitle}
+                  </p>
+
+                  <form onSubmit={handleEmailSubmit} className="mt-6 space-y-3.5" noValidate>
+                    <div>
+                      <label htmlFor="sub-email" className="sr-only">
+                        E-mail
+                      </label>
+                      <input
+                        ref={emailInputRef}
+                        id="sub-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder={copy.emailPlaceholder}
+                        className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+                      />
+                      <AnimatePresence>
+                        {error && (
+                          <motion.p
+                            initial={{opacity: 0, y: -4}}
+                            animate={{opacity: 1, y: 0}}
+                            exit={{opacity: 0, y: -4}}
+                            transition={{duration: 0.18}}
+                            className="mt-2 text-xs text-[#ff5259]"
+                          >
+                            {error}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_32px_rgba(229,9,20,0.48)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      <span>{copy.emailStepButton}</span>
+                      <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
+                    </button>
+                  </form>
+                </motion.div>
+              )}
+
+              {step === 'setup' && (
+                <motion.div
+                  key="step-setup"
+                  variants={CARD_RESIZE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="pt-2"
+                >
+                  <motion.div
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    transition={{duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1]}}
+                  >
+                    <DevicesIllustration />
+                  </motion.div>
+
+                  <p className="mt-5 text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                    {copy.setupStepLabel}
+                  </p>
+
+                  <h2
+                    id="subscribe-title"
+                    className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
+                  >
+                    {copy.setupStepTitle}
+                  </h2>
+
+                  <p className="mt-3.5 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                    {copy.setupStepBodyBefore}{' '}
+                    <span className="font-semibold text-white break-all">{email}</span>.{' '}
+                    {copy.setupStepBodyAfter}
+                  </p>
+
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => setStep('email')}
+                      className="text-xs font-medium text-[#ff4d55] hover:text-[#ff757b] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {copy.changeEmail}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setResent(false);
+                      transitionWithLoading('check-email');
+                    }}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                  >
+                    {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{copy.setupStepButton}</span>
+                  </button>
+                </motion.div>
+              )}
+
+              {step === 'check-email' && (
+                <motion.div
+                  key="step-check-email"
+                  variants={CARD_RESIZE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="pt-2"
+                >
+                  <motion.div
+                    initial={{opacity: 0, scale: 0.88, y: 8}}
+                    animate={{opacity: 1, scale: 1, y: 0}}
+                    transition={{type: 'spring', stiffness: 320, damping: 22, delay: 0.04}}
+                  >
+                    <EnvelopeGlowIllustration />
+                  </motion.div>
+
+                  <p className="mt-4 text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                    {copy.setupStepLabel}
+                  </p>
+
+                  <h2
+                    id="subscribe-title"
+                    className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
+                  >
+                    {copy.checkEmailTitle}
+                  </h2>
+
+                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                    {copy.checkEmailBodyBefore}{' '}
+                    <span className="font-semibold text-white break-all">{email}</span>.{' '}
+                    {copy.checkEmailBodyAfter}
+                  </p>
+
+                  <div className="mt-6 space-y-3">
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      {resent ? (
+                        <>
+                          <Check className="h-4 w-4" strokeWidth={2.5} />
+                          <span>{copy.linkResent}</span>
+                        </>
+                      ) : (
+                        <span>{copy.resendLink}</span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError('');
+                        setStep('create-password');
+                      }}
+                      className="inline-flex w-full items-center justify-center rounded-full border border-[#7c1216]/80 bg-white/[0.06] py-3.5 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914]/85 hover:bg-white/[0.11] hover:text-white active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                    >
+                      {copy.preferPassword}
+                    </button>
+                  </div>
+
+                  <div className="mt-4 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setStep('plan')}
+                      className="text-xs font-medium text-white/60 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {copy.continueToPlans}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
+              {step === 'create-password' && (
+                <motion.div
+                  key="step-create-password"
+                  variants={CARD_RESIZE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="pt-1"
+                >
+                  <p className="text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                    {copy.setupStepLabel}
+                  </p>
+                  <h2
+                    id="subscribe-title"
+                    className="mt-1.5 font-display text-2xl font-bold leading-tight text-white pr-6 [text-wrap:balance]"
+                  >
+                    {copy.passwordStepTitle}
+                  </h2>
+                  <p className="mt-2 text-sm text-white/70">{copy.passwordStepSubtitle}</p>
+
+                  <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
+                    <span className="truncate text-white/90">{email}</span>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setStep('email')}
+                      className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer"
+                    >
+                      {copy.changeEmail}
+                    </button>
+                  </div>
+
+                  <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-3.5" noValidate>
+                    <div className="relative">
+                      <label htmlFor="sub-password" className="sr-only">
+                        {copy.passwordPlaceholder}
+                      </label>
+                      <input
+                        ref={passwordInputRef}
+                        id="sub-password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder={copy.passwordPlaceholder}
+                        className="w-full rounded-2xl border border-white/15 bg-black/65 py-3.5 pl-4 pr-11 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+
+                    <AnimatePresence>
+                      {error && (
+                        <motion.p
+                          initial={{opacity: 0, y: -4}}
+                          animate={{opacity: 1, y: 0}}
+                          exit={{opacity: 0, y: -4}}
+                          transition={{duration: 0.18}}
+                          className="text-xs text-[#ff5259]"
+                        >
+                          {error}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{copy.passwordStepButton}</span>
+                    </button>
+                  </form>
+                </motion.div>
+              )}
+
+              {step === 'plan' && (
+                <motion.div
+                  key="step-plan"
+                  variants={CARD_RESIZE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="pt-1"
+                >
+                  <div className="pr-8">
+                    <motion.div
+                      initial={{opacity: 0, scale: 0.9, y: 6}}
+                      animate={{opacity: 1, scale: 1, y: 0}}
+                      transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
+                    >
+                      <PlanCheckIllustration />
+                    </motion.div>
+
+                    <p className="mt-4 text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                      {copy.planStepLabel}
+                    </p>
+                    <h2 id="subscribe-title" className="mt-1 font-display text-2xl font-bold text-white">
+                      {copy.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-white/65">{copy.subtitle}</p>
+                    {email.trim() && (
+                      <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
+                        <span className="truncate text-white/90">{email}</span>
+                        <span aria-hidden="true">·</span>
+                        <button
+                          type="button"
+                          onClick={() => setStep('email')}
+                          className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer"
+                        >
+                          {copy.changeEmail}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <form onSubmit={handlePlanSubmit} className="mt-5 space-y-2.5">
+                    {copy.plans.map((plan, idx) => {
+                      const active = selectedPlan === plan.id;
+                      return (
+                        <motion.button
+                          key={plan.id}
+                          type="button"
+                          initial={{opacity: 0, y: 10}}
+                          animate={{opacity: 1, y: 0}}
+                          transition={{duration: 0.26, delay: 0.04 + idx * 0.045, ease: [0.16, 1, 0.3, 1]}}
+                          onClick={() => setSelectedPlan(plan.id)}
+                          className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 cursor-pointer ${
+                            active
+                              ? 'border-[#E50914] bg-[#E50914]/15 shadow-[0_0_24px_rgba(229,9,20,0.16)]'
+                              : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-sm font-semibold text-white">{plan.name}</p>
+                            <p className="mt-0.5 text-xs text-white/60">{plan.detail}</p>
+                          </div>
+                          <span className="text-sm font-semibold text-white tabular-nums whitespace-nowrap">
+                            {plan.price}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="!mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                    >
+                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{copy.submit}</span>
+                    </button>
+                  </form>
+                </motion.div>
+              )}
+
+              {step === 'submitted' && (
+                <motion.div
+                  key="step-submitted"
+                  variants={CARD_RESIZE_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="py-6 text-center"
+                >
+                  <motion.div
+                    initial={{scale: 0.5, opacity: 0}}
+                    animate={{scale: 1, opacity: 1}}
+                    transition={{type: 'spring', stiffness: 360, damping: 20, delay: 0.05}}
+                    className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#E50914]/20 border border-[#E50914]/50 text-[#ff4048]"
+                  >
+                    <Check className="h-6 w-6" />
+                  </motion.div>
+                  <h2 id="subscribe-title" className="font-display text-2xl font-bold text-white">
+                    {copy.successTitle}
+                  </h2>
+                  <p className="mt-2 text-sm text-white/70">
+                    {copy.successBodyPrefix}{' '}
+                    <span className="font-medium text-white">
+                      {copy.plans.find((p) => p.id === selectedPlan)?.name}
+                    </span>{' '}
+                    {copy.successBodyJoiner} <span className="text-white">{email}</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetAndClose}
+                    className="mt-6 rounded-full bg-[#E50914] px-8 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#f6121d] active:scale-[0.98] cursor-pointer"
+                  >
+                    {copy.backHome}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            </CardResizeShell>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
