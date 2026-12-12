@@ -9,6 +9,10 @@ import {
   resolveLang,
   searchTmdbItems,
 } from './scripts/tmdbHelpers.ts';
+import {createAuthRouter} from './server/authRoutes.ts';
+import {apiCorsMiddleware} from './server/cors.ts';
+import {isResendConfigured} from './server/resendClient.ts';
+import {isSupabaseAdminConfigured} from './server/supabaseAdmin.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,22 +28,21 @@ function getApiKey(): string | null {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json());
+  app.set('trust proxy', 1);
+  app.use(express.json({limit: '32kb'}));
 
-  app.use('/api', (req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    if (req.method === 'OPTIONS') {
-      res.status(204).end();
-      return;
-    }
-    next();
-  });
+  app.use('/api', apiCorsMiddleware);
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ok: true, tmdbConfigured: Boolean(getApiKey())});
+    res.json({
+      ok: true,
+      tmdbConfigured: Boolean(getApiKey()),
+      supabaseConfigured: isSupabaseAdminConfigured(),
+      resendConfigured: isResendConfigured(),
+    });
   });
+
+  app.use('/api', createAuthRouter());
 
   app.get('/api/tmdb/trending', async (req: Request, res: Response) => {
     const apiKey = getApiKey();
@@ -112,6 +115,10 @@ async function startServer() {
     }
   });
 
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({error: 'NOT_FOUND'});
+  });
+
   if (!IS_PRODUCTION) {
     const {createServer} = await import('vite');
     const vite = await createServer({
@@ -121,13 +128,15 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir));
+    }
     app.get('*', (_req: Request, res: Response) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
       } else {
-        res.status(404).send('Not found');
+        res.json({ok: true, service: 'kinoo-api', health: '/api/health'});
       }
     });
   }

@@ -1,16 +1,16 @@
-import {onAuthStateChanged, signOut, type User} from 'firebase/auth';
 import {MotionConfig} from 'motion/react';
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
+import {AccountModal} from './components/AccountModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
 import {LavaLampCanvas} from './components/LavaLampCanvas';
-import {LoginModal} from './components/LoginModal';
+import {type AuthModalMode, LoginModal} from './components/LoginModal';
 import {LowerSections} from './components/LowerSections';
 import {type ModalStep, SubscribeModal} from './components/SubscribeModal';
 import {TitlePreviewModal} from './components/TitlePreviewModal';
-import {auth, isAuthorizedModerator, syncModeratorSession} from './firebase';
-import {type Language, TRANSLATIONS, type TrendingItem} from './i18n';
+import {useAuth} from './context/AuthContext';
+import {TRANSLATIONS, type TrendingItem} from './i18n';
 
 interface SubscribeLaunchConfig {
   step: ModalStep;
@@ -19,7 +19,16 @@ interface SubscribeLaunchConfig {
 }
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>('pt');
+  const {
+    language,
+    setLanguage,
+    isAuthenticated,
+    authLoading,
+    pendingAuthAction,
+    clearPendingAuthAction,
+    setModeratorAuthenticated,
+  } = useAuth();
+
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [subscribeConfig, setSubscribeConfig] = useState<SubscribeLaunchConfig>({
     step: 'email',
@@ -27,45 +36,59 @@ export default function App() {
     plan: 'premium',
   });
   const [loginOpen, setLoginOpen] = useState(false);
+  const [loginMode, setLoginMode] = useState<AuthModalMode>('login');
+  const [loginInitialEmail, setLoginInitialEmail] = useState('');
+  const [loginNotice, setLoginNotice] = useState('');
+  const [accountOpen, setAccountOpen] = useState(false);
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
-  const [moderatorUser, setModeratorUser] = useState<User | null>(null);
-  const syncedUidRef = useRef<string | null>(null);
 
   const t = TRANSLATIONS[language];
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        syncedUidRef.current = null;
-        setModeratorUser(null);
-        return;
-      }
-
-      if (!isAuthorizedModerator(user)) {
-        syncedUidRef.current = null;
-        setModeratorUser(null);
-        await signOut(auth);
-        return;
-      }
-
-      setModeratorUser(user);
-      if (syncedUidRef.current !== user.uid) {
-        syncedUidRef.current = user.uid;
-        try {
-          await syncModeratorSession(user);
-        } catch (err) {
-          console.error('Failed to sync moderator session:', err);
-        }
-      }
-    });
-
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     document.documentElement.lang =
       language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en';
   }, [language]);
+
+  // Open confirmation or password reset modal automatically when landing via email callback URL
+  useEffect(() => {
+    if (!pendingAuthAction) return;
+    setAccountOpen(false);
+    setSubscribeOpen(false);
+    setLoginNotice('');
+    setLoginMode(
+      pendingAuthAction.type === 'confirm-email' ? 'confirm-result' : 'reset-password',
+    );
+    setLoginOpen(true);
+  }, [pendingAuthAction]);
+
+  const handleOpenAccountOrLogin = useCallback(
+    (requireAuthNotice = false) => {
+      if (isAuthenticated) {
+        setLoginOpen(false);
+        setAccountOpen(true);
+        return;
+      }
+      setAccountOpen(false);
+      setLoginMode('login');
+      setLoginNotice(requireAuthNotice ? t.login.protectedLoginNotice : '');
+      setLoginOpen(true);
+    },
+    [isAuthenticated, t.login.protectedLoginNotice],
+  );
+
+  // Protected route guard for #/conta or #conta
+  useEffect(() => {
+    const checkHashRoute = () => {
+      if (authLoading) return;
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#/conta' || hash === '#conta' || hash === '#/account') {
+        handleOpenAccountOrLogin(true);
+      }
+    };
+    checkHashRoute();
+    window.addEventListener('hashchange', checkHashRoute);
+    return () => window.removeEventListener('hashchange', checkHashRoute);
+  }, [authLoading, handleOpenAccountOrLogin]);
 
   const openSubscribe = (
     step: ModalStep = 'email',
@@ -97,6 +120,7 @@ export default function App() {
                 e.preventDefault();
                 setSubscribeOpen(false);
                 setLoginOpen(false);
+                setAccountOpen(false);
                 setSelectedTitle(null);
                 window.scrollTo({top: 0, behavior: 'smooth'});
               }}
@@ -109,10 +133,10 @@ export default function App() {
             <HeaderControls
               language={language}
               onChangeLanguage={setLanguage}
-              onOpenLogin={() => setLoginOpen(true)}
+              onOpenLogin={() => handleOpenAccountOrLogin(false)}
               languageAria={t.languageAria}
               signInLabel={t.signIn}
-              isAuthenticated={Boolean(moderatorUser)}
+              isAuthenticated={isAuthenticated}
               accountLabel={t.myAccount}
             />
           </header>
@@ -150,8 +174,13 @@ export default function App() {
           languageAria={t.languageAria}
           landing={t.landing}
           onOpenPlans={() => openSubscribe('plan', '', 'ads')}
-          onStartWithEmail={(email) => openSubscribe('setup', email, 'premium')}
-          onOpenLogin={() => setLoginOpen(true)}
+          onStartWithEmail={(email) => {
+            setLoginInitialEmail(email);
+            setLoginNotice('');
+            setLoginMode('register');
+            setLoginOpen(true);
+          }}
+          onOpenLogin={() => handleOpenAccountOrLogin(false)}
           onSelectTitle={setSelectedTitle}
         />
 
@@ -166,25 +195,48 @@ export default function App() {
 
         <LoginModal
           open={loginOpen}
-          onClose={() => setLoginOpen(false)}
+          onClose={() => {
+            setLoginOpen(false);
+            setLoginNotice('');
+            if (window.location.hash.toLowerCase() === '#/conta') {
+              window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+            }
+          }}
           onSwitchToSubscribe={() => openSubscribe('email', '', 'premium')}
           copy={t.login}
-          moderatorUser={moderatorUser}
-          onModeratorAuthenticated={(user) => {
-            syncedUidRef.current = user.uid;
-            setModeratorUser(user);
+          language={language}
+          initialMode={loginMode}
+          initialEmail={loginInitialEmail}
+          initialNotice={loginNotice}
+          pendingAuthAction={pendingAuthAction}
+          onClearPendingAuthAction={clearPendingAuthAction}
+          onModeratorAuthenticated={setModeratorAuthenticated}
+          onAuthenticatedSuccess={() => setAccountOpen(true)}
+        />
+
+        <AccountModal
+          open={accountOpen}
+          onClose={() => {
+            setAccountOpen(false);
+            if (window.location.hash.toLowerCase() === '#/conta') {
+              window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+            }
           }}
-          onModeratorSignedOut={() => {
-            syncedUidRef.current = null;
-            setModeratorUser(null);
-          }}
+          copy={t.login}
+          plans={t.subscribe.plans}
         />
 
         <TitlePreviewModal
           item={selectedTitle}
           language={language}
           onClose={() => setSelectedTitle(null)}
-          onWatch={() => openSubscribe('email', '', 'premium')}
+          onWatch={() => {
+            if (isAuthenticated) {
+              setAccountOpen(true);
+            } else {
+              openSubscribe('email', '', 'premium');
+            }
+          }}
           watchCta={t.landing.watchCta}
           trailerCta={t.landing.trailerCta}
           closeTrailerCta={t.landing.closeTrailerCta}

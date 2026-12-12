@@ -26,7 +26,13 @@ interface TmdbSnapshotPayload {
   details?: Record<string, Partial<Record<Language, TmdbDetailsPayload>>>;
 }
 
-const API_BASE = (import.meta.env.VITE_TMDB_PROXY_URL ?? '').trim().replace(/\/+$/, '');
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_TMDB_PROXY_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
 
 let confirmedStaticHost = false;
 let snapshotCache: TmdbSnapshotPayload | null = null;

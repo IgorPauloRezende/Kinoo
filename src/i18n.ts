@@ -76,26 +76,90 @@ export interface Translations {
     closeAria: string;
     title: string;
     subtitle: string;
+    registerTitle: string;
+    registerSubtitle: string;
+    namePlaceholder: string;
     emailPlaceholder: string;
     passwordPlaceholder: string;
+    confirmPasswordPlaceholder: string;
     showPasswordAria: string;
     hidePasswordAria: string;
     rememberMe: string;
+    forgotPasswordLink: string;
+    nameError: string;
     emailError: string;
     passwordError: string;
+    passwordStrengthError: string;
+    confirmPasswordError: string;
     submit: string;
+    registerSubmit: string;
     orDivider: string;
     googleButton: string;
     invalidCredentialsError: string;
+    alreadyRegisteredError: string;
     emailNotVerifiedError: string;
     emailProviderDisabledError: string;
     popupBlockedError: string;
     unauthorizedDomainError: string;
+    rateLimitedError: string;
+    configMissingError: string;
+    connectionError: string;
     genericError: string;
     newPrefix: string;
     newAction: string;
+    createAccountAction: string;
+    alreadyHaveAccountPrefix: string;
+    alreadyHaveAccountAction: string;
+    backToLogin: string;
+    verifyTitle: string;
+    verifySubtitle: string;
+    otpPlaceholder: string;
+    otpHint: string;
+    otpButton: string;
+    resendCodeButton: string;
+    resendCooldownPrefix: string;
+    emailSentNotice: string;
+    emailNotSentNotice: string;
+    otpInvalidError: string;
+    otpAttemptsLeft: string;
+    otpExpiredError: string;
+    otpUsedError: string;
+    otpMaxAttemptsError: string;
+    confirmingLinkText: string;
+    emailConfirmedSuccessTitle: string;
+    emailConfirmedSuccessBody: string;
+    confirmLinkExpiredError: string;
+    confirmLinkUsedError: string;
+    confirmLinkInvalidError: string;
+    forgotTitle: string;
+    forgotSubtitle: string;
+    forgotSubmit: string;
+    forgotSentTitle: string;
+    forgotSentBody: string;
+    resetTitle: string;
+    resetSubtitle: string;
+    newPasswordPlaceholder: string;
+    confirmNewPasswordPlaceholder: string;
+    resetSubmit: string;
+    resetSuccessTitle: string;
+    resetSuccessBody: string;
+    validatingLinkText: string;
     successTitle: string;
     successBodyPrefix: string;
+    accountTitle: string;
+    accountSubtitle: string;
+    verifiedBadge: string;
+    unverifiedBadge: string;
+    unverifiedGateTitle: string;
+    unverifiedGateBody: string;
+    refreshVerificationButton: string;
+    fullNameLabel: string;
+    emailLabel: string;
+    planLabel: string;
+    saveProfileButton: string;
+    profileSavedNotice: string;
+    sessionActiveNote: string;
+    protectedLoginNotice: string;
     signOut: string;
     backHome: string;
   };
@@ -199,29 +263,93 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       ],
     },
     login: {
-      closeAria: 'Fechar janela de login',
+      closeAria: 'Fechar janela de autenticação',
       title: 'Entrar na Kinoo',
       subtitle: 'Acesse sua conta para continuar assistindo.',
+      registerTitle: 'Criar conta na Kinoo',
+      registerSubtitle: 'Cadastre-se com seu nome, e-mail e uma senha forte.',
+      namePlaceholder: 'Nome completo',
       emailPlaceholder: 'E-mail',
       passwordPlaceholder: 'Senha',
+      confirmPasswordPlaceholder: 'Confirmar senha',
       showPasswordAria: 'Mostrar senha',
       hidePasswordAria: 'Ocultar senha',
       rememberMe: 'Lembrar de mim',
+      forgotPasswordLink: 'Esqueci minha senha',
+      nameError: 'Informe seu nome completo (mín. 2 caracteres).',
       emailError: 'Informe um e-mail válido.',
       passwordError: 'Sua senha deve ter pelo menos 6 caracteres.',
+      passwordStrengthError: 'A senha deve ter no mínimo 8 caracteres com letras e números.',
+      confirmPasswordError: 'As senhas informadas não conferem.',
       submit: 'Entrar',
+      registerSubmit: 'Criar conta e verificar e-mail',
       orDivider: 'ou',
       googleButton: 'Continuar com Google',
       invalidCredentialsError: 'E-mail ou senha inválidos, ou conta sem permissão.',
-      emailNotVerifiedError: 'Enviamos um link de confirmação para o seu e-mail. Confirme antes de entrar.',
-      emailProviderDisabledError: 'Login por e-mail/senha ainda não está ativado no Firebase Console. Use Continuar com Google ou ative E-mail/Senha.',
+      alreadyRegisteredError: 'Este e-mail já está cadastrado e verificado. Faça login ou recupere sua senha.',
+      emailNotVerifiedError: 'Seu e-mail ainda não foi verificado. Digite o código de 6 dígitos ou clique no link enviado para liberar o acesso.',
+      emailProviderDisabledError: 'Login por e-mail/senha ainda não está ativado. Use Continuar com Google ou configure o provedor.',
       popupBlockedError: 'Permita pop-ups no navegador para entrar com o Google.',
       unauthorizedDomainError: 'Domínio não autorizado no Firebase. Adicione este domínio em Authentication → Settings → Authorized domains:',
-      genericError: 'Não foi possível concluir o login agora. Tente novamente.',
+      rateLimitedError: 'Muitas tentativas em sequência. Aguarde alguns instantes antes de tentar novamente.',
+      configMissingError: 'Integração Supabase/Resend ainda não configurada no ambiente. Adicione as variáveis no .env para habilitar o envio real.',
+      connectionError: 'Falha de conexão com o servidor. Verifique sua internet e tente novamente.',
+      genericError: 'Não foi possível concluir esta operação agora. Tente novamente.',
       newPrefix: 'Novo por aqui?',
       newAction: 'Assine já',
+      createAccountAction: 'Criar conta',
+      alreadyHaveAccountPrefix: 'Já tem conta na Kinoo?',
+      alreadyHaveAccountAction: 'Entrar',
+      backToLogin: 'Voltar para o login',
+      verifyTitle: 'Confirme seu e-mail',
+      verifySubtitle: 'Enviamos um link de confirmação e um código de 6 dígitos para',
+      otpPlaceholder: 'Código de 6 dígitos',
+      otpHint: 'O código expira em 10 minutos e permite até 5 tentativas.',
+      otpButton: 'Confirmar código',
+      resendCodeButton: 'Reenviar e-mail e código',
+      resendCooldownPrefix: 'Aguarde',
+      emailSentNotice: 'E-mail de verificação enviado com sucesso! Confira sua caixa de entrada e spam.',
+      emailNotSentNotice: 'Conta criada, mas o envio automático de e-mail via Resend ainda não está configurado neste servidor.',
+      otpInvalidError: 'Código incorreto.',
+      otpAttemptsLeft: 'Tentativas restantes:',
+      otpExpiredError: 'Este código expirou. Solicite um novo código abaixo.',
+      otpUsedError: 'Este código já foi utilizado ou substituído. Solicite um novo.',
+      otpMaxAttemptsError: 'Limite de tentativas excedido. Solicite um novo código de verificação.',
+      confirmingLinkText: 'Validando seu link de confirmação...',
+      emailConfirmedSuccessTitle: 'E-mail verificado!',
+      emailConfirmedSuccessBody: 'Sua conta está ativa e enviamos um e-mail de boas-vindas para você.',
+      confirmLinkExpiredError: 'Este link expirou. Faça login ou reenvie um novo link de confirmação.',
+      confirmLinkUsedError: 'Este link já foi utilizado e não pode ser reaproveitado.',
+      confirmLinkInvalidError: 'Link inválido ou malformado.',
+      forgotTitle: 'Recuperar senha',
+      forgotSubtitle: 'Informe seu e-mail para receber um link seguro de redefinição com validade limitada.',
+      forgotSubmit: 'Enviar link de recuperação',
+      forgotSentTitle: 'Confira sua caixa de entrada',
+      forgotSentBody: 'Se existir uma conta para esse e-mail, enviamos um link exclusivo de redefinição de senha válido por 30 minutos.',
+      resetTitle: 'Criar nova senha',
+      resetSubtitle: 'Escolha uma senha forte com no mínimo 8 caracteres, letras e números.',
+      newPasswordPlaceholder: 'Nova senha',
+      confirmNewPasswordPlaceholder: 'Confirmar nova senha',
+      resetSubmit: 'Salvar nova senha',
+      resetSuccessTitle: 'Senha atualizada!',
+      resetSuccessBody: 'Sua nova senha foi salva com segurança. Você já pode entrar na Kinoo.',
+      validatingLinkText: 'Verificando a validade do link...',
       successTitle: 'Bem-vindo de volta!',
       successBodyPrefix: 'Você entrou com a conta',
+      accountTitle: 'Minha conta Kinoo',
+      accountSubtitle: 'Área protegida com sessão autenticada e e-mail verificado.',
+      verifiedBadge: 'E-mail verificado',
+      unverifiedBadge: 'Verificação pendente',
+      unverifiedGateTitle: 'Confirme seu e-mail para liberar a conta',
+      unverifiedGateBody: 'Por segurança, o acesso completo à sua conta Kinoo só é liberado após a verificação do seu endereço de e-mail.',
+      refreshVerificationButton: 'Já confirmei meu e-mail',
+      fullNameLabel: 'Nome completo',
+      emailLabel: 'E-mail',
+      planLabel: 'Plano preferido',
+      saveProfileButton: 'Salvar alterações',
+      profileSavedNotice: 'Dados da conta atualizados com sucesso.',
+      sessionActiveNote: 'Sessão protegida por token JWT do Supabase.',
+      protectedLoginNotice: 'Faça login com uma conta verificada para acessar esta área protegida.',
       signOut: 'Sair da conta',
       backHome: 'Continuar',
     },
@@ -381,29 +509,93 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       ],
     },
     login: {
-      closeAria: 'Close sign in modal',
+      closeAria: 'Close authentication modal',
       title: 'Sign in to Kinoo',
       subtitle: 'Access your account to continue watching.',
+      registerTitle: 'Create your Kinoo account',
+      registerSubtitle: 'Sign up with your name, email, and a strong password.',
+      namePlaceholder: 'Full name',
       emailPlaceholder: 'Email',
       passwordPlaceholder: 'Password',
+      confirmPasswordPlaceholder: 'Confirm password',
       showPasswordAria: 'Show password',
       hidePasswordAria: 'Hide password',
       rememberMe: 'Remember me',
+      forgotPasswordLink: 'Forgot password?',
+      nameError: 'Enter your full name (min. 2 characters).',
       emailError: 'Please enter a valid email address.',
       passwordError: 'Password must be at least 6 characters.',
+      passwordStrengthError: 'Password must be at least 8 characters with letters and numbers.',
+      confirmPasswordError: 'Passwords do not match.',
       submit: 'Sign In',
+      registerSubmit: 'Create account & verify email',
       orDivider: 'or',
       googleButton: 'Continue with Google',
       invalidCredentialsError: 'Invalid email or password, or account not authorized.',
-      emailNotVerifiedError: 'We sent a verification link to your email. Please verify before signing in.',
-      emailProviderDisabledError: 'Email/Password sign-in is not enabled in Firebase Console yet. Use Continue with Google or enable Email/Password.',
+      alreadyRegisteredError: 'This email is already registered and verified. Please sign in or reset your password.',
+      emailNotVerifiedError: 'Your email is not verified yet. Enter the 6-digit code or open the confirmation link sent to your inbox.',
+      emailProviderDisabledError: 'Email/Password sign-in is not enabled yet. Use Continue with Google or configure the auth provider.',
       popupBlockedError: 'Please allow pop-ups in your browser to sign in with Google.',
       unauthorizedDomainError: 'Domain not authorized in Firebase. Add this domain under Authentication → Settings → Authorized domains:',
-      genericError: 'Unable to complete sign in right now. Please try again.',
+      rateLimitedError: 'Too many attempts. Please wait a moment before trying again.',
+      configMissingError: 'Supabase/Resend credentials are not configured on this server yet. Update .env to enable live delivery.',
+      connectionError: 'Connection error. Please check your network and try again.',
+      genericError: 'Unable to complete this request right now. Please try again.',
       newPrefix: 'New to Kinoo?',
       newAction: 'Join now',
+      createAccountAction: 'Create account',
+      alreadyHaveAccountPrefix: 'Already have a Kinoo account?',
+      alreadyHaveAccountAction: 'Sign in',
+      backToLogin: 'Back to sign in',
+      verifyTitle: 'Verify your email',
+      verifySubtitle: 'We sent a verification link and a 6-digit code to',
+      otpPlaceholder: '6-digit code',
+      otpHint: 'Code expires in 10 minutes with up to 5 attempts.',
+      otpButton: 'Verify code',
+      resendCodeButton: 'Resend email & code',
+      resendCooldownPrefix: 'Wait',
+      emailSentNotice: 'Verification email sent! Please check your inbox and spam folder.',
+      emailNotSentNotice: 'Account created, but Resend email delivery is not configured on this server yet.',
+      otpInvalidError: 'Incorrect verification code.',
+      otpAttemptsLeft: 'Attempts remaining:',
+      otpExpiredError: 'This code has expired. Request a new code below.',
+      otpUsedError: 'This code was already used or replaced. Request a new one.',
+      otpMaxAttemptsError: 'Maximum attempts reached. Request a new verification code.',
+      confirmingLinkText: 'Validating your confirmation link...',
+      emailConfirmedSuccessTitle: 'Email verified!',
+      emailConfirmedSuccessBody: 'Your account is active and we sent your welcome email.',
+      confirmLinkExpiredError: 'This link has expired. Request a new confirmation link.',
+      confirmLinkUsedError: 'This link has already been used and cannot be reused.',
+      confirmLinkInvalidError: 'Invalid or malformed link.',
+      forgotTitle: 'Reset password',
+      forgotSubtitle: 'Enter your email to receive a single-use password reset link.',
+      forgotSubmit: 'Send recovery link',
+      forgotSentTitle: 'Check your inbox',
+      forgotSentBody: 'If an account exists for that email, we sent a unique password reset link valid for 30 minutes.',
+      resetTitle: 'Set new password',
+      resetSubtitle: 'Choose a strong password with at least 8 characters, letters, and numbers.',
+      newPasswordPlaceholder: 'New password',
+      confirmNewPasswordPlaceholder: 'Confirm new password',
+      resetSubmit: 'Save new password',
+      resetSuccessTitle: 'Password updated!',
+      resetSuccessBody: 'Your new password has been saved. You can now sign in to Kinoo.',
+      validatingLinkText: 'Checking link validity...',
       successTitle: 'Welcome back!',
       successBodyPrefix: 'Signed in as',
+      accountTitle: 'My Kinoo account',
+      accountSubtitle: 'Protected member area with authenticated session and verified email.',
+      verifiedBadge: 'Email verified',
+      unverifiedBadge: 'Verification pending',
+      unverifiedGateTitle: 'Verify your email to unlock your account',
+      unverifiedGateBody: 'For your security, full access to your Kinoo account is only unlocked after email verification.',
+      refreshVerificationButton: 'I already verified my email',
+      fullNameLabel: 'Full name',
+      emailLabel: 'Email',
+      planLabel: 'Preferred plan',
+      saveProfileButton: 'Save changes',
+      profileSavedNotice: 'Account details updated successfully.',
+      sessionActiveNote: 'Session protected by verified Supabase JWT.',
+      protectedLoginNotice: 'Please sign in with a verified account to access this protected area.',
       signOut: 'Sign out',
       backHome: 'Continue',
     },
@@ -553,29 +745,93 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       ],
     },
     login: {
-      closeAria: 'Cerrar inicio de sesión',
+      closeAria: 'Cerrar ventana de autenticación',
       title: 'Inicia sesión en Kinoo',
       subtitle: 'Accede a tu cuenta para seguir viendo.',
+      registerTitle: 'Crear cuenta en Kinoo',
+      registerSubtitle: 'Regístrate con tu nombre, correo y una contraseña segura.',
+      namePlaceholder: 'Nombre completo',
       emailPlaceholder: 'Correo electrónico',
       passwordPlaceholder: 'Contraseña',
+      confirmPasswordPlaceholder: 'Confirmar contraseña',
       showPasswordAria: 'Mostrar contraseña',
       hidePasswordAria: 'Ocultar contraseña',
       rememberMe: 'Recuérdame',
+      forgotPasswordLink: '¿Olvidaste tu contraseña?',
+      nameError: 'Ingresa tu nombre completo (mín. 2 caracteres).',
       emailError: 'Ingresa un correo electrónico válido.',
       passwordError: 'La contraseña debe tener al menos 6 caracteres.',
+      passwordStrengthError: 'La contraseña debe tener al menos 8 caracteres con letras y números.',
+      confirmPasswordError: 'Las contraseñas no coinciden.',
       submit: 'Iniciar sesión',
+      registerSubmit: 'Crear cuenta y verificar correo',
       orDivider: 'o',
       googleButton: 'Continuar con Google',
       invalidCredentialsError: 'Correo o contraseña incorrectos, o cuenta no autorizada.',
-      emailNotVerifiedError: 'Enviamos un enlace de verificación a tu correo. Verifícalo antes de entrar.',
-      emailProviderDisabledError: 'El inicio con correo/contraseña aún no está habilitado en Firebase Console. Usa Continuar con Google o activa Correo/Contraseña.',
+      alreadyRegisteredError: 'Este correo ya está registrado y verificado. Inicia sesión o recupera tu contraseña.',
+      emailNotVerifiedError: 'Tu correo aún no ha sido verificado. Ingresa el código de 6 dígitos o usa el enlace enviado.',
+      emailProviderDisabledError: 'El inicio con correo/contraseña aún no está habilitado. Usa Continuar con Google o configura el proveedor.',
       popupBlockedError: 'Permite las ventanas emergentes en el navegador para iniciar sesión con Google.',
       unauthorizedDomainError: 'Dominio no autorizado en Firebase. Agrega este dominio en Authentication → Settings → Authorized domains:',
-      genericError: 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
+      rateLimitedError: 'Demasiados intentos. Espera un momento antes de volver a intentarlo.',
+      configMissingError: 'Las credenciales de Supabase/Resend aún no están configuradas en este servidor.',
+      connectionError: 'Error de conexión. Revisa tu red e inténtalo de nuevo.',
+      genericError: 'No se pudo completar la solicitud. Inténtalo de nuevo.',
       newPrefix: '¿Primera vez en Kinoo?',
       newAction: 'Suscríbete ya',
+      createAccountAction: 'Crear cuenta',
+      alreadyHaveAccountPrefix: '¿Ya tienes una cuenta?',
+      alreadyHaveAccountAction: 'Iniciar sesión',
+      backToLogin: 'Volver al inicio de sesión',
+      verifyTitle: 'Confirma tu correo',
+      verifySubtitle: 'Enviamos un enlace de confirmación y un código de 6 dígitos a',
+      otpPlaceholder: 'Código de 6 dígitos',
+      otpHint: 'El código vence en 10 minutos y permite hasta 5 intentos.',
+      otpButton: 'Verificar código',
+      resendCodeButton: 'Reenviar correo y código',
+      resendCooldownPrefix: 'Espera',
+      emailSentNotice: '¡Correo de verificación enviado! Revisa tu bandeja de entrada y spam.',
+      emailNotSentNotice: 'Cuenta creada, pero el envío de correo con Resend aún no está configurado en el servidor.',
+      otpInvalidError: 'Código incorrecto.',
+      otpAttemptsLeft: 'Intentos restantes:',
+      otpExpiredError: 'Este código expiró. Solicita un nuevo código abajo.',
+      otpUsedError: 'Este código ya fue utilizado o reemplazado. Solicita uno nuevo.',
+      otpMaxAttemptsError: 'Límite de intentos alcanzado. Solicita un nuevo código.',
+      confirmingLinkText: 'Validando tu enlace de confirmación...',
+      emailConfirmedSuccessTitle: '¡Correo verificado!',
+      emailConfirmedSuccessBody: 'Tu cuenta está activa y enviamos un correo de bienvenida.',
+      confirmLinkExpiredError: 'Este enlace expiró. Solicita un nuevo enlace de confirmación.',
+      confirmLinkUsedError: 'Este enlace ya fue utilizado y no puede reutilizarse.',
+      confirmLinkInvalidError: 'Enlace inválido o incompleto.',
+      forgotTitle: 'Recuperar contraseña',
+      forgotSubtitle: 'Ingresa tu correo para recibir un enlace seguro de un solo uso.',
+      forgotSubmit: 'Enviar enlace de recuperación',
+      forgotSentTitle: 'Revisa tu bandeja',
+      forgotSentBody: 'Si existe una cuenta para ese correo, enviamos un enlace exclusivo válido por 30 minutos.',
+      resetTitle: 'Crear nueva contraseña',
+      resetSubtitle: 'Elige una contraseña segura de al menos 8 caracteres con letras y números.',
+      newPasswordPlaceholder: 'Nueva contraseña',
+      confirmNewPasswordPlaceholder: 'Confirmar nueva contraseña',
+      resetSubmit: 'Guardar nueva contraseña',
+      resetSuccessTitle: '¡Contraseña actualizada!',
+      resetSuccessBody: 'Tu nueva contraseña se guardó con éxito. Ya puedes iniciar sesión.',
+      validatingLinkText: 'Comprobando validez del enlace...',
       successTitle: '¡Bienvenido de nuevo!',
       successBodyPrefix: 'Has iniciado sesión con',
+      accountTitle: 'Mi cuenta Kinoo',
+      accountSubtitle: 'Área protegida con sesión autenticada y correo verificado.',
+      verifiedBadge: 'Correo verificado',
+      unverifiedBadge: 'Verificación pendiente',
+      unverifiedGateTitle: 'Confirma tu correo para desbloquear tu cuenta',
+      unverifiedGateBody: 'Por seguridad, el acceso completo a tu cuenta Kinoo se habilita solo tras verificar tu correo electrónico.',
+      refreshVerificationButton: 'Ya verifiqué mi correo',
+      fullNameLabel: 'Nombre completo',
+      emailLabel: 'Correo electrónico',
+      planLabel: 'Plan preferido',
+      saveProfileButton: 'Guardar cambios',
+      profileSavedNotice: 'Datos de cuenta actualizados correctamente.',
+      sessionActiveNote: 'Sesión protegida mediante JWT de Supabase.',
+      protectedLoginNotice: 'Inicia sesión con una cuenta verificada para acceder a esta sección.',
       signOut: 'Cerrar sesión',
       backHome: 'Continuar',
     },
