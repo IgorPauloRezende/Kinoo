@@ -159,12 +159,29 @@ export interface Translations {
     fullNameLabel: string;
     emailLabel: string;
     planLabel: string;
+    avatarSectionLabel: string;
+    uploadPhotoButton: string;
+    removePhotoButton: string;
+    avatarPresetLabel: string;
+    viewAllIconsButton: string;
+    avatarFormatError: string;
+    avatarHint: string;
     saveProfileButton: string;
     profileSavedNotice: string;
     sessionActiveNote: string;
     protectedLoginNotice: string;
     signOut: string;
     backHome: string;
+    chooseProfileTitle: string;
+    manageProfilesButton: string;
+    doneManagingButton: string;
+    addProfileButton: string;
+    addProfileTitle: string;
+    addProfileSubtitle: string;
+    profileNamePlaceholder: string;
+    createProfileSubmit: string;
+    deleteProfileButton: string;
+    cancelButton: string;
   };
   landing: {
     promoTitle: string;
@@ -223,7 +240,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'A partir de R$ 15,90. Cancele quando quiser.',
     subscribeCta: 'ASSINE JÁ',
     signIn: 'Entrar',
-    myAccount: 'Minha conta',
+    myAccount: 'Perfil',
     subscribe: {
       closeAria: 'Fechar janela',
       emailStepTitle: 'Quer se aventurar?',
@@ -267,7 +284,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     login: {
       closeAria: 'Fechar janela de autenticação',
-      title: 'Entrar na Kinoo',
+      title: 'Entrar',
       subtitle: 'Acesse sua conta para continuar assistindo.',
       registerTitle: 'Criar conta na Kinoo',
       registerSubtitle: 'Cadastre-se com seu nome, e-mail e uma senha forte.',
@@ -342,22 +359,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       validatingLinkText: 'Verificando a validade do link...',
       successTitle: 'Bem-vindo de volta!',
       successBodyPrefix: 'Você entrou com a conta',
-      accountTitle: 'Minha conta Kinoo',
-      accountSubtitle: 'Área protegida com sessão autenticada e e-mail verificado.',
+      accountTitle: 'Editar perfil',
+      accountSubtitle: 'Escolha sua foto de perfil, nome e assinatura.',
       verifiedBadge: 'E-mail verificado',
       unverifiedBadge: 'Verificação pendente',
-      unverifiedGateTitle: 'Confirme seu e-mail para liberar a conta',
-      unverifiedGateBody: 'Por segurança, o acesso completo à sua conta Kinoo só é liberado após a verificação do seu endereço de e-mail.',
+      unverifiedGateTitle: 'Confirme seu e-mail para liberar seu perfil',
+      unverifiedGateBody: 'Por segurança, o acesso completo ao seu perfil Kinoo só é liberado após a verificação do seu endereço de e-mail.',
       refreshVerificationButton: 'Já confirmei meu e-mail',
       fullNameLabel: 'Nome completo',
       emailLabel: 'E-mail',
       planLabel: 'Plano preferido',
-      saveProfileButton: 'Salvar alterações',
-      profileSavedNotice: 'Dados da conta atualizados com sucesso.',
-      sessionActiveNote: 'Sessão protegida por token JWT do Supabase.',
+      avatarSectionLabel: 'Foto do perfil',
+      uploadPhotoButton: 'Enviar foto',
+      removePhotoButton: 'Remover',
+      avatarPresetLabel: 'Ou escolha um ícone Kinoo',
+      viewAllIconsButton: 'Ver todos',
+      avatarFormatError: 'Selecione uma imagem JPG, PNG ou WebP válida.',
+      avatarHint: 'Foto recortada em quadrado e exibida no topo do Kinoo.',
+      saveProfileButton: 'Salvar perfil',
+      profileSavedNotice: 'Perfil atualizado com sucesso.',
+      sessionActiveNote: 'Sessão protegida com verificação ativa.',
       protectedLoginNotice: 'Faça login com uma conta verificada para acessar esta área protegida.',
       signOut: 'Sair da conta',
       backHome: 'Continuar',
+      chooseProfileTitle: 'Quem está assistindo?',
+      manageProfilesButton: 'Gerenciar perfis',
+      doneManagingButton: 'Concluído',
+      addProfileButton: 'Adicionar perfil',
+      addProfileTitle: 'Adicionar perfil',
+      addProfileSubtitle: 'Adicione um perfil para outra pessoa assistir no Kinoo.',
+      profileNamePlaceholder: 'Nome',
+      createProfileSubmit: 'Criar perfil',
+      deleteProfileButton: 'Excluir perfil',
+      cancelButton: 'Cancelar',
     },
     landing: {
       promoTitle: 'A Kinoo que você adora por apenas R$ 15,90.',
@@ -472,7 +506,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'Starting at $6.99. Cancel anytime.',
     subscribeCta: 'JOIN NOW',
     signIn: 'Sign In',
-    myAccount: 'My account',
+    myAccount: 'Profile',
     subscribe: {
       closeAria: 'Close modal',
       emailStepTitle: 'Ready for an adventure?',
@@ -516,7 +550,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     login: {
       closeAria: 'Close authentication modal',
-      title: 'Sign in to Kinoo',
+      title: 'Sign In',
       subtitle: 'Access your account to continue watching.',
       registerTitle: 'Create your Kinoo account',
       registerSubtitle: 'Sign up with your name, email, and a strong password.',
@@ -591,22 +625,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       validatingLinkText: 'Checking link validity...',
       successTitle: 'Welcome back!',
       successBodyPrefix: 'Signed in as',
-      accountTitle: 'My Kinoo account',
-      accountSubtitle: 'Protected member area with authenticated session and verified email.',
+      accountTitle: 'Edit profile',
+      accountSubtitle: 'Personalize your profile picture, name, and plan.',
       verifiedBadge: 'Email verified',
       unverifiedBadge: 'Verification pending',
-      unverifiedGateTitle: 'Verify your email to unlock your account',
-      unverifiedGateBody: 'For your security, full access to your Kinoo account is only unlocked after email verification.',
+      unverifiedGateTitle: 'Verify your email to unlock your profile',
+      unverifiedGateBody: 'For your security, full access to your Kinoo profile is only unlocked after email verification.',
       refreshVerificationButton: 'I already verified my email',
       fullNameLabel: 'Full name',
       emailLabel: 'Email',
       planLabel: 'Preferred plan',
-      saveProfileButton: 'Save changes',
-      profileSavedNotice: 'Account details updated successfully.',
-      sessionActiveNote: 'Session protected by verified Supabase JWT.',
+      avatarSectionLabel: 'Profile photo',
+      uploadPhotoButton: 'Upload photo',
+      removePhotoButton: 'Remove',
+      avatarPresetLabel: 'Or pick a Kinoo icon',
+      viewAllIconsButton: 'See all',
+      avatarFormatError: 'Please choose a valid JPG, PNG, or WebP image.',
+      avatarHint: 'Auto-cropped square avatar shown in your top bar.',
+      saveProfileButton: 'Save profile',
+      profileSavedNotice: 'Profile updated successfully.',
+      sessionActiveNote: 'Session protected with verified authentication.',
       protectedLoginNotice: 'Please sign in with a verified account to access this protected area.',
       signOut: 'Sign out',
       backHome: 'Continue',
+      chooseProfileTitle: 'Choose your profile',
+      manageProfilesButton: 'Manage profiles',
+      doneManagingButton: 'Done',
+      addProfileButton: 'Add profile',
+      addProfileTitle: 'Add profile',
+      addProfileSubtitle: 'Add a profile for another person watching Kinoo.',
+      profileNamePlaceholder: 'Name',
+      createProfileSubmit: 'Create profile',
+      deleteProfileButton: 'Delete profile',
+      cancelButton: 'Cancel',
     },
     landing: {
       promoTitle: 'The Kinoo you love for just $6.99.',
@@ -711,7 +762,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     heroSubtext: 'Desde US$ 5,99. Cancela cuando quieras.',
     subscribeCta: 'SUSCRÍBETE YA',
     signIn: 'Iniciar sesión',
-    myAccount: 'Mi cuenta',
+    myAccount: 'Perfil',
     subscribe: {
       closeAria: 'Cerrar ventana',
       emailStepTitle: '¿Listo para la aventura?',
@@ -755,7 +806,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     login: {
       closeAria: 'Cerrar ventana de autenticación',
-      title: 'Inicia sesión en Kinoo',
+      title: 'Iniciar sesión',
       subtitle: 'Accede a tu cuenta para seguir viendo.',
       registerTitle: 'Crear cuenta en Kinoo',
       registerSubtitle: 'Regístrate con tu nombre, correo y una contraseña segura.',
@@ -830,22 +881,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       validatingLinkText: 'Comprobando validez del enlace...',
       successTitle: '¡Bienvenido de nuevo!',
       successBodyPrefix: 'Has iniciado sesión con',
-      accountTitle: 'Mi cuenta Kinoo',
-      accountSubtitle: 'Área protegida con sesión autenticada y correo verificado.',
+      accountTitle: 'Editar perfil',
+      accountSubtitle: 'Elige tu foto de perfil, nombre y suscripción.',
       verifiedBadge: 'Correo verificado',
       unverifiedBadge: 'Verificación pendiente',
-      unverifiedGateTitle: 'Confirma tu correo para desbloquear tu cuenta',
-      unverifiedGateBody: 'Por seguridad, el acceso completo a tu cuenta Kinoo se habilita solo tras verificar tu correo electrónico.',
+      unverifiedGateTitle: 'Confirma tu correo para desbloquear tu perfil',
+      unverifiedGateBody: 'Por seguridad, el acceso completo a tu perfil Kinoo se habilita solo tras verificar tu correo electrónico.',
       refreshVerificationButton: 'Ya verifiqué mi correo',
       fullNameLabel: 'Nombre completo',
       emailLabel: 'Correo electrónico',
       planLabel: 'Plan preferido',
-      saveProfileButton: 'Guardar cambios',
-      profileSavedNotice: 'Datos de cuenta actualizados correctamente.',
-      sessionActiveNote: 'Sesión protegida mediante JWT de Supabase.',
+      avatarSectionLabel: 'Foto de perfil',
+      uploadPhotoButton: 'Subir foto',
+      removePhotoButton: 'Quitar',
+      avatarPresetLabel: 'O elige un ícono Kinoo',
+      viewAllIconsButton: 'Ver todos',
+      avatarFormatError: 'Selecciona una imagen JPG, PNG o WebP válida.',
+      avatarHint: 'Avatar cuadrado mostrado en la parte superior de Kinoo.',
+      saveProfileButton: 'Guardar perfil',
+      profileSavedNotice: 'Perfil actualizado correctamente.',
+      sessionActiveNote: 'Sesión protegida con verificación activa.',
       protectedLoginNotice: 'Inicia sesión con una cuenta verificada para acceder a esta sección.',
       signOut: 'Cerrar sesión',
       backHome: 'Continuar',
+      chooseProfileTitle: '¿Quién está viendo ahora?',
+      manageProfilesButton: 'Administrar perfiles',
+      doneManagingButton: 'Listo',
+      addProfileButton: 'Agregar perfil',
+      addProfileTitle: 'Agregar perfil',
+      addProfileSubtitle: 'Agrega un perfil para otra persona que vea Kinoo.',
+      profileNamePlaceholder: 'Nombre',
+      createProfileSubmit: 'Crear perfil',
+      deleteProfileButton: 'Eliminar perfil',
+      cancelButton: 'Cancelar',
     },
     landing: {
       promoTitle: 'La Kinoo que te encanta por solo US$ 5,99.',

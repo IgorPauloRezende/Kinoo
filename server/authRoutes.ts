@@ -27,6 +27,26 @@ import {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const VALID_PLANS = new Set(['ads', 'standard', 'premium']);
+const VALID_AVATAR_PRESETS = new Set([
+  'preset:crimson',
+  'preset:noir',
+  'preset:cobalt',
+  'preset:emerald',
+]);
+const ICON_ID_REGEX = /^icon:[A-Za-z0-9_-]{4,16}$/;
+const DATA_IMAGE_REGEX = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]{16,260000}$/;
+
+function validateAvatarUrl(raw: unknown): string | null | undefined | false {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (ICON_ID_REGEX.test(trimmed)) return trimmed;
+  if (VALID_AVATAR_PRESETS.has(trimmed)) return trimmed;
+  if (DATA_IMAGE_REGEX.test(trimmed)) return trimmed;
+  return false;
+}
 
 function resolveLocale(raw: unknown): EmailLocale {
   if (raw === 'en' || raw === 'es' || raw === 'pt') return raw;
@@ -106,6 +126,7 @@ export function createAuthRouter(): express.Router {
     const locale = resolveLocale(body.locale);
     const plan =
       typeof body.plan === 'string' && VALID_PLANS.has(body.plan) ? body.plan : 'premium';
+    const avatarResult = validateAvatarUrl(body.avatarUrl);
 
     if (!name) {
       res.status(400).json({error: 'INVALID_NAME'});
@@ -119,6 +140,12 @@ export function createAuthRouter(): express.Router {
       res.status(400).json({error: 'WEAK_PASSWORD'});
       return;
     }
+    if (avatarResult === false) {
+      res.status(400).json({error: 'INVALID_AVATAR'});
+      return;
+    }
+
+    const initialAvatar = typeof avatarResult === 'string' ? avatarResult : undefined;
 
     const supabase = getSupabaseAdmin();
     if (!supabase) {
@@ -143,6 +170,7 @@ export function createAuthRouter(): express.Router {
               ...(existing.user_metadata ?? {}),
               full_name: name,
               preferred_plan: plan,
+              ...(initialAvatar ? {avatar_url: initialAvatar} : {}),
             },
           },
         );
@@ -159,6 +187,7 @@ export function createAuthRouter(): express.Router {
           user_metadata: {
             full_name: name,
             preferred_plan: plan,
+            ...(initialAvatar ? {avatar_url: initialAvatar} : {}),
           },
         });
         if (createErr || !created.user) {
@@ -778,12 +807,16 @@ export function createAuthRouter(): express.Router {
       VALID_PLANS.has(user.user_metadata.preferred_plan)
         ? user.user_metadata.preferred_plan
         : 'premium';
+    let avatarUrl: string | null =
+      typeof user.user_metadata?.avatar_url === 'string' && user.user_metadata.avatar_url.trim()
+        ? user.user_metadata.avatar_url.trim()
+        : null;
 
     if (supabase) {
       try {
         const {data: profile} = await supabase
           .from('profiles')
-          .select('full_name, preferred_plan, created_at')
+          .select('full_name, preferred_plan, avatar_url, created_at')
           .eq('id', user.id)
           .maybeSingle();
 
@@ -791,8 +824,11 @@ export function createAuthRouter(): express.Router {
         if (profile?.preferred_plan && VALID_PLANS.has(profile.preferred_plan)) {
           preferredPlan = profile.preferred_plan;
         }
+        if (typeof profile?.avatar_url === 'string' && profile.avatar_url.trim()) {
+          avatarUrl = profile.avatar_url.trim();
+        }
       } catch {
-        // Fallback cleanly to user metadata
+        // Fallback cleanly to user metadata (also covers DBs without avatar_url column yet)
       }
     }
 
@@ -803,6 +839,7 @@ export function createAuthRouter(): express.Router {
         email: user.email ?? '',
         fullName: profileName,
         preferredPlan,
+        avatarUrl,
         emailVerified: Boolean(user.email_confirmed_at),
         emailVerifiedAt: user.email_confirmed_at,
         createdAt: user.created_at,
@@ -811,7 +848,7 @@ export function createAuthRouter(): express.Router {
   });
 
   router.patch('/account/profile', async (req: Request, res: Response) => {
-    if (!enforceRateLimit(req, res, 'account:update', {windowMs: 15 * 60_000, maxAttempts: 20})) {
+    if (!enforceRateLimit(req, res, 'account:update', {windowMs: 15 * 60_000, maxAttempts: 25})) {
       return;
     }
 
@@ -835,12 +872,17 @@ export function createAuthRouter(): express.Router {
       typeof body.preferredPlan === 'string' && VALID_PLANS.has(body.preferredPlan)
         ? body.preferredPlan
         : undefined;
+    const avatarUrl = validateAvatarUrl(body.avatarUrl);
 
     if (body.fullName !== undefined && !fullName) {
       res.status(400).json({error: 'INVALID_NAME'});
       return;
     }
-    if (!fullName && !preferredPlan) {
+    if (avatarUrl === false) {
+      res.status(400).json({error: 'INVALID_AVATAR'});
+      return;
+    }
+    if (!fullName && !preferredPlan && avatarUrl === undefined) {
       res.status(400).json({error: 'NO_CHANGES'});
       return;
     }
@@ -852,10 +894,17 @@ export function createAuthRouter(): express.Router {
     }
 
     try {
-      const nextMeta = {
+      const existingAvatar =
+        typeof user.user_metadata?.avatar_url === 'string' && user.user_metadata.avatar_url.trim()
+          ? user.user_metadata.avatar_url.trim()
+          : null;
+      const nextAvatarUrl = avatarUrl !== undefined ? avatarUrl : existingAvatar;
+
+      const nextMeta: Record<string, unknown> = {
         ...(user.user_metadata ?? {}),
         ...(fullName ? {full_name: fullName} : {}),
         ...(preferredPlan ? {preferred_plan: preferredPlan} : {}),
+        ...(avatarUrl !== undefined ? {avatar_url: avatarUrl ?? ''} : {}),
       };
 
       const {error: updErr} = await supabase.auth.admin.updateUserById(user.id, {
@@ -875,12 +924,13 @@ export function createAuthRouter(): express.Router {
             preferred_plan:
               preferredPlan ??
               (typeof nextMeta.preferred_plan === 'string' ? nextMeta.preferred_plan : 'premium'),
+            avatar_url: nextAvatarUrl,
             email_verified_at: user.email_confirmed_at,
           },
           {onConflict: 'id'},
         );
       } catch {
-        // Ignore if schema.sql not applied yet
+        // Ignore if schema.sql or avatar_url column not applied yet
       }
 
       res.json({
@@ -892,6 +942,7 @@ export function createAuthRouter(): express.Router {
           preferredPlan:
             preferredPlan ??
             (typeof nextMeta.preferred_plan === 'string' ? nextMeta.preferred_plan : 'premium'),
+          avatarUrl: nextAvatarUrl,
           emailVerified: true,
         },
       });

@@ -354,6 +354,7 @@ export function SubscribeModal({
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const otpInputRef = useRef<HTMLInputElement | null>(null);
   const submitTimerRef = useRef<number | null>(null);
+  const wasOpenRef = useRef(false);
 
   const isSubmitting = submittingAction !== null;
 
@@ -373,11 +374,19 @@ export function SubscribeModal({
   }, [cooldownSeconds]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+
     clearSubmitTimer();
     setSubmittingAction(null);
     setStep(initialStep);
-    setEmail(initialEmail || (initialStep === 'plan' && isEmailVerified && activeEmail ? activeEmail : ''));
+    setEmail(
+      initialEmail || (initialStep === 'plan' && isEmailVerified && activeEmail ? activeEmail : ''),
+    );
     setSelectedPlan(initialPlan);
     setError('');
     setNotice('');
@@ -705,11 +714,14 @@ export function SubscribeModal({
     e.preventDefault();
     if (isSubmitting) return;
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = (email || activeEmail || '').trim().toLowerCase();
     if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
       setError('');
       setStep('email');
       return;
+    }
+    if (!email.trim()) {
+      setEmail(cleanEmail);
     }
 
     setError('');
@@ -1274,7 +1286,8 @@ export function SubscribeModal({
                       <span className="font-medium text-white">
                         {copy.plans.find((p) => p.id === selectedPlan)?.name}
                       </span>{' '}
-                      {copy.successBodyJoiner} <span className="text-white">{email}</span>.
+                      {copy.successBodyJoiner}{' '}
+                      <span className="text-white">{email || activeEmail}</span>.
                     </p>
                     <button
                       type="button"

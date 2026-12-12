@@ -24,6 +24,9 @@ export default function App() {
     setLanguage,
     isAuthenticated,
     authLoading,
+    activeEmail,
+    activeAvatarUrl,
+    activeDisplayName,
     pendingAuthAction,
     clearPendingAuthAction,
     setModeratorAuthenticated,
@@ -138,6 +141,8 @@ export default function App() {
               signInLabel={t.signIn}
               isAuthenticated={isAuthenticated}
               accountLabel={t.myAccount}
+              activeAvatarUrl={activeAvatarUrl}
+              activeDisplayName={activeDisplayName || activeEmail || ''}
             />
           </header>
 

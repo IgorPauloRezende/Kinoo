@@ -1,10 +1,26 @@
-import {Check, Loader2, LogOut, MailCheck, ShieldAlert, ShieldCheck, X} from 'lucide-react';
+import {
+  ArrowLeft,
+  Camera,
+  Check,
+  Loader2,
+  LogOut,
+  MailCheck,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {type FormEvent, useEffect, useState} from 'react';
-import {useAuth} from '../context/AuthContext';
+import {type ChangeEvent, type FormEvent, useEffect, useRef, useState} from 'react';
+import {type KinooProfile, useAuth} from '../context/AuthContext';
 import type {Translations} from '../i18n';
 import {resendConfirmationEmail, verifyOtpCodeRequest} from '../lib/authApi';
-import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+import {ALL_SITE_PROFILE_ICONS, PRESET_AVATARS, compressProfileImage} from '../lib/avatars';
+import {KinooWordmark} from './KinooWordmark';
+import {ProfileAvatar} from './ProfileAvatar';
 
 interface AccountModalProps {
   open: boolean;
@@ -20,16 +36,29 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
     memberAccount,
     isEmailVerified,
     activeEmail,
+    activeProfile,
+    profiles,
+    selectProfile,
+    addProfile,
+    updateProfileById,
+    deleteProfileById,
     language,
     refreshAccount,
-    updateAccountProfile,
     signOutAll,
   } = useAuth();
 
-  const [fullName, setFullName] = useState('');
+  const [subView, setSubView] = useState<'choose' | 'edit' | 'add' | 'icons'>('choose');
+  const [iconReturnView, setIconReturnView] = useState<'edit' | 'add'>('edit');
+  const [managing, setManaging] = useState(false);
+
+  // Active draft state for Add / Edit profile
+  const [editingProfileId, setEditingProfileId] = useState<string>('primary');
+  const [draftName, setDraftName] = useState('');
+  const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | null>(null);
   const [preferredPlan, setPreferredPlan] = useState<'ads' | 'standard' | 'premium'>('premium');
+
+  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
 
@@ -40,19 +69,16 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [gateNotice, setGateNotice] = useState('');
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    setSubView('choose');
+    setManaging(false);
     setError('');
-    setSavedNotice(false);
     setGateNotice('');
-    setFullName(
-      memberAccount?.fullName ||
-        (typeof supabaseUser?.user_metadata?.full_name === 'string'
-          ? supabaseUser.user_metadata.full_name
-          : moderatorUser?.displayName || activeEmail?.split('@')[0] || ''),
-    );
     setPreferredPlan(memberAccount?.preferredPlan ?? 'premium');
-  }, [open, memberAccount, supabaseUser, moderatorUser, activeEmail]);
+  }, [open, memberAccount?.preferredPlan]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -63,37 +89,123 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (subView === 'icons') {
+          setSubView(iconReturnView);
+        } else if (subView === 'edit' || subView === 'add') {
+          setSubView('choose');
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, onClose, subView, iconReturnView]);
 
-  const handleSaveProfile = async (e: FormEvent) => {
+  const openEditProfile = (profile: KinooProfile) => {
+    setError('');
+    setEditingProfileId(profile.id);
+    setDraftName(profile.name);
+    setDraftAvatarUrl(profile.avatarUrl);
+    setPreferredPlan(memberAccount?.preferredPlan ?? 'premium');
+    setSubView('edit');
+  };
+
+  const openAddProfile = () => {
+    setError('');
+    const usedIds = new Set(profiles.map((p) => p.avatarUrl));
+    const suggestedIcon =
+      ALL_SITE_PROFILE_ICONS.find((icon) => !usedIds.has(icon.id))?.id ??
+      ALL_SITE_PROFILE_ICONS[0]?.id ??
+      null;
+    setDraftName('');
+    setDraftAvatarUrl(suggestedIcon);
+    setSubView('add');
+  };
+
+  const openIconsGallery = (from: 'edit' | 'add') => {
+    setIconReturnView(from);
+    setError('');
+    setSubView('icons');
+  };
+
+  const handlePhotoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError('');
+    setProcessingPhoto(true);
+    try {
+      const compressed = await compressProfileImage(file);
+      setDraftAvatarUrl(compressed);
+      if (subView === 'icons') {
+        setSubView(iconReturnView);
+      }
+    } catch {
+      setError(copy.avatarFormatError);
+    } finally {
+      setProcessingPhoto(false);
+    }
+  };
+
+  const handleCreateProfile = (e: FormEvent) => {
     e.preventDefault();
-    if (saving || !supabaseUser) return;
-    const trimmed = fullName.trim();
+    const trimmed = draftName.trim();
+    if (trimmed.length < 1) {
+      setError(copy.nameError);
+      return;
+    }
+    const res = addProfile({
+      name: trimmed,
+      avatarUrl: draftAvatarUrl,
+    });
+    if (!res.ok) {
+      setError(copy.genericError);
+      return;
+    }
+    setError('');
+    setManaging(false);
+    setSubView('choose');
+  };
+
+  const handleSaveEditProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+
+    const trimmed = draftName.trim();
     if (trimmed.length < 2) {
       setError(copy.nameError);
       return;
     }
 
     setError('');
-    setSavedNotice(false);
     setSaving(true);
     try {
-      const res = await updateAccountProfile({
-        fullName: trimmed,
-        preferredPlan,
+      const editingTarget = profiles.find((p) => p.id === editingProfileId);
+      const isPrimary = Boolean(editingTarget?.isPrimary || editingTarget?.id === 'primary');
+
+      const res = await updateProfileById(editingProfileId, {
+        name: trimmed,
+        avatarUrl: draftAvatarUrl,
+        preferredPlan: isPrimary && supabaseUser ? preferredPlan : undefined,
       });
+
       if (!res.ok) {
         setError(copy.genericError);
         return;
       }
-      setSavedNotice(true);
+
+      setSubView('choose');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleDeleteCurrentProfile = () => {
+    deleteProfileById(editingProfileId);
+    setSubView('choose');
   };
 
   const handleVerifyOtp = async (e: FormEvent) => {
@@ -167,6 +279,9 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
     }
   };
 
+  const editingTarget = profiles.find((p) => p.id === editingProfileId);
+  const isEditingPrimary = Boolean(editingTarget?.isPrimary || editingTarget?.id === 'primary');
+
   return (
     <AnimatePresence>
       {open && (
@@ -177,205 +292,508 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}
-          transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
+          transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#141414] text-white"
         >
-          <motion.div
-            initial={{opacity: 0, scale: 0.92, y: 20}}
-            animate={{opacity: 1, scale: 1, y: 0}}
-            exit={{opacity: 0, scale: 0.95, y: 12}}
-            transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-lg rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-6 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
-          >
+          {/* Ambient Kinoo crimson-obsidian theater depth */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(229,9,20,0.09)_0%,rgba(0,0,0,0)_58%)]"
+          />
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoFileChange}
+            className="hidden"
+          />
+
+          {/* Top Navigation Bar */}
+          <header className="relative z-10 flex w-full items-center justify-between px-6 py-5 sm:px-12 sm:py-7">
             <button
               type="button"
               onClick={onClose}
-              aria-label={copy.closeAria}
-              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              aria-label={copy.backHome}
+              className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <KinooWordmark className="h-7 w-auto sm:h-8" />
             </button>
 
-            <CardResizeShell>
-              <AnimatePresence mode="wait">
-                {!isEmailVerified && supabaseUser ? (
-                  <motion.div
-                    key="unverified-gate"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="pt-1"
+            <div className="flex items-center gap-3">
+              {isEmailVerified && (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3.5 py-2 text-xs font-medium text-white/75 transition-colors hover:border-[#E50914]/70 hover:text-white cursor-pointer disabled:opacity-60"
+                >
+                  {signingOut ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{copy.signOut}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={copy.closeAria}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+            </div>
+          </header>
+
+          {/* Main Theater Stage */}
+          <main className="relative z-10 flex flex-1 items-center justify-center px-5 pb-14 pt-2 sm:px-10">
+            <AnimatePresence mode="wait">
+              {!isEmailVerified && supabaseUser ? (
+                <motion.div
+                  key="unverified-gate"
+                  initial={{opacity: 0, y: 14}}
+                  animate={{opacity: 1, y: 0}}
+                  exit={{opacity: 0, y: -10}}
+                  transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+                  className="w-full max-w-[460px] rounded-xl bg-black/75 p-8 sm:p-11 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+                >
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#ff6b71]">
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    <span>{copy.unverifiedBadge}</span>
+                  </p>
+
+                  <h1
+                    id="account-modal-title"
+                    className="mt-3 font-display text-3xl font-bold tracking-tight text-white"
                   >
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#E50914]/50 bg-[#2a0408]/80 px-3 py-1 text-xs font-semibold text-[#ff6b71]">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      <span>{copy.unverifiedBadge}</span>
-                    </div>
+                    {copy.unverifiedGateTitle}
+                  </h1>
+                  <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                    {copy.unverifiedGateBody}{' '}
+                    <span className="font-semibold text-white">{activeEmail}</span>.
+                  </p>
 
-                    <h2
-                      id="account-modal-title"
-                      className="mt-4 font-display text-2xl font-bold text-white pr-8"
+                  <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4" noValidate>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => {
+                        setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        if (error) setError('');
+                      }}
+                      placeholder={copy.otpPlaceholder}
+                      className="h-14 w-full rounded-[4px] border border-white/30 bg-[#161616] px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:border-white focus:outline-none"
+                    />
+
+                    {error && (
+                      <p className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-center text-xs text-[#ff7379]">
+                        {error}
+                      </p>
+                    )}
+                    {gateNotice && (
+                      <p className="rounded-[4px] bg-emerald-950/60 px-3.5 py-2.5 text-center text-xs text-emerald-300">
+                        {gateNotice}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={otpSubmitting}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[4px] bg-[#E50914] text-[15px] font-semibold text-white transition-colors hover:bg-[#c11119] whitespace-nowrap cursor-pointer disabled:opacity-75"
                     >
-                      {copy.unverifiedGateTitle}
-                    </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-white/75">
-                      {copy.unverifiedGateBody}{' '}
-                      <span className="font-semibold text-white">{activeEmail}</span>.
-                    </p>
+                      {otpSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                      <span>{copy.otpButton}</span>
+                    </button>
+                  </form>
 
-                    <form onSubmit={handleVerifyOtp} className="mt-5 space-y-3" noValidate>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={(e) => {
-                          setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                          if (error) setError('');
-                        }}
-                        placeholder={copy.otpPlaceholder}
-                        className="w-full rounded-xl border border-[#7c1216]/75 bg-black/75 px-4 py-3 text-center font-mono text-lg tracking-[0.35em] text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/40 focus:border-[#E50914] focus:outline-none"
-                      />
+                  <div className="mt-4 flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      disabled={resending || cooldownSeconds > 0}
+                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-white/15 text-xs font-medium text-white transition-colors hover:bg-white/22 whitespace-nowrap cursor-pointer disabled:opacity-55"
+                    >
+                      {resending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span className="tabular-nums">
+                        {cooldownSeconds > 0
+                          ? `${copy.resendCooldownPrefix} ${cooldownSeconds}s`
+                          : copy.resendCodeButton}
+                      </span>
+                    </button>
 
-                      {error && (
-                        <p className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs text-[#ff6b71]">
-                          {error}
-                        </p>
-                      )}
-                      {gateNotice && (
-                        <p className="rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-2.5 text-center text-xs text-emerald-300">
-                          {gateNotice}
-                        </p>
-                      )}
+                    <button
+                      type="button"
+                      onClick={() => void refreshAccount()}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
+                    >
+                      <MailCheck className="h-3.5 w-3.5" />
+                      <span>{copy.refreshVerificationButton}</span>
+                    </button>
 
-                      <button
-                        type="submit"
-                        disabled={otpSubmitting}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-all hover:from-[#FF2C34] hover:to-[#E50914] cursor-pointer disabled:opacity-75"
-                      >
-                        {otpSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                        <span>{copy.otpButton}</span>
-                      </button>
-                    </form>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      disabled={signingOut}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 text-xs font-medium text-white/55 transition-colors hover:text-[#ff6b71] cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{copy.signOut}</span>
+                    </button>
+                  </div>
+                </motion.div>
+              ) : subView === 'choose' ? (
+                /* Netflix "Choose your profile" / "Quem está assistindo?" Stage */
+                <motion.div
+                  key="netflix-choose-profile"
+                  initial={{opacity: 0, scale: 0.96, y: 12}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: -8}}
+                  transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+                  className="w-full max-w-[840px] rounded-2xl border border-white/[0.07] bg-[#0c0809]/92 px-6 py-12 sm:px-14 sm:py-16 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
+                >
+                  <h1
+                    id="account-modal-title"
+                    className="font-display text-center text-3xl sm:text-[42px] font-normal tracking-tight text-white"
+                  >
+                    {managing ? copy.manageProfilesButton : copy.chooseProfileTitle}
+                  </h1>
 
-                    <div className="mt-4 flex flex-col gap-2.5">
+                  <div className="mt-10 sm:mt-12 flex flex-wrap items-start justify-center gap-6 sm:gap-8">
+                    {profiles.map((profile) => {
+                      const isCurrent = activeProfile?.id === profile.id;
+                      return (
+                        <button
+                          key={profile.id}
+                          type="button"
+                          onClick={() => {
+                            if (managing) {
+                              openEditProfile(profile);
+                            } else {
+                              selectProfile(profile.id);
+                              onClose();
+                            }
+                          }}
+                          className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
+                        >
+                          <div
+                            className={`relative h-24 w-24 sm:h-32 sm:w-32 overflow-hidden rounded-[22px] border-2 transition-[transform,border-color,box-shadow] duration-200 group-hover:scale-[1.04] group-hover:border-white group-focus-visible:border-white ${
+                              isCurrent && !managing
+                                ? 'border-white/90 shadow-[0_12px_32px_rgba(255,255,255,0.12)]'
+                                : 'border-transparent shadow-[0_14px_34px_rgba(0,0,0,0.6)]'
+                            }`}
+                          >
+                            <ProfileAvatar
+                              avatarUrl={profile.avatarUrl}
+                              name={profile.name}
+                              email={activeEmail}
+                              sizeClass="h-full w-full"
+                              roundedClass="rounded-none"
+                            />
+
+                            {managing && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[1px] transition-colors group-hover:bg-black/45">
+                                <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/85 text-white transition-transform group-hover:scale-110">
+                                  <Pencil className="h-4 w-4" />
+                                </span>
+                              </span>
+                            )}
+                          </div>
+
+                          <span
+                            className={`mt-3 max-w-[128px] truncate text-center text-sm sm:text-[15px] transition-colors ${
+                              isCurrent && !managing
+                                ? 'font-medium text-white'
+                                : 'text-white/55 group-hover:text-white'
+                            }`}
+                          >
+                            {profile.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {profiles.length < 5 && (
                       <button
                         type="button"
-                        onClick={handleResend}
-                        disabled={resending || cooldownSeconds > 0}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] py-2.5 text-xs font-medium text-white/85 hover:border-[#7c1216] hover:bg-white/[0.08] cursor-pointer disabled:opacity-55"
+                        onClick={openAddProfile}
+                        className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
                       >
-                        {resending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        <span>
-                          {cooldownSeconds > 0
-                            ? `${copy.resendCooldownPrefix} ${cooldownSeconds}s`
-                            : copy.resendCodeButton}
+                        <div className="flex h-24 w-24 sm:h-32 sm:w-32 items-center justify-center rounded-[22px] border-2 border-dashed border-white/20 bg-white/[0.03] text-white/55 transition-[transform,border-color,background-color,color] duration-200 group-hover:scale-[1.04] group-hover:border-white/80 group-hover:bg-white/[0.09] group-hover:text-white">
+                          <Plus className="h-9 w-9" strokeWidth={1.75} />
+                        </div>
+                        <span className="mt-3 max-w-[128px] truncate text-center text-sm sm:text-[15px] text-white/55 transition-colors group-hover:text-white">
+                          {copy.addProfileButton}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-11 sm:mt-14 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setManaging((prev) => !prev)}
+                      className={
+                        managing
+                          ? 'inline-flex items-center justify-center rounded-full bg-white px-8 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-black transition-colors hover:bg-[#E50914] hover:text-white cursor-pointer'
+                          : 'inline-flex items-center justify-center rounded-full border border-white/35 px-7 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-white/75 transition-[border-color,color,transform] duration-200 hover:border-white hover:text-white active:scale-[0.98] cursor-pointer'
+                      }
+                    >
+                      {managing ? copy.doneManagingButton : copy.manageProfilesButton}
+                    </button>
+                  </div>
+                </motion.div>
+              ) : subView === 'icons' ? (
+                /* Netflix "Escolher ícone do perfil" Full Gallery Sub-view (all 316 site icons) */
+                <motion.div
+                  key="netflix-icons-gallery"
+                  initial={{opacity: 0, x: 18}}
+                  animate={{opacity: 1, x: 0}}
+                  exit={{opacity: 0, x: -18}}
+                  transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+                  className="w-full max-w-5xl"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setSubView(iconReturnView)}
+                        aria-label={copy.backHome}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-white hover:text-white cursor-pointer"
+                      >
+                        <ArrowLeft className="h-5 w-5" />
+                      </button>
+                      <div>
+                        <h1
+                          id="account-modal-title"
+                          className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-white"
+                        >
+                          {copy.avatarSectionLabel}
+                        </h1>
+                        <p className="mt-1 text-sm text-white/60">{copy.avatarHint}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-medium text-white/80 hidden sm:inline">
+                        {draftName || activeEmail}
+                      </span>
+                      <ProfileAvatar
+                        avatarUrl={draftAvatarUrl}
+                        name={draftName}
+                        email={activeEmail}
+                        sizeClass="h-14 w-14"
+                        roundedClass="rounded-xl"
+                        className="border border-white/25"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Upload Own Photo Row */}
+                  <div className="mt-8">
+                    <h2 className="text-lg font-semibold text-white/90 mb-4">
+                      {copy.uploadPhotoButton}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={processingPhoto}
+                        className="group flex h-28 w-28 sm:h-32 sm:w-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/30 bg-white/[0.04] text-white/75 transition-all hover:border-white hover:bg-white/[0.1] hover:text-white cursor-pointer"
+                      >
+                        {processingPhoto ? (
+                          <Loader2 className="h-7 w-7 animate-spin" />
+                        ) : (
+                          <Upload className="h-7 w-7 transition-transform group-hover:-translate-y-0.5" />
+                        )}
+                        <span className="px-2 text-center text-xs font-medium leading-tight">
+                          {copy.uploadPhotoButton}
                         </span>
                       </button>
 
+                      {/* Default Smiling Icon Option */}
                       <button
                         type="button"
-                        onClick={() => void refreshAccount()}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/10 py-2.5 text-xs font-medium text-white/75 hover:text-white cursor-pointer"
+                        onClick={() => {
+                          setDraftAvatarUrl(null);
+                          setSubView(iconReturnView);
+                        }}
+                        aria-pressed={!draftAvatarUrl}
+                        className={`group relative h-28 w-28 sm:h-32 sm:w-32 overflow-hidden rounded-2xl border-2 transition-all hover:scale-105 cursor-pointer ${
+                          !draftAvatarUrl
+                            ? 'border-white shadow-[0_0_24px_rgba(255,255,255,0.2)]'
+                            : 'border-transparent hover:border-white/70'
+                        }`}
                       >
-                        <MailCheck className="h-3.5 w-3.5" />
-                        <span>{copy.refreshVerificationButton}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleSignOut}
-                        disabled={signingOut}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full py-2 text-xs font-medium text-white/60 hover:text-[#ff6b71] cursor-pointer"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>{copy.signOut}</span>
+                        <ProfileAvatar
+                          avatarUrl={null}
+                          name={draftName}
+                          email={activeEmail}
+                          sizeClass="h-full w-full"
+                          roundedClass="rounded-none"
+                        />
                       </button>
                     </div>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="verified-account"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="pt-1"
-                  >
-                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-950/50 px-3 py-1 text-xs font-semibold text-emerald-300">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      <span>{copy.verifiedBadge}</span>
-                    </div>
+                  </div>
 
-                    <h2
-                      id="account-modal-title"
-                      className="mt-4 font-display text-2xl font-bold text-white pr-8"
-                    >
-                      {copy.accountTitle}
+                  {/* Netflix-style Classic Kinoo Icons Grid (All 316 downloaded gallery icons) */}
+                  <div className="mt-10">
+                    <h2 className="text-lg font-semibold text-white/90 mb-4">
+                      {copy.avatarPresetLabel}{' '}
+                      <span className="text-sm font-normal text-white/50 tabular-nums">
+                        ({ALL_SITE_PROFILE_ICONS.length})
+                      </span>
                     </h2>
-                    <p className="mt-1.5 text-sm text-white/65">{copy.accountSubtitle}</p>
-
-                    {supabaseUser ? (
-                      <form onSubmit={handleSaveProfile} className="mt-5 space-y-4" noValidate>
-                        <div>
-                          <label className="block text-xs font-medium text-white/60 mb-1.5">
-                            {copy.emailLabel}
-                          </label>
-                          <input
-                            type="email"
-                            value={activeEmail ?? ''}
-                            readOnly
-                            className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-white/70 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor="account-fullname"
-                            className="block text-xs font-medium text-white/60 mb-1.5"
-                          >
-                            {copy.fullNameLabel}
-                          </label>
-                          <input
-                            id="account-fullname"
-                            type="text"
-                            value={fullName}
-                            onChange={(e) => {
-                              setFullName(e.target.value);
-                              if (error) setError('');
-                              if (savedNotice) setSavedNotice(false);
+                    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
+                      {ALL_SITE_PROFILE_ICONS.map((preset) => {
+                        const selected = draftAvatarUrl === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setDraftAvatarUrl(preset.id);
+                              setError('');
+                              setSubView(iconReturnView);
                             }}
-                            disabled={saving}
-                            className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 px-4 py-3 text-sm text-white focus:border-[#E50914] focus:outline-none"
+                            title={preset.label}
+                            aria-label={preset.label}
+                            aria-pressed={selected}
+                            className="group cursor-pointer focus-visible:outline-none"
+                          >
+                            <div
+                              className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 bg-[#222222] transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
+                                selected
+                                  ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.45)]'
+                                  : 'border-transparent'
+                              }`}
+                            >
+                              <img
+                                src={preset.src}
+                                alt={preset.label}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              ) : subView === 'add' ? (
+                /* Netflix "Adicionar perfil" Screen */
+                <motion.div
+                  key="netflix-add-profile"
+                  initial={{opacity: 0, y: 12}}
+                  animate={{opacity: 1, y: 0}}
+                  exit={{opacity: 0, y: -12}}
+                  transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+                  className="w-full max-w-[600px]"
+                >
+                  <h1
+                    id="account-modal-title"
+                    className="font-display text-4xl sm:text-[48px] font-normal tracking-tight text-white"
+                  >
+                    {copy.addProfileTitle}
+                  </h1>
+                  <p className="mt-2 text-sm sm:text-base text-white/60 border-b border-white/15 pb-5">
+                    {copy.addProfileSubtitle}
+                  </p>
+
+                  <form onSubmit={handleCreateProfile} noValidate>
+                    <div className="flex flex-col gap-6 py-7 sm:flex-row sm:gap-8">
+                      <div className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openIconsGallery('add')}
+                          aria-label={copy.avatarSectionLabel}
+                          className="group relative block h-32 w-32 rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        >
+                          <ProfileAvatar
+                            avatarUrl={draftAvatarUrl}
+                            name={draftName || copy.profileNamePlaceholder}
+                            email={activeEmail}
+                            sizeClass="h-full w-full"
+                            roundedClass="rounded-[22px]"
+                            className="shadow-[0_14px_38px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-[1.03]"
+                          />
+                          <span className="absolute bottom-2 left-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-black/85 text-white shadow-lg transition-transform duration-200 group-hover:scale-110">
+                            <Pencil className="h-4 w-4" />
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={processingPhoto}
+                          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
+                        >
+                          <Camera className="h-3.5 w-3.5" />
+                          <span>{copy.uploadPhotoButton}</span>
+                        </button>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-5">
+                        <div>
+                          <label htmlFor="add-profile-name" className="sr-only">
+                            {copy.profileNamePlaceholder}
+                          </label>
+                          <input
+                            id="add-profile-name"
+                            type="text"
+                            value={draftName}
+                            onChange={(e) => {
+                              setDraftName(e.target.value);
+                              if (error) setError('');
+                            }}
+                            placeholder={copy.profileNamePlaceholder}
+                            maxLength={40}
+                            autoFocus
+                            className="h-11 w-full rounded-[2px] border border-transparent bg-[#666666]/45 px-4 text-base text-white placeholder-white/55 transition-colors focus:border-white focus:bg-[#555555]/60 focus:outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-medium text-white/60 mb-1.5">
-                            {copy.planLabel}
-                          </label>
-                          <div className="grid grid-cols-3 gap-2">
-                            {plans.map((plan) => {
-                              const selected = preferredPlan === plan.id;
+                          <div className="flex items-center justify-between gap-2 mb-2.5">
+                            <span className="text-sm font-medium text-white/80">
+                              {copy.avatarPresetLabel}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openIconsGallery('add')}
+                              className="text-xs font-medium text-white/65 underline underline-offset-4 hover:text-white cursor-pointer"
+                            >
+                              {copy.viewAllIconsButton}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            {PRESET_AVATARS.map((preset) => {
+                              const selected = draftAvatarUrl === preset.id;
                               return (
                                 <button
-                                  key={plan.id}
+                                  key={preset.id}
                                   type="button"
-                                  onClick={() => {
-                                    setPreferredPlan(plan.id);
-                                    if (savedNotice) setSavedNotice(false);
-                                  }}
-                                  className={`rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
+                                  onClick={() => setDraftAvatarUrl(preset.id)}
+                                  title={preset.label}
+                                  aria-label={preset.label}
+                                  aria-pressed={selected}
+                                  className={`relative h-12 w-12 overflow-hidden rounded-xl border-2 transition-transform duration-150 hover:scale-105 cursor-pointer ${
                                     selected
-                                      ? 'border-[#E50914] bg-[#E50914]/15 text-white'
-                                      : 'border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25'
+                                      ? 'border-white shadow-[0_0_16px_rgba(255,255,255,0.25)]'
+                                      : 'border-transparent opacity-85 hover:border-white/60 hover:opacity-100'
                                   }`}
                                 >
-                                  <p className="text-xs font-semibold truncate">{plan.name}</p>
-                                  <p className="text-[11px] text-white/55 tabular-nums">{plan.price}</p>
+                                  <img
+                                    src={preset.src}
+                                    alt={preset.label}
+                                    className="h-full w-full object-cover"
+                                  />
                                 </button>
                               );
                             })}
@@ -383,65 +801,260 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                         </div>
 
                         {error && (
-                          <p className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs text-[#ff6b71]">
+                          <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">
                             {error}
                           </p>
                         )}
-                        {savedNotice && (
-                          <p className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-2.5 text-xs text-emerald-300">
-                            <Check className="h-3.5 w-3.5" />
-                            <span>{copy.profileSavedNotice}</span>
-                          </p>
-                        )}
-
-                        <button
-                          type="submit"
-                          disabled={saving}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-all hover:from-[#FF2C34] hover:to-[#E50914] cursor-pointer disabled:opacity-75"
-                        >
-                          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                          <span>{copy.saveProfileButton}</span>
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                        <p className="text-xs text-white/60">{copy.emailLabel}</p>
-                        <p className="mt-1 text-sm font-medium text-white">{activeEmail}</p>
                       </div>
-                    )}
+                    </div>
 
-                    <p className="mt-4 text-center text-[11px] text-white/45">
-                      {copy.sessionActiveNote}
-                    </p>
-
-                    <div className="mt-5 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center gap-3.5 border-t border-white/15 pt-6">
                       <button
-                        type="button"
-                        onClick={onClose}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.05] py-3 text-sm font-semibold text-white hover:border-white/30 cursor-pointer"
+                        type="submit"
+                        className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-white px-7 py-2.5 text-base font-bold tracking-wide text-black transition-colors hover:bg-[#E50914] hover:text-white whitespace-nowrap cursor-pointer"
                       >
-                        {copy.backHome}
+                        <Check className="h-4 w-4" />
+                        <span>{copy.createProfileSubmit}</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={handleSignOut}
-                        disabled={signingOut}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/12 bg-white/[0.03] py-2.5 text-xs font-medium text-white/75 transition-colors hover:border-[#7c1216] hover:bg-white/[0.08] hover:text-white cursor-pointer disabled:opacity-60"
+                        onClick={() => {
+                          setError('');
+                          setSubView('choose');
+                        }}
+                        className="inline-flex items-center justify-center rounded-[2px] border border-white/45 px-6 py-2.5 text-base font-medium text-white/75 transition-colors hover:border-white hover:text-white whitespace-nowrap cursor-pointer"
                       >
-                        {signingOut ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <LogOut className="h-3.5 w-3.5" />
-                        )}
-                        <span>{copy.signOut}</span>
+                        {copy.cancelButton}
                       </button>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </CardResizeShell>
-          </motion.div>
+                  </form>
+                </motion.div>
+              ) : (
+                /* Main Netflix "Editar perfil" Two-Column Stage */
+                <motion.div
+                  key="netflix-edit-profile"
+                  initial={{opacity: 0, y: 12}}
+                  animate={{opacity: 1, y: 0}}
+                  exit={{opacity: 0, y: -12}}
+                  transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+                  className="w-full max-w-[680px]"
+                >
+                  <div className="flex items-center gap-3 border-b border-white/15 pb-4">
+                    <button
+                      type="button"
+                      onClick={() => setSubView('choose')}
+                      aria-label={copy.cancelButton}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/75 transition-colors hover:border-white hover:text-white cursor-pointer"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </button>
+                    <h1
+                      id="account-modal-title"
+                      className="font-display text-3xl sm:text-[48px] font-normal tracking-tight text-white"
+                    >
+                      {copy.accountTitle}
+                    </h1>
+                  </div>
+
+                  <form onSubmit={handleSaveEditProfile} noValidate>
+                    <div className="flex flex-col gap-6 py-7 sm:flex-row sm:gap-8">
+                      {/* Left Column: Iconic Large Square-Rounded Netflix Avatar + Pencil */}
+                      <div className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openIconsGallery('edit')}
+                          aria-label={copy.avatarSectionLabel}
+                          className="group relative block h-32 w-32 sm:h-36 sm:w-36 rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        >
+                          <ProfileAvatar
+                            avatarUrl={draftAvatarUrl}
+                            name={draftName}
+                            email={activeEmail}
+                            sizeClass="h-full w-full"
+                            roundedClass="rounded-[22px]"
+                            className="shadow-[0_14px_38px_rgba(0,0,0,0.65)] transition-transform duration-200 group-hover:scale-[1.02]"
+                          />
+                          <span className="absolute inset-0 rounded-[22px] bg-black/25 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                          <span className="absolute bottom-2 left-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/90 bg-black/85 text-white shadow-lg transition-transform duration-200 group-hover:scale-110">
+                            <Pencil className="h-4 w-4" />
+                          </span>
+                        </button>
+
+                        <div className="mt-3 flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={processingPhoto || saving}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
+                          >
+                            {processingPhoto ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Camera className="h-3.5 w-3.5" />
+                            )}
+                            <span>{copy.uploadPhotoButton}</span>
+                          </button>
+
+                          {draftAvatarUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setDraftAvatarUrl(null)}
+                              disabled={saving}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/50 transition-colors hover:text-[#ff6b71] cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>{copy.removePhotoButton}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right Column: Profile Name, Verified Email, Quick Icons & Plan */}
+                      <div className="min-w-0 flex-1 space-y-5">
+                        <div>
+                          <label htmlFor="account-fullname" className="sr-only">
+                            {copy.fullNameLabel}
+                          </label>
+                          <input
+                            id="account-fullname"
+                            type="text"
+                            value={draftName}
+                            onChange={(e) => {
+                              setDraftName(e.target.value);
+                              if (error) setError('');
+                            }}
+                            placeholder={copy.fullNameLabel}
+                            disabled={saving}
+                            className="h-11 w-full rounded-[2px] border border-transparent bg-[#666666]/45 px-4 text-base text-white placeholder-white/55 transition-colors focus:border-white focus:bg-[#555555]/60 focus:outline-none"
+                          />
+                          {isEditingPrimary && (
+                            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                              <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                <span>{copy.verifiedBadge}</span>
+                              </span>
+                              <span className="text-white/50 truncate">{activeEmail}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="border-t border-white/15 pt-4">
+                          <div className="flex items-center justify-between gap-2 mb-2.5">
+                            <span className="text-sm font-medium text-white/80">
+                              {copy.avatarPresetLabel}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openIconsGallery('edit')}
+                              className="text-xs font-medium text-white/65 underline underline-offset-4 hover:text-white cursor-pointer"
+                            >
+                              {copy.viewAllIconsButton}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            {PRESET_AVATARS.map((preset) => {
+                              const selected = draftAvatarUrl === preset.id;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setDraftAvatarUrl(preset.id);
+                                    if (error) setError('');
+                                  }}
+                                  title={preset.label}
+                                  aria-label={preset.label}
+                                  aria-pressed={selected}
+                                  className={`relative h-12 w-12 sm:h-14 sm:w-14 overflow-hidden rounded-xl border-2 transition-transform duration-150 hover:scale-105 cursor-pointer ${
+                                    selected
+                                      ? 'border-white shadow-[0_0_16px_rgba(255,255,255,0.25)]'
+                                      : 'border-transparent opacity-85 hover:border-white/60 hover:opacity-100'
+                                  }`}
+                                >
+                                  <img
+                                    src={preset.src}
+                                    alt={preset.label}
+                                    className="h-full w-full object-cover"
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {isEditingPrimary && supabaseUser && (
+                          <div className="border-t border-white/15 pt-4">
+                            <span className="block text-sm font-medium text-white/80 mb-2.5">
+                              {copy.planLabel}
+                            </span>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                              {plans.map((plan) => {
+                                const selected = preferredPlan === plan.id;
+                                return (
+                                  <button
+                                    key={plan.id}
+                                    type="button"
+                                    onClick={() => setPreferredPlan(plan.id)}
+                                    className={`rounded-[2px] border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                                      selected
+                                        ? 'border-white bg-white/12 text-white'
+                                        : 'border-white/15 bg-[#222222] text-white/70 hover:border-white/45'
+                                    }`}
+                                  >
+                                    <p className="text-xs font-semibold truncate">{plan.name}</p>
+                                    <p className="mt-0.5 text-[11px] text-white/55 tabular-nums">
+                                      {plan.price}
+                                    </p>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {error && (
+                          <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">
+                            {error}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3.5 border-t border-white/15 pt-6">
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-white px-7 py-2.5 text-base font-bold tracking-wide text-black transition-colors hover:bg-[#E50914] hover:text-white whitespace-nowrap cursor-pointer disabled:opacity-75"
+                      >
+                        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                        <span>{copy.saveProfileButton}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSubView('choose')}
+                        className="inline-flex items-center justify-center rounded-[2px] border border-white/45 px-6 py-2.5 text-base font-medium text-white/75 transition-colors hover:border-white hover:text-white whitespace-nowrap cursor-pointer"
+                      >
+                        {copy.cancelButton}
+                      </button>
+
+                      {!isEditingPrimary && profiles.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={handleDeleteCurrentProfile}
+                          className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-white/25 px-5 py-2.5 text-sm font-medium text-white/60 transition-colors hover:border-[#E50914] hover:text-[#ff6b71] whitespace-nowrap sm:ml-auto cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <span>{copy.deleteProfileButton}</span>
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </main>
         </motion.div>
       )}
     </AnimatePresence>

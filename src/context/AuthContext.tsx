@@ -20,6 +20,7 @@ import {
   sendWelcomeEmailAuthenticated,
   updateProtectedAccount,
 } from '../lib/authApi';
+import {ALL_SITE_PROFILE_ICONS} from '../lib/avatars';
 import {
   getRememberMePreference,
   isSupabaseBrowserConfigured,
@@ -32,6 +33,18 @@ export type PendingAuthAction =
   | {type: 'reset-password'; token: string}
   | null;
 
+export interface KinooProfile {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  isPrimary?: boolean;
+}
+
+interface StoredProfilesState {
+  activeProfileId: string;
+  profiles: KinooProfile[];
+}
+
 interface AuthContextValue {
   supabaseUser: SupabaseUser | null;
   supabaseSession: Session | null;
@@ -42,6 +55,24 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isEmailVerified: boolean;
   activeEmail: string | null;
+  activeAvatarUrl: string | null;
+  activeDisplayName: string;
+  profiles: KinooProfile[];
+  activeProfile: KinooProfile | null;
+  selectProfile: (profileId: string) => void;
+  addProfile: (params: {name: string; avatarUrl: string | null}) => {
+    ok: boolean;
+    profile?: KinooProfile;
+  };
+  updateProfileById: (
+    profileId: string,
+    params: {
+      name: string;
+      avatarUrl: string | null;
+      preferredPlan?: 'ads' | 'standard' | 'premium';
+    },
+  ) => Promise<{ok: boolean; error?: string}>;
+  deleteProfileById: (profileId: string) => void;
   pendingAuthAction: PendingAuthAction;
   clearPendingAuthAction: () => void;
   setRememberMe: (remember: boolean) => void;
@@ -50,6 +81,7 @@ interface AuthContextValue {
   updateAccountProfile: (params: {
     fullName?: string;
     preferredPlan?: 'ads' | 'standard' | 'premium';
+    avatarUrl?: string | null;
   }) => Promise<{ok: boolean; error?: string}>;
   signOutAll: () => Promise<void>;
   setModeratorAuthenticated: (user: FirebaseUser) => void;
@@ -58,6 +90,124 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const MAX_PROFILES = 5;
+
+function getProfilesStorageKey(email: string): string {
+  return `kinoo:profiles:v1:${email.trim().toLowerCase()}`;
+}
+
+function getLocalAvatarKey(email: string): string {
+  return `kinoo:profile-avatar:${email.trim().toLowerCase()}`;
+}
+
+function readLocalAvatar(email?: string | null): string | null {
+  if (typeof window === 'undefined' || !email) return null;
+  try {
+    const value = window.localStorage.getItem(getLocalAvatarKey(email));
+    return value && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalAvatar(email: string | null | undefined, avatarUrl: string | null): void {
+  if (typeof window === 'undefined' || !email) return;
+  try {
+    const key = getLocalAvatarKey(email);
+    if (!avatarUrl) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, avatarUrl);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readStoredProfiles(
+  email: string | null | undefined,
+  primaryFallback: {name: string; avatarUrl: string | null},
+): StoredProfilesState | null {
+  if (!email) return null;
+
+  const fallbackPrimary: KinooProfile = {
+    id: 'primary',
+    name: primaryFallback.name,
+    avatarUrl: primaryFallback.avatarUrl,
+    isPrimary: true,
+  };
+
+  if (typeof window === 'undefined') {
+    return {activeProfileId: 'primary', profiles: [fallbackPrimary]};
+  }
+
+  try {
+    const raw = window.localStorage.getItem(getProfilesStorageKey(email));
+    if (!raw) {
+      return {activeProfileId: 'primary', profiles: [fallbackPrimary]};
+    }
+    const parsed = JSON.parse(raw) as Partial<StoredProfilesState>;
+    const list = Array.isArray(parsed.profiles) ? parsed.profiles : [];
+    const valid = list
+      .filter(
+        (p): p is KinooProfile =>
+          Boolean(p) &&
+          typeof p.id === 'string' &&
+          typeof p.name === 'string' &&
+          p.name.trim().length > 0,
+      )
+      .slice(0, MAX_PROFILES);
+
+    if (valid.length === 0) {
+      return {activeProfileId: 'primary', profiles: [fallbackPrimary]};
+    }
+
+    // Keep primary profile synced with account metadata if present
+    const hasPrimary = valid.some((p) => p.id === 'primary' || p.isPrimary);
+    const synced = hasPrimary
+      ? valid.map((p) =>
+          p.id === 'primary' || p.isPrimary
+            ? {
+                ...p,
+                id: p.id || 'primary',
+                isPrimary: true,
+                name: primaryFallback.name || p.name,
+                avatarUrl:
+                  primaryFallback.avatarUrl !== null && primaryFallback.avatarUrl !== undefined
+                    ? primaryFallback.avatarUrl
+                    : p.avatarUrl,
+              }
+            : p,
+        )
+      : [fallbackPrimary, ...valid].slice(0, MAX_PROFILES);
+
+    const activeId =
+      typeof parsed.activeProfileId === 'string' &&
+      synced.some((p) => p.id === parsed.activeProfileId)
+        ? parsed.activeProfileId
+        : synced[0].id;
+
+    return {
+      activeProfileId: activeId,
+      profiles: synced,
+    };
+  } catch {
+    return {activeProfileId: 'primary', profiles: [fallbackPrimary]};
+  }
+}
+
+function writeStoredProfiles(
+  email: string | null | undefined,
+  state: StoredProfilesState,
+): void {
+  if (typeof window === 'undefined' || !email) return;
+  try {
+    window.localStorage.setItem(getProfilesStorageKey(email), JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function extractInitialUrlAuthAction(): PendingAuthAction {
   if (typeof window === 'undefined') return null;
@@ -91,6 +241,10 @@ export function AuthProvider({children}: {children: ReactNode}) {
   const [pendingAuthAction, setPendingAuthAction] = useState<PendingAuthAction>(() =>
     extractInitialUrlAuthAction(),
   );
+  const [profilesState, setProfilesState] = useState<StoredProfilesState>({
+    activeProfileId: 'primary',
+    profiles: [],
+  });
 
   const syncedModeratorUidRef = useRef<string | null>(null);
   const welcomeSyncedUidRef = useRef<string | null>(null);
@@ -120,6 +274,11 @@ export function AuthProvider({children}: {children: ReactNode}) {
             session.user.user_metadata?.preferred_plan === 'premium'
               ? session.user.user_metadata.preferred_plan
               : 'premium',
+          avatarUrl:
+            typeof session.user.user_metadata?.avatar_url === 'string' &&
+            session.user.user_metadata.avatar_url.trim()
+              ? session.user.user_metadata.avatar_url.trim()
+              : null,
           emailVerified: Boolean(session.user.email_confirmed_at),
           emailVerifiedAt: session.user.email_confirmed_at ?? null,
           createdAt: session.user.created_at ?? null,
@@ -231,6 +390,40 @@ export function AuthProvider({children}: {children: ReactNode}) {
     return unsubscribe;
   }, []);
 
+  const isEmailVerified = Boolean(
+    supabaseUser?.email_confirmed_at || moderatorUser?.emailVerified,
+  );
+  const isAuthenticated = Boolean(supabaseUser || moderatorUser);
+  const activeEmail = supabaseUser?.email ?? moderatorUser?.email ?? null;
+  const supabaseMetaAvatar =
+    typeof supabaseUser?.user_metadata?.avatar_url === 'string' &&
+    supabaseUser.user_metadata.avatar_url.trim()
+      ? supabaseUser.user_metadata.avatar_url.trim()
+      : null;
+  const primaryFallbackName =
+    memberAccount?.fullName ||
+    (typeof supabaseUser?.user_metadata?.full_name === 'string' &&
+    supabaseUser.user_metadata.full_name.trim()
+      ? supabaseUser.user_metadata.full_name.trim()
+      : moderatorUser?.displayName || activeEmail?.split('@')[0] || 'Kinoo');
+  const primaryFallbackAvatar =
+    memberAccount?.avatarUrl ?? supabaseMetaAvatar ?? readLocalAvatar(activeEmail) ?? null;
+
+  // Hydrate multi-profile list when user signs in or metadata updates
+  useEffect(() => {
+    if (!activeEmail) {
+      setProfilesState({activeProfileId: 'primary', profiles: []});
+      return;
+    }
+    const stored = readStoredProfiles(activeEmail, {
+      name: primaryFallbackName,
+      avatarUrl: primaryFallbackAvatar,
+    });
+    if (stored) {
+      setProfilesState(stored);
+    }
+  }, [activeEmail, primaryFallbackName, primaryFallbackAvatar]);
+
   const setRememberMe = useCallback((remember: boolean) => {
     setRememberMeState(remember);
     setRememberMePreference(remember);
@@ -250,19 +443,52 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, [language, loadProtectedAccount]);
 
   const updateAccountProfile = useCallback(
-    async (params: {fullName?: string; preferredPlan?: 'ads' | 'standard' | 'premium'}) => {
+    async (params: {
+      fullName?: string;
+      preferredPlan?: 'ads' | 'standard' | 'premium';
+      avatarUrl?: string | null;
+    }) => {
+      const targetEmail = supabaseUser?.email ?? moderatorUser?.email ?? null;
+      if (params.avatarUrl !== undefined && targetEmail) {
+        writeLocalAvatar(targetEmail, params.avatarUrl);
+      }
+
+      if (targetEmail) {
+        setProfilesState((prev) => {
+          const nextProfiles = prev.profiles.map((p) =>
+            p.id === 'primary' || p.isPrimary
+              ? {
+                  ...p,
+                  name: params.fullName ?? p.name,
+                  avatarUrl: params.avatarUrl !== undefined ? params.avatarUrl : p.avatarUrl,
+                }
+              : p,
+          );
+          const next = {
+            activeProfileId: prev.activeProfileId || 'primary',
+            profiles: nextProfiles,
+          };
+          writeStoredProfiles(targetEmail, next);
+          return next;
+        });
+      }
+
       let token = supabaseSession?.access_token;
       if (!token && supabase) {
         const {data} = await supabase.auth.getSession();
         token = data.session?.access_token;
       }
       if (!token) {
+        if (moderatorUser) {
+          return {ok: true};
+        }
         return {ok: false, error: 'UNAUTHORIZED'};
       }
       const res = await updateProtectedAccount({
         accessToken: token,
         fullName: params.fullName,
         preferredPlan: params.preferredPlan,
+        avatarUrl: params.avatarUrl,
       });
       if (!res.ok || !res.data?.account) {
         return {ok: false, error: res.error ?? 'PROFILE_UPDATE_FAILED'};
@@ -270,7 +496,118 @@ export function AuthProvider({children}: {children: ReactNode}) {
       setMemberAccount(res.data.account);
       return {ok: true};
     },
-    [supabaseSession?.access_token],
+    [supabaseSession?.access_token, supabaseUser?.email, moderatorUser],
+  );
+
+  const selectProfile = useCallback(
+    (profileId: string) => {
+      if (!activeEmail) return;
+      setProfilesState((prev) => {
+        if (!prev.profiles.some((p) => p.id === profileId)) return prev;
+        const next = {...prev, activeProfileId: profileId};
+        writeStoredProfiles(activeEmail, next);
+        return next;
+      });
+    },
+    [activeEmail],
+  );
+
+  const addProfile = useCallback(
+    (params: {name: string; avatarUrl: string | null}) => {
+      if (!activeEmail) return {ok: false};
+      const cleanName = params.name.replace(/\s+/g, ' ').trim();
+      if (cleanName.length < 1 || cleanName.length > 40) return {ok: false};
+      if (profilesState.profiles.length >= MAX_PROFILES) return {ok: false};
+
+      const usedIds = new Set(profilesState.profiles.map((p) => p.avatarUrl));
+      const defaultIcon =
+        ALL_SITE_PROFILE_ICONS.find((icon) => !usedIds.has(icon.id))?.id ??
+        ALL_SITE_PROFILE_ICONS[0]?.id ??
+        null;
+
+      const created: KinooProfile = {
+        id: `profile-${Date.now().toString(36)}`,
+        name: cleanName,
+        avatarUrl: params.avatarUrl !== undefined ? params.avatarUrl : defaultIcon,
+        isPrimary: false,
+      };
+
+      const next: StoredProfilesState = {
+        activeProfileId: created.id,
+        profiles: [...profilesState.profiles, created],
+      };
+      setProfilesState(next);
+      writeStoredProfiles(activeEmail, next);
+      return {ok: true, profile: created};
+    },
+    [activeEmail, profilesState],
+  );
+
+  const updateProfileById = useCallback(
+    async (
+      profileId: string,
+      params: {
+        name: string;
+        avatarUrl: string | null;
+        preferredPlan?: 'ads' | 'standard' | 'premium';
+      },
+    ) => {
+      if (!activeEmail) return {ok: false, error: 'UNAUTHORIZED'};
+      const cleanName = params.name.replace(/\s+/g, ' ').trim();
+      if (cleanName.length < 2 || cleanName.length > 80) {
+        return {ok: false, error: 'INVALID_NAME'};
+      }
+
+      const target = profilesState.profiles.find((p) => p.id === profileId);
+      if (!target) return {ok: false, error: 'NOT_FOUND'};
+
+      setProfilesState((prev) => {
+        const next: StoredProfilesState = {
+          ...prev,
+          profiles: prev.profiles.map((p) =>
+            p.id === profileId ? {...p, name: cleanName, avatarUrl: params.avatarUrl} : p,
+          ),
+        };
+        writeStoredProfiles(activeEmail, next);
+        return next;
+      });
+
+      if (target.id === 'primary' || target.isPrimary) {
+        if (supabaseUser) {
+          return updateAccountProfile({
+            fullName: cleanName,
+            avatarUrl: params.avatarUrl,
+            preferredPlan: params.preferredPlan,
+          });
+        }
+        writeLocalAvatar(activeEmail, params.avatarUrl);
+      }
+
+      return {ok: true};
+    },
+    [activeEmail, profilesState.profiles, supabaseUser, updateAccountProfile],
+  );
+
+  const deleteProfileById = useCallback(
+    (profileId: string) => {
+      if (!activeEmail) return;
+      setProfilesState((prev) => {
+        const target = prev.profiles.find((p) => p.id === profileId);
+        if (!target || target.id === 'primary' || target.isPrimary || prev.profiles.length <= 1) {
+          return prev;
+        }
+        const remaining = prev.profiles.filter((p) => p.id !== profileId);
+        const nextActive =
+          prev.activeProfileId === profileId ? remaining[0]?.id || 'primary' : prev.activeProfileId;
+        const next: StoredProfilesState = {
+          activeProfileId: nextActive,
+          profiles: remaining,
+        };
+        writeStoredProfiles(activeEmail, next);
+        return next;
+      });
+    },
+    [activeEmail],
   );
 
   const signOutAll = useCallback(async () => {
@@ -288,6 +625,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
     setSupabaseUser(null);
     setModeratorUser(null);
     setMemberAccount(null);
+    setProfilesState({activeProfileId: 'primary', profiles: []});
   }, []);
 
   const setModeratorAuthenticated = useCallback((user: FirebaseUser) => {
@@ -295,11 +633,13 @@ export function AuthProvider({children}: {children: ReactNode}) {
     setModeratorUser(user);
   }, []);
 
-  const isEmailVerified = Boolean(
-    supabaseUser?.email_confirmed_at || moderatorUser?.emailVerified,
-  );
-  const isAuthenticated = Boolean(supabaseUser || moderatorUser);
-  const activeEmail = supabaseUser?.email ?? moderatorUser?.email ?? null;
+  const activeProfile =
+    profilesState.profiles.find((p) => p.id === profilesState.activeProfileId) ??
+    profilesState.profiles[0] ??
+    null;
+
+  const activeAvatarUrl = activeProfile ? activeProfile.avatarUrl : primaryFallbackAvatar;
+  const activeDisplayName = activeProfile?.name || primaryFallbackName;
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -312,6 +652,14 @@ export function AuthProvider({children}: {children: ReactNode}) {
       isAuthenticated,
       isEmailVerified,
       activeEmail,
+      activeAvatarUrl,
+      activeDisplayName,
+      profiles: profilesState.profiles,
+      activeProfile,
+      selectProfile,
+      addProfile,
+      updateProfileById,
+      deleteProfileById,
       pendingAuthAction,
       clearPendingAuthAction,
       setRememberMe,
@@ -333,6 +681,14 @@ export function AuthProvider({children}: {children: ReactNode}) {
       isAuthenticated,
       isEmailVerified,
       activeEmail,
+      activeAvatarUrl,
+      activeDisplayName,
+      profilesState.profiles,
+      activeProfile,
+      selectProfile,
+      addProfile,
+      updateProfileById,
+      deleteProfileById,
       pendingAuthAction,
       clearPendingAuthAction,
       setRememberMe,

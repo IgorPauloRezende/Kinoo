@@ -1,7 +1,8 @@
-import {Check, ChevronDown, Languages, User} from 'lucide-react';
+import {Check, ChevronDown, Languages} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language} from '../i18n';
+import {ProfileAvatar} from './ProfileAvatar';
 
 interface HeaderControlsProps {
   language: Language;
@@ -11,6 +12,8 @@ interface HeaderControlsProps {
   signInLabel: string;
   isAuthenticated?: boolean;
   accountLabel?: string;
+  activeAvatarUrl?: string | null;
+  activeDisplayName?: string;
 }
 
 export function HeaderControls({
@@ -20,7 +23,9 @@ export function HeaderControls({
   languageAria,
   signInLabel,
   isAuthenticated = false,
-  accountLabel = 'Minha conta',
+  accountLabel = 'Perfil',
+  activeAvatarUrl = null,
+  activeDisplayName = '',
 }: HeaderControlsProps) {
   const [langOpen, setLangOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -48,7 +53,7 @@ export function HeaderControls({
 
   return (
     <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-      {/* Language selector pill adapted to Kinoo's obsidian-crimson aesthetic */}
+      {/* Language selector */}
       <div ref={dropdownRef} className="relative z-30">
         <button
           type="button"
@@ -115,19 +120,36 @@ export function HeaderControls({
         </AnimatePresence>
       </div>
 
-      {/* Sign In or active account pill adapted to Kinoo's obsidian-crimson aesthetic */}
-      <button
-        type="button"
-        onClick={onOpenLogin}
-        className={
-          isAuthenticated
-            ? 'inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#E50914]/85 bg-[#190305]/85 px-4 sm:px-5 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] backdrop-blur-md transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out hover:scale-[1.04] hover:border-[#ff474e] hover:bg-[#260408]/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer'
-            : 'inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer'
-        }
-      >
-        {isAuthenticated && <User className="h-4 w-4 shrink-0 text-[#ff4048]" strokeWidth={2.2} />}
-        <span>{isAuthenticated ? accountLabel : signInLabel}</span>
-      </button>
+      {/* Netflix-style avatar trigger when signed in (no "Minha conta" text) or Sign In CTA */}
+      {isAuthenticated ? (
+        <button
+          type="button"
+          onClick={onOpenLogin}
+          aria-label={activeDisplayName ? `${accountLabel}: ${activeDisplayName}` : accountLabel}
+          title={activeDisplayName || accountLabel}
+          className="group inline-flex items-center gap-1.5 rounded-xl p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer shrink-0"
+        >
+          <ProfileAvatar
+            avatarUrl={activeAvatarUrl}
+            name={activeDisplayName}
+            sizeClass="h-9 w-9 sm:h-10 sm:w-10"
+            roundedClass="rounded-xl"
+            className="border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow] duration-200 group-hover:border-[#E50914] group-hover:shadow-[0_0_20px_rgba(229,9,20,0.35)]"
+          />
+          <ChevronDown
+            className="h-3.5 w-3.5 text-white/75 transition-[transform,color] duration-200 group-hover:translate-y-0.5 group-hover:text-white"
+            strokeWidth={2.2}
+          />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onOpenLogin}
+          className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span>{signInLabel}</span>
+        </button>
+      )}
     </div>
   );
 }

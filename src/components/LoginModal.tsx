@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import {
   ArrowLeft,
+  Camera,
   Check,
   Eye,
   EyeOff,
@@ -20,7 +21,8 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {type FormEvent, useEffect, useState} from 'react';
+import {type ChangeEvent, type FormEvent, useEffect, useId, useRef, useState} from 'react';
+import loginCinemaBackdrop from '../assets/images/login_cinema_backdrop_1797082568468.jpg';
 import {type PendingAuthAction, useAuth} from '../context/AuthContext';
 import {
   MODERATOR_EMAIL,
@@ -39,8 +41,10 @@ import {
   validateResetTokenRequest,
   verifyOtpCodeRequest,
 } from '../lib/authApi';
+import {PRESET_AVATARS, compressProfileImage} from '../lib/avatars';
 import {supabase} from '../lib/supabaseClient';
-import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+import {KinooWordmark} from './KinooWordmark';
+import {ProfileAvatar} from './ProfileAvatar';
 
 export type AuthModalMode =
   | 'login'
@@ -67,7 +71,72 @@ interface LoginModalProps {
   onAuthenticatedSuccess?: () => void;
 }
 
+interface FloatingFieldProps {
+  type: 'text' | 'email' | 'password';
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  autoComplete?: string;
+  disabled?: boolean;
+  trailingToggle?: {
+    shown: boolean;
+    onToggle: () => void;
+    showAria: string;
+    hideAria: string;
+  };
+}
+
+function NetflixFloatingField({
+  type,
+  value,
+  onChange,
+  label,
+  autoComplete,
+  disabled = false,
+  trailingToggle,
+}: FloatingFieldProps) {
+  const inputId = useId();
+  return (
+    <div className="relative">
+      <input
+        id={inputId}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder=" "
+        autoComplete={autoComplete}
+        disabled={disabled}
+        className={`peer h-14 w-full rounded-[4px] border border-white/35 bg-[#161616]/85 pt-5 pb-1.5 pl-4 text-[15px] text-white transition-colors focus:border-white focus:bg-[#1e1e1e] focus:outline-none disabled:opacity-60 ${
+          trailingToggle ? 'pr-12' : 'pr-4'
+        }`}
+      />
+      <label
+        htmlFor={inputId}
+        className="pointer-events-none absolute left-4 top-2 origin-left text-[11px] font-medium text-white/70 transition-all duration-150 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[15px] peer-placeholder-shown:font-normal peer-placeholder-shown:text-white/60 peer-focus:top-2 peer-focus:text-[11px] peer-focus:font-medium peer-focus:text-white/80"
+      >
+        {label}
+      </label>
+      {trailingToggle && (
+        <button
+          type="button"
+          onClick={trailingToggle.onToggle}
+          aria-label={trailingToggle.shown ? trailingToggle.hideAria : trailingToggle.showAria}
+          className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded text-white/55 transition-colors hover:text-white cursor-pointer"
+        >
+          {trailingToggle.shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const PRIMARY_BUTTON_CLASS =
+  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-[4px] bg-[#E50914] px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#c11119] active:scale-[0.99] whitespace-nowrap cursor-pointer disabled:opacity-70 disabled:cursor-wait';
+
+const SECONDARY_BUTTON_CLASS =
+  'inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] bg-white/16 px-6 text-[15px] font-medium text-white transition-colors duration-150 hover:bg-white/24 active:scale-[0.99] whitespace-nowrap cursor-pointer disabled:opacity-65 disabled:cursor-wait';
 
 function isStrongPassword(value: string): boolean {
   return value.length >= 8 && value.length <= 128 && /[A-Za-zÀ-ÿ]/.test(value) && /\d/.test(value);
@@ -105,6 +174,8 @@ export function LoginModal({
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [registerAvatarUrl, setRegisterAvatarUrl] = useState<string | null>(null);
+  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [pendingSessionPassword, setPendingSessionPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -133,6 +204,9 @@ export function LoginModal({
   const [confirmResultStatus, setConfirmResultStatus] = useState<'loading' | 'success' | 'error'>(
     'loading',
   );
+  const wasOpenRef = useRef(false);
+  const handledActionTokenRef = useRef<string | null>(null);
+  const registerFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isBusy = submittingMode !== null;
 
@@ -159,17 +233,23 @@ export function LoginModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open) return;
-    setError('');
-    setNotice(initialNotice);
-    setUnverifiedLoginOffer(false);
-
-    if (initialEmail) {
-      setEmail(initialEmail);
+    if (!open) {
+      wasOpenRef.current = false;
+      handledActionTokenRef.current = null;
+      return;
     }
+
+    const isOpening = !wasOpenRef.current;
+    wasOpenRef.current = true;
 
     if (pendingAuthAction?.type === 'confirm-email') {
       const token = pendingAuthAction.token;
+      if (handledActionTokenRef.current === `confirm:${token}`) return;
+      handledActionTokenRef.current = `confirm:${token}`;
+
+      setError('');
+      setNotice('');
+      setUnverifiedLoginOffer(false);
       setMode('confirm-result');
       setConfirmResultStatus('loading');
       setSubmittingMode('confirm-link');
@@ -197,6 +277,12 @@ export function LoginModal({
 
     if (pendingAuthAction?.type === 'reset-password') {
       const token = pendingAuthAction.token;
+      if (handledActionTokenRef.current === `reset:${token}`) return;
+      handledActionTokenRef.current = `reset:${token}`;
+
+      setError('');
+      setNotice('');
+      setUnverifiedLoginOffer(false);
       setActiveResetToken(token);
       setMode('reset-password');
       setResetTokenStatus('idle');
@@ -220,6 +306,14 @@ export function LoginModal({
       return;
     }
 
+    if (!isOpening) return;
+
+    setError('');
+    setNotice(initialNotice);
+    setUnverifiedLoginOffer(false);
+    if (initialEmail) {
+      setEmail(initialEmail);
+    }
     setMode(initialMode);
   }, [
     open,
@@ -244,6 +338,7 @@ export function LoginModal({
     setPassword('');
     setConfirmPassword('');
     setPendingSessionPassword('');
+    setRegisterAvatarUrl(null);
     setError('');
     setNotice('');
     setUnverifiedLoginOffer(false);
@@ -286,6 +381,23 @@ export function LoginModal({
     if (code === 'TOKEN_USED') return copy.confirmLinkUsedError;
     if (code === 'TOKEN_INVALID') return copy.confirmLinkInvalidError;
     return copy.genericError;
+  };
+
+  const handleRegisterPhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError('');
+    setProcessingPhoto(true);
+    try {
+      const compressed = await compressProfileImage(file);
+      setRegisterAvatarUrl(compressed);
+    } catch {
+      setError(copy.avatarFormatError);
+    } finally {
+      setProcessingPhoto(false);
+    }
   };
 
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -441,6 +553,7 @@ export function LoginModal({
         email: cleanEmail,
         password,
         locale: language,
+        avatarUrl: registerAvatarUrl ?? undefined,
       });
 
       if (!res.ok || !res.data) {
@@ -695,109 +808,103 @@ export function LoginModal({
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}
-          transition={{duration: 0.26, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 overflow-y-auto backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) resetAndClose();
-          }}
+          transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black text-white"
         >
-          <motion.div
-            initial={{opacity: 0, scale: 0.92, y: 20}}
-            animate={{opacity: 1, scale: 1, y: 0}}
-            exit={{opacity: 0, scale: 0.95, y: 12}}
-            transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-md rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-6 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.2)]"
-          >
+          {/* Full-screen Netflix-style Dark Cinema Backdrop on tablet/desktop */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 hidden sm:block">
+            <img
+              src={loginCinemaBackdrop}
+              alt=""
+              className="h-full w-full object-cover opacity-55"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/45 to-black/95" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.72)_100%)]" />
+          </div>
+
+          {/* Netflix-style Top Header Bar */}
+          <header className="relative z-10 flex w-full items-center justify-between px-6 py-5 sm:px-12 sm:py-7">
             <button
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <KinooWordmark className="h-7 w-auto sm:h-9" />
             </button>
 
-            <CardResizeShell>
+            <button
+              type="button"
+              onClick={resetAndClose}
+              aria-label={copy.closeAria}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+            >
+              <X className="h-4.5 w-4.5" />
+            </button>
+          </header>
+
+          {/* Centered Netflix Authentication Panel */}
+          <main className="relative z-10 flex flex-1 items-start sm:items-center justify-center px-4 pb-12 pt-2 sm:px-6 sm:pb-16">
+            <motion.div
+              initial={{opacity: 0, y: 14}}
+              animate={{opacity: 1, y: 0}}
+              exit={{opacity: 0, y: 10}}
+              transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+              className="w-full max-w-[450px] px-2 py-4 sm:rounded-[6px] sm:bg-black/78 sm:px-14 sm:py-12 sm:backdrop-blur-sm sm:shadow-[0_24px_80px_rgba(0,0,0,0.88)]"
+            >
               <AnimatePresence mode="wait">
                 {mode === 'login' && (
                   <motion.div
                     key="auth-login"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
                   >
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white pr-8">
+                    <h1
+                      id="login-title"
+                      className="font-display text-[32px] font-bold tracking-tight text-white"
+                    >
                       {copy.title}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-white/65">{copy.subtitle}</p>
+                    </h1>
 
                     {notice && (
-                      <p className="mt-4 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2.5 text-xs leading-relaxed text-white/85">
+                      <p className="mt-4 rounded-[4px] bg-white/10 px-3.5 py-2.5 text-xs leading-relaxed text-white/90">
                         {notice}
                       </p>
                     )}
 
-                    <form onSubmit={handleLoginSubmit} noValidate className="mt-6 space-y-3.5">
-                      <div>
-                        <input
-                          type="email"
-                          value={email}
-                          onChange={(e) => {
-                            setEmail(e.target.value);
-                            if (error) setError('');
-                            if (unverifiedLoginOffer) setUnverifiedLoginOffer(false);
-                          }}
-                          placeholder={copy.emailPlaceholder}
-                          autoComplete="email"
-                          disabled={isBusy}
-                          className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 px-4 py-3 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
-                        />
-                      </div>
+                    <form onSubmit={handleLoginSubmit} noValidate className="mt-7 space-y-4">
+                      <NetflixFloatingField
+                        type="email"
+                        value={email}
+                        onChange={(val) => {
+                          setEmail(val);
+                          if (error) setError('');
+                          if (unverifiedLoginOffer) setUnverifiedLoginOffer(false);
+                        }}
+                        label={copy.emailPlaceholder}
+                        autoComplete="email"
+                        disabled={isBusy}
+                      />
 
-                      <div className="relative">
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          value={password}
-                          onChange={(e) => {
-                            setPassword(e.target.value);
-                            if (error) setError('');
-                          }}
-                          placeholder={copy.passwordPlaceholder}
-                          autoComplete="current-password"
-                          disabled={isBusy}
-                          className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 py-3 pl-4 pr-11 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:text-white cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <label className="inline-flex items-center gap-2 text-white/75 select-none cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={rememberMe}
-                            onChange={(e) => setRememberMe(e.target.checked)}
-                            disabled={isBusy}
-                            className="h-4 w-4 rounded border-[#7c1216]/80 bg-black/80 accent-[#E50914] cursor-pointer"
-                          />
-                          <span>{copy.rememberMe}</span>
-                        </label>
-
-                        <button
-                          type="button"
-                          onClick={() => switchMode('forgot-password')}
-                          className="font-medium text-white/70 hover:text-[#ff4d55] transition-colors cursor-pointer"
-                        >
-                          {copy.forgotPasswordLink}
-                        </button>
-                      </div>
+                      <NetflixFloatingField
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(val) => {
+                          setPassword(val);
+                          if (error) setError('');
+                        }}
+                        label={copy.passwordPlaceholder}
+                        autoComplete="current-password"
+                        disabled={isBusy}
+                        trailingToggle={{
+                          shown: showPassword,
+                          onToggle: () => setShowPassword((prev) => !prev),
+                          showAria: copy.showPasswordAria,
+                          hideAria: copy.hidePasswordAria,
+                        }}
+                      />
 
                       <AnimatePresence>
                         {error && (
@@ -806,8 +913,8 @@ export function LoginModal({
                             initial={{opacity: 0, y: -4}}
                             animate={{opacity: 1, y: 0}}
                             exit={{opacity: 0, y: -4}}
-                            transition={{duration: 0.18}}
-                            className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                            transition={{duration: 0.16}}
+                            className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
                           >
                             <p>{error}</p>
                             {unverifiedLoginOffer && (
@@ -817,7 +924,7 @@ export function LoginModal({
                                   setOtpCode('');
                                   switchMode('verify-email');
                                 }}
-                                className="mt-2 inline-flex items-center justify-center font-semibold text-white underline underline-offset-2 hover:text-[#ff4d55] cursor-pointer"
+                                className="mt-1.5 inline-flex font-semibold text-white underline underline-offset-4 hover:text-[#ff4d55] cursor-pointer"
                               >
                                 {copy.verifyTitle}
                               </button>
@@ -826,29 +933,21 @@ export function LoginModal({
                         )}
                       </AnimatePresence>
 
-                      <button
-                        type="submit"
-                        disabled={isBusy}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 px-6 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-200 hover:scale-[1.02] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] cursor-pointer disabled:opacity-80 disabled:cursor-wait"
-                      >
+                      <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>
                         {submittingMode === 'login' && <Loader2 className="h-4 w-4 animate-spin" />}
                         <span>{copy.submit}</span>
                       </button>
                     </form>
 
-                    <div className="my-4 flex items-center gap-3">
-                      <div className="h-px flex-1 bg-white/10" />
-                      <span className="text-[11px] font-medium uppercase tracking-wider text-white/45">
-                        {copy.orDivider}
-                      </span>
-                      <div className="h-px flex-1 bg-white/10" />
+                    <div className="my-3.5 text-center text-sm uppercase tracking-wider text-white/55">
+                      {copy.orDivider}
                     </div>
 
                     <button
                       type="button"
                       onClick={handleGoogleLogin}
                       disabled={isBusy}
-                      className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] py-3 px-6 text-sm font-medium text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.015] hover:border-white/30 hover:bg-white/[0.1] active:scale-[0.985] cursor-pointer disabled:opacity-70 disabled:cursor-wait"
+                      className={SECONDARY_BUTTON_CLASS}
                     >
                       {submittingMode === 'google' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -858,26 +957,47 @@ export function LoginModal({
                       <span>{copy.googleButton}</span>
                     </button>
 
-                    <div className="mt-5 flex flex-col items-center gap-2 text-xs text-white/60">
-                      <p>
+                    <div className="mt-4 text-center">
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot-password')}
+                        className="text-sm text-white/90 underline-offset-4 transition-colors hover:text-white/75 hover:underline cursor-pointer"
+                      >
+                        {copy.forgotPasswordLink}
+                      </button>
+                    </div>
+
+                    <div className="mt-7 space-y-4">
+                      <label className="inline-flex items-center gap-2.5 text-sm text-white/85 select-none cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          disabled={isBusy}
+                          className="h-4 w-4 rounded-[2px] border-white/40 bg-black accent-white cursor-pointer"
+                        />
+                        <span>{copy.rememberMe}</span>
+                      </label>
+
+                      <p className="text-[15px] text-white/65">
                         {copy.newPrefix}{' '}
-                        <button
-                          type="button"
-                          onClick={() => switchMode('register')}
-                          className="font-semibold text-white hover:text-[#ff4048] transition-colors cursor-pointer"
-                        >
-                          {copy.createAccountAction}
-                        </button>
-                        {' · '}
                         <button
                           type="button"
                           onClick={() => {
                             resetAndClose();
                             window.setTimeout(() => onSwitchToSubscribe(), 200);
                           }}
-                          className="font-medium text-white/75 hover:text-[#ff4048] transition-colors cursor-pointer"
+                          className="font-semibold text-white hover:underline underline-offset-4 cursor-pointer"
                         >
                           {copy.newAction}
+                        </button>
+                        {' · '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('register')}
+                          className="font-medium text-white/85 hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                        >
+                          {copy.createAccountAction}
                         </button>
                       </p>
                     </div>
@@ -887,115 +1007,165 @@ export function LoginModal({
                 {mode === 'register' && (
                   <motion.div
                     key="auth-register"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
                   >
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white pr-8">
+                    <h1
+                      id="login-title"
+                      className="font-display text-[32px] font-bold tracking-tight text-white"
+                    >
                       {copy.registerTitle}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-white/65">
-                      {copy.registerSubtitle}
-                    </p>
+                    </h1>
+                    <p className="mt-1.5 text-sm text-white/65">{copy.registerSubtitle}</p>
 
-                    <form onSubmit={handleRegisterSubmit} noValidate className="mt-5 space-y-3">
-                      <input
+                    <form onSubmit={handleRegisterSubmit} noValidate className="mt-6 space-y-3.5">
+                      {/* Optional Netflix-style profile photo selector at sign up */}
+                      <div className="pb-1">
+                        <span className="block text-xs font-medium text-white/65 mb-2.5">
+                          {copy.avatarSectionLabel}
+                        </span>
+                        <input
+                          ref={registerFileInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleRegisterPhotoChange}
+                          className="hidden"
+                        />
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => registerFileInputRef.current?.click()}
+                            disabled={processingPhoto || isBusy}
+                            aria-label={copy.uploadPhotoButton}
+                            title={copy.uploadPhotoButton}
+                            className="group relative shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                          >
+                            <ProfileAvatar
+                              avatarUrl={registerAvatarUrl}
+                              name={fullName}
+                              email={email}
+                              sizeClass="h-14 w-14"
+                              roundedClass="rounded-[4px]"
+                              className="border border-white/25 transition-colors group-hover:border-white"
+                            />
+                            <span className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/80 bg-black text-white shadow">
+                              {processingPhoto ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Camera className="h-3 w-3" />
+                              )}
+                            </span>
+                          </button>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {PRESET_AVATARS.map((preset) => {
+                              const selected = registerAvatarUrl === preset.id;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setRegisterAvatarUrl((prev) =>
+                                      prev === preset.id ? null : preset.id,
+                                    )
+                                  }
+                                  title={preset.label}
+                                  aria-label={preset.label}
+                                  aria-pressed={selected}
+                                  className={`relative h-10 w-10 overflow-hidden rounded-[4px] border-2 transition-transform duration-150 hover:scale-105 cursor-pointer ${
+                                    selected
+                                      ? 'border-white opacity-100'
+                                      : 'border-transparent opacity-80 hover:border-white/60 hover:opacity-100'
+                                  }`}
+                                >
+                                  <img
+                                    src={preset.src}
+                                    alt={preset.label}
+                                    className={`h-full w-full object-cover ${preset.zoomClass ?? ''}`}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      <NetflixFloatingField
                         type="text"
                         value={fullName}
-                        onChange={(e) => {
-                          setFullName(e.target.value);
+                        onChange={(val) => {
+                          setFullName(val);
                           if (error) setError('');
                         }}
-                        placeholder={copy.namePlaceholder}
+                        label={copy.namePlaceholder}
                         autoComplete="name"
                         disabled={isBusy}
-                        className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 px-4 py-3 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
                       />
 
-                      <input
+                      <NetflixFloatingField
                         type="email"
                         value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
+                        onChange={(val) => {
+                          setEmail(val);
                           if (error) setError('');
                         }}
-                        placeholder={copy.emailPlaceholder}
+                        label={copy.emailPlaceholder}
                         autoComplete="email"
                         disabled={isBusy}
-                        className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 px-4 py-3 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
                       />
 
-                      <div className="relative">
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          value={password}
-                          onChange={(e) => {
-                            setPassword(e.target.value);
-                            if (error) setError('');
-                          }}
-                          placeholder={copy.passwordPlaceholder}
-                          autoComplete="new-password"
-                          disabled={isBusy}
-                          className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 py-3 pl-4 pr-11 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((prev) => !prev)}
-                          aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 hover:text-white cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
+                      <NetflixFloatingField
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(val) => {
+                          setPassword(val);
+                          if (error) setError('');
+                        }}
+                        label={copy.passwordPlaceholder}
+                        autoComplete="new-password"
+                        disabled={isBusy}
+                        trailingToggle={{
+                          shown: showPassword,
+                          onToggle: () => setShowPassword((prev) => !prev),
+                          showAria: copy.showPasswordAria,
+                          hideAria: copy.hidePasswordAria,
+                        }}
+                      />
 
-                      <div className="relative">
-                        <input
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          value={confirmPassword}
-                          onChange={(e) => {
-                            setConfirmPassword(e.target.value);
-                            if (error) setError('');
-                          }}
-                          placeholder={copy.confirmPasswordPlaceholder}
-                          autoComplete="new-password"
-                          disabled={isBusy}
-                          className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 py-3 pl-4 pr-11 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword((prev) => !prev)}
-                          aria-label={
-                            showConfirmPassword ? copy.hidePasswordAria : copy.showPasswordAria
-                          }
-                          className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 hover:text-white cursor-pointer"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
+                      <NetflixFloatingField
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        value={confirmPassword}
+                        onChange={(val) => {
+                          setConfirmPassword(val);
+                          if (error) setError('');
+                        }}
+                        label={copy.confirmPasswordPlaceholder}
+                        autoComplete="new-password"
+                        disabled={isBusy}
+                        trailingToggle={{
+                          shown: showConfirmPassword,
+                          onToggle: () => setShowConfirmPassword((prev) => !prev),
+                          showAria: copy.showPasswordAria,
+                          hideAria: copy.hidePasswordAria,
+                        }}
+                      />
 
-                      <p className="text-[11px] leading-relaxed text-white/50">
+                      <p className="text-[11px] leading-relaxed text-white/55">
                         {copy.passwordStrengthError}
                       </p>
 
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
                         >
                           {error}
                         </p>
                       )}
 
-                      <button
-                        type="submit"
-                        disabled={isBusy}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 px-6 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all hover:from-[#FF2C34] hover:to-[#E50914] cursor-pointer disabled:opacity-80"
-                      >
+                      <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>
                         {submittingMode === 'register' && (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         )}
@@ -1003,12 +1173,12 @@ export function LoginModal({
                       </button>
                     </form>
 
-                    <p className="mt-5 text-center text-xs text-white/60">
+                    <p className="mt-6 text-[15px] text-white/65">
                       {copy.alreadyHaveAccountPrefix}{' '}
                       <button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className="font-semibold text-white hover:text-[#ff4048] transition-colors cursor-pointer"
+                        className="font-semibold text-white hover:underline underline-offset-4 cursor-pointer"
                       >
                         {copy.alreadyHaveAccountAction}
                       </button>
@@ -1019,30 +1189,33 @@ export function LoginModal({
                 {mode === 'verify-email' && (
                   <motion.div
                     key="auth-verify"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
                   >
-                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-[#E50914]/60 bg-[#E50914]/15 text-[#ff4048]">
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
                       <MailCheck className="h-5 w-5" />
                     </div>
 
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white pr-8">
+                    <h1
+                      id="login-title"
+                      className="font-display text-[30px] font-bold tracking-tight text-white"
+                    >
                       {copy.verifyTitle}
-                    </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-white/75">
+                    </h1>
+                    <p className="mt-2 text-sm leading-relaxed text-white/70">
                       {copy.verifySubtitle}{' '}
                       <span className="font-semibold text-white break-all">{email}</span>.
                     </p>
 
                     {notice && (
-                      <p className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-950/45 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
+                      <p className="mt-4 rounded-[4px] bg-emerald-950/60 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
                         {notice}
                       </p>
                     )}
 
-                    <form onSubmit={handleVerifyOtpSubmit} noValidate className="mt-5 space-y-3.5">
+                    <form onSubmit={handleVerifyOtpSubmit} noValidate className="mt-5 space-y-4">
                       <input
                         type="text"
                         inputMode="numeric"
@@ -1054,25 +1227,21 @@ export function LoginModal({
                         }}
                         placeholder={copy.otpPlaceholder}
                         disabled={isBusy}
-                        className="w-full rounded-xl border border-[#7c1216]/80 bg-black/75 px-4 py-3.5 text-center font-mono text-xl tracking-[0.35em] text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/40 focus:border-[#E50914] focus:outline-none"
+                        className="h-14 w-full rounded-[4px] border border-white/35 bg-[#161616] px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:border-white focus:outline-none"
                       />
 
-                      <p className="text-center text-[11px] text-white/50">{copy.otpHint}</p>
+                      <p className="text-center text-xs text-white/55">{copy.otpHint}</p>
 
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff767c]"
                         >
                           {error}
                         </p>
                       )}
 
-                      <button
-                        type="submit"
-                        disabled={isBusy}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-all hover:from-[#FF2C34] hover:to-[#E50914] cursor-pointer disabled:opacity-75"
-                      >
+                      <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>
                         {submittingMode === 'verify-otp' && (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         )}
@@ -1080,17 +1249,17 @@ export function LoginModal({
                       </button>
                     </form>
 
-                    <div className="mt-4 flex flex-col gap-2">
+                    <div className="mt-4 flex flex-col gap-2.5">
                       <button
                         type="button"
                         onClick={handleResendCodeAndLink}
                         disabled={isBusy || cooldownSeconds > 0}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] py-2.5 text-xs font-medium text-white/85 transition-colors hover:border-[#7c1216] hover:bg-white/[0.08] cursor-pointer disabled:opacity-55"
+                        className={SECONDARY_BUTTON_CLASS}
                       >
                         {submittingMode === 'resend' && (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         )}
-                        <span>
+                        <span className="tabular-nums text-sm">
                           {cooldownSeconds > 0
                             ? `${copy.resendCooldownPrefix} ${cooldownSeconds}s`
                             : copy.resendCodeButton}
@@ -1100,7 +1269,7 @@ export function LoginModal({
                       <button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/60 hover:text-white cursor-pointer"
+                        className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/65 hover:text-white cursor-pointer"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>{copy.backToLogin}</span>
@@ -1112,50 +1281,48 @@ export function LoginModal({
                 {mode === 'forgot-password' && (
                   <motion.div
                     key="auth-forgot"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
                   >
-                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-[#E50914]/60 bg-[#E50914]/15 text-[#ff4048]">
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
                       <KeyRound className="h-5 w-5" />
                     </div>
 
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white pr-8">
+                    <h1
+                      id="login-title"
+                      className="font-display text-[30px] font-bold tracking-tight text-white"
+                    >
                       {copy.forgotTitle}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-white/65">
+                    </h1>
+                    <p className="mt-2 text-sm leading-relaxed text-white/70">
                       {copy.forgotSubtitle}
                     </p>
 
-                    <form onSubmit={handleForgotSubmit} noValidate className="mt-6 space-y-3.5">
-                      <input
+                    <form onSubmit={handleForgotSubmit} noValidate className="mt-6 space-y-4">
+                      <NetflixFloatingField
                         type="email"
                         value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
+                        onChange={(val) => {
+                          setEmail(val);
                           if (error) setError('');
                         }}
-                        placeholder={copy.emailPlaceholder}
+                        label={copy.emailPlaceholder}
                         autoComplete="email"
                         disabled={isBusy}
-                        className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 px-4 py-3 text-sm text-white placeholder-white/40 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
                       />
 
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
                         >
                           {error}
                         </p>
                       )}
 
-                      <button
-                        type="submit"
-                        disabled={isBusy}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-all hover:from-[#FF2C34] hover:to-[#E50914] cursor-pointer disabled:opacity-75"
-                      >
+                      <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>
                         {submittingMode === 'forgot' && (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         )}
@@ -1166,7 +1333,7 @@ export function LoginModal({
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
-                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/60 hover:text-white cursor-pointer"
+                      className="mt-5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/65 hover:text-white cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>{copy.backToLogin}</span>
@@ -1177,23 +1344,25 @@ export function LoginModal({
                 {mode === 'forgot-sent' && (
                   <motion.div
                     key="auth-forgot-sent"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="py-4 text-center"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
+                    className="py-2 text-center"
                   >
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#E50914]/60 bg-[#E50914]/20 text-[#ff4048]">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
                       <MailCheck className="h-6 w-6" />
                     </div>
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white">
+                    <h1 id="login-title" className="font-display text-[30px] font-bold text-white">
                       {copy.forgotSentTitle}
-                    </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-white/75">{copy.forgotSentBody}</p>
+                    </h1>
+                    <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                      {copy.forgotSentBody}
+                    </p>
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
-                      className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer"
+                      className={`mt-6 ${PRIMARY_BUTTON_CLASS}`}
                     >
                       {copy.backToLogin}
                     </button>
@@ -1203,14 +1372,17 @@ export function LoginModal({
                 {mode === 'reset-password' && (
                   <motion.div
                     key="auth-reset"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
                   >
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white pr-8">
+                    <h1
+                      id="login-title"
+                      className="font-display text-[30px] font-bold tracking-tight text-white"
+                    >
                       {copy.resetTitle}
-                    </h2>
+                    </h1>
 
                     {submittingMode === 'reset-validate' ? (
                       <div className="py-10 text-center">
@@ -1218,102 +1390,76 @@ export function LoginModal({
                         <p className="mt-3 text-sm text-white/70">{copy.validatingLinkText}</p>
                       </div>
                     ) : resetTokenStatus === 'invalid' ? (
-                      <div className="mt-4">
-                        <div className="flex items-start gap-3 rounded-2xl border border-[#E50914]/45 bg-[#2a0408]/75 p-4 text-xs leading-relaxed text-[#ff6b71]">
+                      <div className="mt-5">
+                        <div className="flex items-start gap-3 rounded-[4px] bg-[#E50914]/18 p-4 text-xs leading-relaxed text-[#ff767c]">
                           <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
                           <p>{error || copy.confirmLinkExpiredError}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => switchMode('forgot-password')}
-                          className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer"
+                          className={`mt-5 ${PRIMARY_BUTTON_CLASS}`}
                         >
                           {copy.forgotSubmit}
                         </button>
                       </div>
                     ) : (
                       <>
-                        <p className="mt-1.5 text-sm leading-relaxed text-white/65">
+                        <p className="mt-1.5 text-sm leading-relaxed text-white/70">
                           {copy.resetSubtitle}
                         </p>
 
                         <form
                           onSubmit={handleResetPasswordSubmit}
                           noValidate
-                          className="mt-5 space-y-3.5"
+                          className="mt-6 space-y-4"
                         >
-                          <div className="relative">
-                            <input
-                              type={showPassword ? 'text' : 'password'}
-                              value={password}
-                              onChange={(e) => {
-                                setPassword(e.target.value);
-                                if (error) setError('');
-                              }}
-                              placeholder={copy.newPasswordPlaceholder}
-                              autoComplete="new-password"
-                              disabled={isBusy}
-                              className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 py-3 pl-4 pr-11 text-sm text-white placeholder-white/40 focus:border-[#E50914] focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              aria-label={
-                                showPassword ? copy.hidePasswordAria : copy.showPasswordAria
-                              }
-                              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 hover:text-white cursor-pointer"
-                            >
-                              {showPassword ? (
-                                <EyeOff className="h-4 w-4" />
-                              ) : (
-                                <Eye className="h-4 w-4" />
-                              )}
-                            </button>
-                          </div>
+                          <NetflixFloatingField
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(val) => {
+                              setPassword(val);
+                              if (error) setError('');
+                            }}
+                            label={copy.newPasswordPlaceholder}
+                            autoComplete="new-password"
+                            disabled={isBusy}
+                            trailingToggle={{
+                              shown: showPassword,
+                              onToggle: () => setShowPassword((prev) => !prev),
+                              showAria: copy.showPasswordAria,
+                              hideAria: copy.hidePasswordAria,
+                            }}
+                          />
 
-                          <div className="relative">
-                            <input
-                              type={showConfirmPassword ? 'text' : 'password'}
-                              value={confirmPassword}
-                              onChange={(e) => {
-                                setConfirmPassword(e.target.value);
-                                if (error) setError('');
-                              }}
-                              placeholder={copy.confirmNewPasswordPlaceholder}
-                              autoComplete="new-password"
-                              disabled={isBusy}
-                              className="w-full rounded-xl border border-[#7c1216]/70 bg-black/70 py-3 pl-4 pr-11 text-sm text-white placeholder-white/40 focus:border-[#E50914] focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowConfirmPassword((prev) => !prev)}
-                              aria-label={
-                                showConfirmPassword ? copy.hidePasswordAria : copy.showPasswordAria
-                              }
-                              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 hover:text-white cursor-pointer"
-                            >
-                              {showConfirmPassword ? (
-                                <EyeOff className="h-4 w-4" />
-                              ) : (
-                                <Eye className="h-4 w-4" />
-                              )}
-                            </button>
-                          </div>
+                          <NetflixFloatingField
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(val) => {
+                              setConfirmPassword(val);
+                              if (error) setError('');
+                            }}
+                            label={copy.confirmNewPasswordPlaceholder}
+                            autoComplete="new-password"
+                            disabled={isBusy}
+                            trailingToggle={{
+                              shown: showConfirmPassword,
+                              onToggle: () => setShowConfirmPassword((prev) => !prev),
+                              showAria: copy.showPasswordAria,
+                              hideAria: copy.hidePasswordAria,
+                            }}
+                          />
 
                           {error && (
                             <p
                               role="alert"
-                              className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                              className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
                             >
                               {error}
                             </p>
                           )}
 
-                          <button
-                            type="submit"
-                            disabled={isBusy}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer disabled:opacity-75"
-                          >
+                          <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>
                             {submittingMode === 'reset-submit' && (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             )}
@@ -1328,23 +1474,23 @@ export function LoginModal({
                 {mode === 'reset-success' && (
                   <motion.div
                     key="auth-reset-success"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="py-4 text-center"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
+                    className="py-2 text-center"
                   >
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-950/50 text-emerald-300">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-emerald-950/60 text-emerald-300">
                       <Check className="h-6 w-6" />
                     </div>
-                    <h2 id="login-title" className="font-display text-2xl font-bold text-white">
+                    <h1 id="login-title" className="font-display text-[30px] font-bold text-white">
                       {copy.resetSuccessTitle}
-                    </h2>
-                    <p className="mt-2 text-sm text-white/75">{copy.resetSuccessBody}</p>
+                    </h1>
+                    <p className="mt-2.5 text-sm text-white/70">{copy.resetSuccessBody}</p>
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
-                      className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer"
+                      className={`mt-6 ${PRIMARY_BUTTON_CLASS}`}
                     >
                       {copy.submit}
                     </button>
@@ -1354,51 +1500,57 @@ export function LoginModal({
                 {mode === 'confirm-result' && (
                   <motion.div
                     key="auth-confirm-result"
-                    variants={CARD_RESIZE_VARIANTS}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="py-4 text-center"
+                    initial={{opacity: 0, y: 8}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -8}}
+                    transition={{duration: 0.2}}
+                    className="py-2 text-center"
                   >
                     {confirmResultStatus === 'loading' ? (
-                      <div className="py-6">
+                      <div className="py-8">
                         <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#E50914]" />
-                        <p className="mt-3 text-sm text-white/75">{copy.confirmingLinkText}</p>
+                        <p className="mt-3 text-sm text-white/70">{copy.confirmingLinkText}</p>
                       </div>
                     ) : confirmResultStatus === 'success' ? (
                       <>
-                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-950/50 text-emerald-300">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-emerald-950/60 text-emerald-300">
                           <Check className="h-6 w-6" />
                         </div>
-                        <h2 id="login-title" className="font-display text-2xl font-bold text-white">
+                        <h1
+                          id="login-title"
+                          className="font-display text-[30px] font-bold text-white"
+                        >
                           {copy.emailConfirmedSuccessTitle}
-                        </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-white/75">
+                        </h1>
+                        <p className="mt-2.5 text-sm leading-relaxed text-white/70">
                           {copy.emailConfirmedSuccessBody}
                         </p>
                         <button
                           type="button"
                           onClick={() => switchMode('login')}
-                          className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer"
+                          className={`mt-6 ${PRIMARY_BUTTON_CLASS}`}
                         >
                           {copy.submit}
                         </button>
                       </>
                     ) : (
                       <>
-                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#E50914]/60 bg-[#2a0408]/80 text-[#ff6b71]">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff767c]">
                           <ShieldAlert className="h-6 w-6" />
                         </div>
-                        <h2 id="login-title" className="font-display text-2xl font-bold text-white">
+                        <h1
+                          id="login-title"
+                          className="font-display text-[30px] font-bold text-white"
+                        >
                           {copy.verifyTitle}
-                        </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-[#ff6b71]">
+                        </h1>
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#ff767c]">
                           {error || copy.confirmLinkExpiredError}
                         </p>
                         <button
                           type="button"
                           onClick={() => switchMode('login')}
-                          className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold text-white cursor-pointer"
+                          className={`mt-6 ${PRIMARY_BUTTON_CLASS}`}
                         >
                           {copy.backToLogin}
                         </button>
@@ -1407,8 +1559,8 @@ export function LoginModal({
                   </motion.div>
                 )}
               </AnimatePresence>
-            </CardResizeShell>
-          </motion.div>
+            </motion.div>
+          </main>
         </motion.div>
       )}
     </AnimatePresence>

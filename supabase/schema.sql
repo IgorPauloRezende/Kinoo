@@ -7,11 +7,14 @@ create table if not exists public.profiles (
   full_name text not null check (char_length(trim(full_name)) between 2 and 120),
   email text not null,
   preferred_plan text not null default 'premium' check (preferred_plan in ('ads', 'standard', 'premium')),
+  avatar_url text null,
   email_verified_at timestamptz null,
   welcome_email_sent_at timestamptz null,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())
 );
+
+alter table public.profiles add column if not exists avatar_url text null;
 
 create index if not exists idx_profiles_email_lower on public.profiles (lower(email));
 

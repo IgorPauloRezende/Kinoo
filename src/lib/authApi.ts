@@ -26,6 +26,7 @@ export interface MemberAccount {
   email: string;
   fullName: string;
   preferredPlan: 'ads' | 'standard' | 'premium';
+  avatarUrl?: string | null;
   emailVerified: boolean;
   emailVerifiedAt?: string | null;
   createdAt?: string | null;
@@ -110,6 +111,7 @@ export function registerAccount(params: {
   email: string;
   password: string;
   plan?: 'ads' | 'standard' | 'premium';
+  avatarUrl?: string;
   locale: Language;
 }): Promise<
   ApiResult<{
@@ -234,6 +236,7 @@ export function updateProtectedAccount(params: {
   accessToken: string;
   fullName?: string;
   preferredPlan?: 'ads' | 'standard' | 'premium';
+  avatarUrl?: string | null;
 }): Promise<ApiResult<{ok: boolean; account: MemberAccount}>> {
   return requestJson('/api/account/profile', {
     method: 'PATCH',
@@ -243,6 +246,7 @@ export function updateProtectedAccount(params: {
     body: JSON.stringify({
       ...(params.fullName !== undefined ? {fullName: params.fullName} : {}),
       ...(params.preferredPlan !== undefined ? {preferredPlan: params.preferredPlan} : {}),
+      ...(params.avatarUrl !== undefined ? {avatarUrl: params.avatarUrl} : {}),
     }),
   });
 }
