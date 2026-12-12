@@ -60,7 +60,7 @@ Adicione as variáveis abaixo em **Environment** no serviço do Render. **Nunca*
 Como o Vite injeta as variáveis `VITE_*` **durante a compilação (`npm run build`)** do frontend estático, `VITE_API_BASE_URL` precisa estar configurada no GitHub **antes** do workflow gerar a pasta `dist/` para o GitHub Pages:
 
 1. No repositório do GitHub, acesse **Settings → Secrets and variables → Actions → Variables**.
-2. Crie/atualize as variáveis públicas:
+2. Crie/atualize as variáveis públicas em **Repository variables** *(ou nas Environment variables de `github-pages`, já que o workflow usa `environment: github-pages` no job `build`)*:
    - `VITE_API_BASE_URL` = `https://SEU-SERVICO.onrender.com` *(sem barra `/` no final)*
    - `VITE_TMDB_PROXY_URL` = `https://SEU-SERVICO.onrender.com` *(opcional; fallback automático para `VITE_API_BASE_URL`)*
    - `VITE_SUPABASE_URL` = `https://SEU-PROJETO.supabase.co`
