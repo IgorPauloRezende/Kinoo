@@ -266,6 +266,9 @@ export function LoginModal({
     if (code === 'AUTH_NOT_CONFIGURED' || code === 'RESEND_NOT_CONFIGURED') {
       return copy.configMissingError;
     }
+    if (code === 'RESEND_DOMAIN_REQUIRED') {
+      return copy.resendDomainRequiredError;
+    }
     if (code === 'CONNECTION_ERROR' || code === 'BACKEND_UNAVAILABLE') {
       return copy.connectionError;
     }
@@ -445,7 +448,17 @@ export function LoginModal({
       setOtpCode('');
       setCooldownSeconds(45);
       setMode('verify-email');
-      setNotice(res.data.emailSent ? copy.emailSentNotice : copy.emailNotSentNotice);
+      if (res.data.emailSent) {
+        setNotice(copy.emailSentNotice);
+      } else {
+        setError(
+          res.data.emailError === 'RESEND_DOMAIN_REQUIRED'
+            ? copy.resendDomainRequiredError
+            : res.data.emailError === 'RESEND_NOT_CONFIGURED'
+              ? copy.configMissingError
+              : copy.emailNotSentNotice,
+        );
+      }
     } finally {
       setSubmittingMode(null);
     }
@@ -534,7 +547,17 @@ export function LoginModal({
         return;
       }
       setCooldownSeconds(45);
-      setNotice(res.data?.emailSent ? copy.emailSentNotice : copy.emailNotSentNotice);
+      if (res.data?.emailSent) {
+        setNotice(copy.emailSentNotice);
+      } else {
+        setError(
+          res.data?.emailError === 'RESEND_DOMAIN_REQUIRED'
+            ? copy.resendDomainRequiredError
+            : res.data?.emailError === 'RESEND_NOT_CONFIGURED'
+              ? copy.configMissingError
+              : copy.emailNotSentNotice,
+        );
+      }
     } finally {
       setSubmittingMode(null);
     }

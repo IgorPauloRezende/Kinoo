@@ -1,19 +1,35 @@
 import {Check, ChevronRight, Eye, EyeOff, Loader2, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {FormEvent, useEffect, useId, useRef, useState} from 'react';
-import type {Translations} from '../i18n';
+import {type FormEvent, useEffect, useId, useRef, useState} from 'react';
+import {useAuth} from '../context/AuthContext';
+import type {Language, Translations} from '../i18n';
+import {
+  registerAccount,
+  resendConfirmationEmail,
+  verifyOtpCodeRequest,
+} from '../lib/authApi';
+import {supabase} from '../lib/supabaseClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
 interface SubscribeModalProps {
   open: boolean;
   onClose: () => void;
   copy: Translations['subscribe'];
+  authCopy: Translations['login'];
+  language: Language;
   initialStep?: ModalStep;
   initialEmail?: string;
   initialPlan?: 'ads' | 'standard' | 'premium';
+  onOpenLogin?: (email: string) => void;
 }
 
 export type ModalStep = 'email' | 'setup' | 'check-email' | 'create-password' | 'plan' | 'submitted';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function isStrongPassword(value: string): boolean {
+  return value.length >= 8 && value.length <= 128 && /[A-Za-zÀ-ÿ]/.test(value) && /\d/.test(value);
+}
 
 function AdventureIllustration() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -308,21 +324,38 @@ export function SubscribeModal({
   open,
   onClose,
   copy,
+  authCopy,
+  language,
   initialStep = 'email',
   initialEmail = '',
   initialPlan = 'premium',
+  onOpenLogin,
 }: SubscribeModalProps) {
+  const {isEmailVerified, activeEmail, refreshAccount, updateAccountProfile} = useAuth();
+
   const [step, setStep] = useState<ModalStep>(initialStep);
   const [selectedPlan, setSelectedPlan] = useState<'ads' | 'standard' | 'premium'>(initialPlan);
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
+  const [pendingPassword, setPendingPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [resent, setResent] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [alreadyRegisteredOffer, setAlreadyRegisteredOffer] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState<
+    'register' | 'verify-otp' | 'resend' | 'check-confirmed' | 'plan' | null
+  >(null);
+
   const emailInputRef = useRef<HTMLInputElement | null>(null);
-  const passwordInputRef = useRef<HTMLInputElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const otpInputRef = useRef<HTMLInputElement | null>(null);
   const submitTimerRef = useRef<number | null>(null);
+
+  const isSubmitting = submittingAction !== null;
 
   const clearSubmitTimer = () => {
     if (submitTimerRef.current !== null) {
@@ -334,24 +367,38 @@ export function SubscribeModal({
   useEffect(() => clearSubmitTimer, []);
 
   useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => setCooldownSeconds((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldownSeconds]);
+
+  useEffect(() => {
     if (!open) return;
     clearSubmitTimer();
-    setIsSubmitting(false);
+    setSubmittingAction(null);
     setStep(initialStep);
-    setEmail(initialEmail);
+    setEmail(initialEmail || (initialStep === 'plan' && isEmailVerified && activeEmail ? activeEmail : ''));
     setSelectedPlan(initialPlan);
     setError('');
-  }, [open, initialStep, initialEmail, initialPlan]);
+    setNotice('');
+    setAlreadyRegisteredOffer(false);
+  }, [open, initialStep, initialEmail, initialPlan, isEmailVerified, activeEmail]);
 
   const resetAndClose = () => {
     clearSubmitTimer();
-    setIsSubmitting(false);
+    setSubmittingAction(null);
     onClose();
     window.setTimeout(() => {
       setStep('email');
       setError('');
+      setNotice('');
       setResent(false);
       setPassword('');
+      setPendingPassword('');
+      setOtpCode('');
+      setShowPassword(false);
+      setAlreadyRegisteredOffer(false);
+      setCooldownSeconds(0);
     }, 280);
   };
 
@@ -360,13 +407,19 @@ export function SubscribeModal({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         clearSubmitTimer();
-        setIsSubmitting(false);
+        setSubmittingAction(null);
         onClose();
         window.setTimeout(() => {
           setStep('email');
           setError('');
+          setNotice('');
           setResent(false);
           setPassword('');
+          setPendingPassword('');
+          setOtpCode('');
+          setShowPassword(false);
+          setAlreadyRegisteredOffer(false);
+          setCooldownSeconds(0);
         }, 280);
       }
     };
@@ -381,58 +434,294 @@ export function SubscribeModal({
       return () => window.clearTimeout(id);
     }
     if (step === 'create-password') {
-      const id = window.setTimeout(() => passwordInputRef.current?.focus(), 140);
+      const id = window.setTimeout(() => nameInputRef.current?.focus(), 140);
+      return () => window.clearTimeout(id);
+    }
+    if (step === 'check-email') {
+      const id = window.setTimeout(() => otpInputRef.current?.focus(), 180);
       return () => window.clearTimeout(id);
     }
   }, [open, step]);
 
-  const transitionWithLoading = (nextStep: ModalStep) => {
-    clearSubmitTimer();
-    setIsSubmitting(true);
-    submitTimerRef.current = window.setTimeout(() => {
-      submitTimerRef.current = null;
-      setIsSubmitting(false);
-      setStep(nextStep);
-    }, 320);
+  const mapBackendError = (code?: string, retrySeconds?: number): string => {
+    if (code === 'RATE_LIMITED' || code === 'EMAIL_COOLDOWN') {
+      return retrySeconds
+        ? `${authCopy.rateLimitedError} (${retrySeconds}s)`
+        : authCopy.rateLimitedError;
+    }
+    if (code === 'AUTH_NOT_CONFIGURED' || code === 'RESEND_NOT_CONFIGURED') {
+      return authCopy.configMissingError;
+    }
+    if (code === 'RESEND_DOMAIN_REQUIRED') {
+      return authCopy.resendDomainRequiredError;
+    }
+    if (code === 'CONNECTION_ERROR' || code === 'BACKEND_UNAVAILABLE') {
+      return authCopy.connectionError;
+    }
+    if (code === 'EMAIL_ALREADY_REGISTERED') return authCopy.alreadyRegisteredError;
+    if (code === 'INVALID_NAME') return authCopy.nameError;
+    if (code === 'INVALID_EMAIL') return authCopy.emailError;
+    if (code === 'WEAK_PASSWORD') return authCopy.passwordStrengthError;
+    return authCopy.genericError;
+  };
+
+  const resolveEmailDeliveryFailure = (reason?: string): string => {
+    if (reason === 'RESEND_DOMAIN_REQUIRED') return authCopy.resendDomainRequiredError;
+    if (reason === 'RESEND_NOT_CONFIGURED') return authCopy.configMissingError;
+    return authCopy.emailNotSentNotice;
   };
 
   const handleEmailSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    const trimmed = email.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !EMAIL_REGEX.test(trimmed)) {
       setError(copy.emailError);
       return;
     }
+    setEmail(trimmed);
     setError('');
+    setNotice('');
+    setAlreadyRegisteredOffer(false);
     setStep('setup');
   };
 
-  const handleResend = () => {
-    setResent(true);
-    window.setTimeout(() => setResent(false), 3200);
-  };
-
-  const handlePasswordSubmit = (e: FormEvent) => {
+  const handleRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (password.trim().length < 6) {
+
+    const cleanName = fullName.replace(/\s+/g, ' ').trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2 || cleanName.length > 80) {
+      setError(authCopy.nameError);
+      return;
+    }
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setError(copy.emailError);
+      return;
+    }
+    if (!isStrongPassword(password)) {
       setError(copy.passwordError);
       return;
     }
+
     setError('');
-    transitionWithLoading('plan');
+    setNotice('');
+    setAlreadyRegisteredOffer(false);
+    setSubmittingAction('register');
+
+    try {
+      const res = await registerAccount({
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        plan: selectedPlan,
+        locale: language,
+      });
+
+      if (!res.ok || !res.data) {
+        if (res.error === 'EMAIL_ALREADY_REGISTERED') {
+          setAlreadyRegisteredOffer(true);
+        }
+        setError(mapBackendError(res.error, res.retryAfterSeconds));
+        return;
+      }
+
+      setPendingPassword(password);
+      setPassword('');
+      setOtpCode('');
+      setResent(false);
+      setCooldownSeconds(45);
+      setStep('check-email');
+
+      if (res.data.emailSent) {
+        setNotice(authCopy.emailSentNotice);
+      } else {
+        setError(resolveEmailDeliveryFailure(res.data.emailError));
+      }
+    } finally {
+      setSubmittingAction(null);
+    }
   };
 
-  const handlePlanSubmit = (e: FormEvent) => {
+  const handleVerifyOtpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanedOtp = otpCode.trim();
+
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setError(copy.emailError);
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanedOtp)) {
+      setError(authCopy.otpInvalidError);
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setSubmittingAction('verify-otp');
+
+    try {
+      const res = await verifyOtpCodeRequest({
+        email: cleanEmail,
+        code: cleanedOtp,
+        locale: language,
+      });
+
+      if (!res.ok) {
+        if (res.error === 'OTP_EXPIRED') setError(authCopy.otpExpiredError);
+        else if (res.error === 'OTP_USED') setError(authCopy.otpUsedError);
+        else if (res.error === 'OTP_MAX_ATTEMPTS') setError(authCopy.otpMaxAttemptsError);
+        else if (res.error === 'RATE_LIMITED') setError(authCopy.rateLimitedError);
+        else if (res.remainingAttempts !== undefined) {
+          setError(`${authCopy.otpInvalidError} ${authCopy.otpAttemptsLeft} ${res.remainingAttempts}`);
+        } else {
+          setError(mapBackendError(res.error, res.retryAfterSeconds));
+        }
+        return;
+      }
+
+      if (supabase && pendingPassword) {
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: pendingPassword,
+        });
+        setPendingPassword('');
+      }
+      await refreshAccount();
+      setOtpCode('');
+      setError('');
+      setNotice('');
+      setStep('plan');
+    } finally {
+      setSubmittingAction(null);
+    }
+  };
+
+  const handleResend = async () => {
+    if (isSubmitting || cooldownSeconds > 0) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setError(copy.emailError);
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setSubmittingAction('resend');
+
+    try {
+      const res = await resendConfirmationEmail({
+        email: cleanEmail,
+        locale: language,
+      });
+
+      if (!res.ok) {
+        setError(mapBackendError(res.error, res.retryAfterSeconds));
+        return;
+      }
+
+      setCooldownSeconds(45);
+      if (res.data?.emailSent) {
+        setNotice(authCopy.emailSentNotice);
+        setResent(true);
+        clearSubmitTimer();
+        submitTimerRef.current = window.setTimeout(() => {
+          submitTimerRef.current = null;
+          setResent(false);
+        }, 3200);
+      } else {
+        setResent(false);
+        setError(resolveEmailDeliveryFailure(res.data?.emailError));
+      }
+    } finally {
+      setSubmittingAction(null);
+    }
+  };
+
+  const handleCheckAlreadyConfirmed = async () => {
+    if (isSubmitting) return;
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setError(copy.emailError);
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setSubmittingAction('check-confirmed');
+
+    try {
+      let confirmed = false;
+
+      if (supabase) {
+        if (pendingPassword) {
+          const signInRes = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password: pendingPassword,
+          });
+          if (!signInRes.error && signInRes.data.session?.user?.email_confirmed_at) {
+            confirmed = true;
+            setPendingPassword('');
+          }
+        }
+
+        if (!confirmed) {
+          const {data} = await supabase.auth.refreshSession();
+          if (
+            data.session?.user?.email?.toLowerCase() === cleanEmail &&
+            data.session.user.email_confirmed_at
+          ) {
+            confirmed = true;
+          }
+        }
+      }
+
+      if (!confirmed) {
+        setError(authCopy.emailNotVerifiedError);
+        return;
+      }
+
+      await refreshAccount();
+      setOtpCode('');
+      setStep('plan');
+    } finally {
+      setSubmittingAction(null);
+    }
+  };
+
+  const handlePlanSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
       setError('');
       setStep('email');
       return;
     }
-    transitionWithLoading('submitted');
+
+    setError('');
+    setSubmittingAction('plan');
+    try {
+      const updateRes = await updateAccountProfile({preferredPlan: selectedPlan});
+      if (!updateRes.ok) {
+        if (updateRes.error === 'UNAUTHORIZED') {
+          setError(authCopy.emailNotVerifiedError);
+          return;
+        }
+        setError(mapBackendError(updateRes.error));
+        return;
+      }
+      setStep('submitted');
+    } finally {
+      setSubmittingAction(null);
+    }
   };
 
   return (
@@ -446,7 +735,7 @@ export function SubscribeModal({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.26, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 overflow-y-auto backdrop-blur-md"
           onClick={(e) => {
             if (e.target === e.currentTarget) resetAndClose();
           }}
@@ -478,403 +767,519 @@ export function SubscribeModal({
                     exit="exit"
                     className="pt-1"
                   >
-                  <motion.div
-                    initial={{opacity: 0, y: 8}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
-                  >
-                    <AdventureIllustration />
+                    <motion.div
+                      initial={{opacity: 0, y: 8}}
+                      animate={{opacity: 1, y: 0}}
+                      transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
+                    >
+                      <AdventureIllustration />
+                    </motion.div>
+
+                    <h2
+                      id="subscribe-title"
+                      className="mt-4 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white pr-8"
+                    >
+                      {copy.emailStepTitle}
+                    </h2>
+                    <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                      {copy.emailStepSubtitle}
+                    </p>
+
+                    <form onSubmit={handleEmailSubmit} className="mt-6 space-y-3.5" noValidate>
+                      <div>
+                        <label htmlFor="sub-email" className="sr-only">
+                          E-mail
+                        </label>
+                        <input
+                          ref={emailInputRef}
+                          id="sub-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder={copy.emailPlaceholder}
+                          autoComplete="email"
+                          className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+                        />
+                        <AnimatePresence>
+                          {error && (
+                            <motion.p
+                              initial={{opacity: 0, y: -4}}
+                              animate={{opacity: 1, y: 0}}
+                              exit={{opacity: 0, y: -4}}
+                              transition={{duration: 0.18}}
+                              className="mt-2 text-xs text-[#ff5259]"
+                            >
+                              {error}
+                            </motion.p>
+                          )}
+                        </AnimatePresence>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_32px_rgba(229,9,20,0.48)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      >
+                        <span>{copy.emailStepButton}</span>
+                        <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
+                      </button>
+                    </form>
                   </motion.div>
+                )}
 
-                  <h2
-                    id="subscribe-title"
-                    className="mt-4 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white pr-8"
+                {step === 'setup' && (
+                  <motion.div
+                    key="step-setup"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="pt-2"
                   >
-                    {copy.emailStepTitle}
-                  </h2>
-                  <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                    {copy.emailStepSubtitle}
-                  </p>
+                    <motion.div
+                      initial={{opacity: 0, y: 8}}
+                      animate={{opacity: 1, y: 0}}
+                      transition={{duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1]}}
+                    >
+                      <DevicesIllustration />
+                    </motion.div>
 
-                  <form onSubmit={handleEmailSubmit} className="mt-6 space-y-3.5" noValidate>
-                    <div>
-                      <label htmlFor="sub-email" className="sr-only">
-                        E-mail
-                      </label>
-                      <input
-                        ref={emailInputRef}
-                        id="sub-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          if (error) setError('');
+                    <p className="mt-5 text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                      {copy.setupStepLabel}
+                    </p>
+
+                    <h2
+                      id="subscribe-title"
+                      className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
+                    >
+                      {copy.setupStepTitle}
+                    </h2>
+
+                    <p className="mt-3.5 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                      {copy.setupStepBodyBefore}{' '}
+                      <span className="font-semibold text-white break-all">{email}</span>.{' '}
+                      {copy.setupStepBodyAfter}
+                    </p>
+
+                    <div className="mt-2">
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setError('');
+                          setStep('email');
                         }}
-                        placeholder={copy.emailPlaceholder}
-                        className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
-                      />
+                        className="text-xs font-medium text-[#ff4d55] hover:text-[#ff757b] transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {copy.changeEmail}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        setError('');
+                        setNotice('');
+                        setAlreadyRegisteredOffer(false);
+                        setStep('create-password');
+                      }}
+                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                    >
+                      <span>{copy.setupStepButton}</span>
+                      <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
+                    </button>
+                  </motion.div>
+                )}
+
+                {step === 'create-password' && (
+                  <motion.div
+                    key="step-create-password"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="pt-1"
+                  >
+                    <p className="text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                      {copy.setupStepLabel}
+                    </p>
+                    <h2
+                      id="subscribe-title"
+                      className="mt-1.5 font-display text-2xl font-bold leading-tight text-white pr-6 [text-wrap:balance]"
+                    >
+                      {copy.passwordStepTitle}
+                    </h2>
+                    <p className="mt-2 text-sm text-white/70">{copy.passwordStepSubtitle}</p>
+
+                    <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
+                      <span className="truncate text-white/90">{email}</span>
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setError('');
+                          setAlreadyRegisteredOffer(false);
+                          setStep('email');
+                        }}
+                        className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {copy.changeEmail}
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleRegisterSubmit} className="mt-5 space-y-3.5" noValidate>
+                      <div>
+                        <label htmlFor="sub-name" className="sr-only">
+                          {authCopy.namePlaceholder}
+                        </label>
+                        <input
+                          ref={nameInputRef}
+                          id="sub-name"
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => {
+                            setFullName(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder={authCopy.namePlaceholder}
+                          autoComplete="name"
+                          disabled={isSubmitting}
+                          className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <label htmlFor="sub-password" className="sr-only">
+                          {copy.passwordPlaceholder}
+                        </label>
+                        <input
+                          id="sub-password"
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder={copy.passwordPlaceholder}
+                          autoComplete="new-password"
+                          disabled={isSubmitting}
+                          className="w-full rounded-2xl border border-white/15 bg-black/65 py-3.5 pl-4 pr-11 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+
+                      <p className="text-[11px] leading-relaxed text-white/50">
+                        {authCopy.passwordStrengthError}
+                      </p>
+
                       <AnimatePresence>
                         {error && (
-                          <motion.p
+                          <motion.div
+                            role="alert"
                             initial={{opacity: 0, y: -4}}
                             animate={{opacity: 1, y: 0}}
                             exit={{opacity: 0, y: -4}}
                             transition={{duration: 0.18}}
-                            className="mt-2 text-xs text-[#ff5259]"
+                            className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff6b71]"
                           >
-                            {error}
-                          </motion.p>
+                            <p>{error}</p>
+                            {alreadyRegisteredOffer && onOpenLogin && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenLogin(email.trim().toLowerCase())}
+                                className="mt-2 inline-flex font-semibold text-white underline underline-offset-2 hover:text-[#ff4d55] cursor-pointer"
+                              >
+                                {authCopy.alreadyHaveAccountAction}
+                              </button>
+                            )}
+                          </motion.div>
                         )}
                       </AnimatePresence>
-                    </div>
 
-                    <button
-                      type="submit"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_32px_rgba(229,9,20,0.48)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-                    >
-                      <span>{copy.emailStepButton}</span>
-                      <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
-                    </button>
-                  </form>
-                </motion.div>
-              )}
-
-              {step === 'setup' && (
-                <motion.div
-                  key="step-setup"
-                  variants={CARD_RESIZE_VARIANTS}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="pt-2"
-                >
-                  <motion.div
-                    initial={{opacity: 0, y: 8}}
-                    animate={{opacity: 1, y: 0}}
-                    transition={{duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1]}}
-                  >
-                    <DevicesIllustration />
-                  </motion.div>
-
-                  <p className="mt-5 text-xs font-medium tracking-wide text-white/60 tabular-nums">
-                    {copy.setupStepLabel}
-                  </p>
-
-                  <h2
-                    id="subscribe-title"
-                    className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
-                  >
-                    {copy.setupStepTitle}
-                  </h2>
-
-                  <p className="mt-3.5 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                    {copy.setupStepBodyBefore}{' '}
-                    <span className="font-semibold text-white break-all">{email}</span>.{' '}
-                    {copy.setupStepBodyAfter}
-                  </p>
-
-                  <div className="mt-2">
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => setStep('email')}
-                      className="text-xs font-medium text-[#ff4d55] hover:text-[#ff757b] transition-colors cursor-pointer disabled:opacity-60"
-                    >
-                      {copy.changeEmail}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => {
-                      setResent(false);
-                      transitionWithLoading('check-email');
-                    }}
-                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-85 disabled:cursor-wait"
-                  >
-                    {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    <span>{copy.setupStepButton}</span>
-                  </button>
-                </motion.div>
-              )}
-
-              {step === 'check-email' && (
-                <motion.div
-                  key="step-check-email"
-                  variants={CARD_RESIZE_VARIANTS}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="pt-2"
-                >
-                  <motion.div
-                    initial={{opacity: 0, scale: 0.88, y: 8}}
-                    animate={{opacity: 1, scale: 1, y: 0}}
-                    transition={{type: 'spring', stiffness: 320, damping: 22, delay: 0.04}}
-                  >
-                    <EnvelopeGlowIllustration />
-                  </motion.div>
-
-                  <p className="mt-4 text-xs font-medium tracking-wide text-white/60 tabular-nums">
-                    {copy.setupStepLabel}
-                  </p>
-
-                  <h2
-                    id="subscribe-title"
-                    className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
-                  >
-                    {copy.checkEmailTitle}
-                  </h2>
-
-                  <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                    {copy.checkEmailBodyBefore}{' '}
-                    <span className="font-semibold text-white break-all">{email}</span>.{' '}
-                    {copy.checkEmailBodyAfter}
-                  </p>
-
-                  <div className="mt-6 space-y-3">
-                    <button
-                      type="button"
-                      onClick={handleResend}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-                    >
-                      {resent ? (
-                        <>
-                          <Check className="h-4 w-4" strokeWidth={2.5} />
-                          <span>{copy.linkResent}</span>
-                        </>
-                      ) : (
-                        <span>{copy.resendLink}</span>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError('');
-                        setStep('create-password');
-                      }}
-                      className="inline-flex w-full items-center justify-center rounded-full border border-[#7c1216]/80 bg-white/[0.06] py-3.5 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914]/85 hover:bg-white/[0.11] hover:text-white active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-                    >
-                      {copy.preferPassword}
-                    </button>
-                  </div>
-
-                  <div className="mt-4 text-center">
-                    <button
-                      type="button"
-                      onClick={() => setStep('plan')}
-                      className="text-xs font-medium text-white/60 hover:text-white transition-colors cursor-pointer"
-                    >
-                      {copy.continueToPlans}
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-              {step === 'create-password' && (
-                <motion.div
-                  key="step-create-password"
-                  variants={CARD_RESIZE_VARIANTS}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="pt-1"
-                >
-                  <p className="text-xs font-medium tracking-wide text-white/60 tabular-nums">
-                    {copy.setupStepLabel}
-                  </p>
-                  <h2
-                    id="subscribe-title"
-                    className="mt-1.5 font-display text-2xl font-bold leading-tight text-white pr-6 [text-wrap:balance]"
-                  >
-                    {copy.passwordStepTitle}
-                  </h2>
-                  <p className="mt-2 text-sm text-white/70">{copy.passwordStepSubtitle}</p>
-
-                  <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
-                    <span className="truncate text-white/90">{email}</span>
-                    <span aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      onClick={() => setStep('email')}
-                      className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer"
-                    >
-                      {copy.changeEmail}
-                    </button>
-                  </div>
-
-                  <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-3.5" noValidate>
-                    <div className="relative">
-                      <label htmlFor="sub-password" className="sr-only">
-                        {copy.passwordPlaceholder}
-                      </label>
-                      <input
-                        ref={passwordInputRef}
-                        id="sub-password"
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          if (error) setError('');
-                        }}
-                        placeholder={copy.passwordPlaceholder}
-                        className="w-full rounded-2xl border border-white/15 bg-black/65 py-3.5 pl-4 pr-11 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
-                      />
                       <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? copy.hidePasswordAria : copy.showPasswordAria}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
                       >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {submittingAction === 'register' && (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        )}
+                        <span>{copy.passwordStepButton}</span>
                       </button>
-                    </div>
+                    </form>
+                  </motion.div>
+                )}
 
-                    <AnimatePresence>
-                      {error && (
-                        <motion.p
-                          initial={{opacity: 0, y: -4}}
-                          animate={{opacity: 1, y: 0}}
-                          exit={{opacity: 0, y: -4}}
-                          transition={{duration: 0.18}}
-                          className="text-xs text-[#ff5259]"
-                        >
-                          {error}
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
-                    >
-                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      <span>{copy.passwordStepButton}</span>
-                    </button>
-                  </form>
-                </motion.div>
-              )}
-
-              {step === 'plan' && (
-                <motion.div
-                  key="step-plan"
-                  variants={CARD_RESIZE_VARIANTS}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="pt-1"
-                >
-                  <div className="pr-8">
+                {step === 'check-email' && (
+                  <motion.div
+                    key="step-check-email"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="pt-2"
+                  >
                     <motion.div
-                      initial={{opacity: 0, scale: 0.9, y: 6}}
+                      initial={{opacity: 0, scale: 0.88, y: 8}}
                       animate={{opacity: 1, scale: 1, y: 0}}
-                      transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
+                      transition={{type: 'spring', stiffness: 320, damping: 22, delay: 0.04}}
                     >
-                      <PlanCheckIllustration />
+                      <EnvelopeGlowIllustration />
                     </motion.div>
 
                     <p className="mt-4 text-xs font-medium tracking-wide text-white/60 tabular-nums">
-                      {copy.planStepLabel}
+                      {copy.setupStepLabel}
                     </p>
-                    <h2 id="subscribe-title" className="mt-1 font-display text-2xl font-bold text-white">
-                      {copy.title}
-                    </h2>
-                    <p className="mt-1 text-sm text-white/65">{copy.subtitle}</p>
-                    {email.trim() && (
-                      <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
-                        <span className="truncate text-white/90">{email}</span>
-                        <span aria-hidden="true">·</span>
-                        <button
-                          type="button"
-                          onClick={() => setStep('email')}
-                          className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer"
-                        >
-                          {copy.changeEmail}
-                        </button>
-                      </div>
-                    )}
-                  </div>
 
-                  <form onSubmit={handlePlanSubmit} className="mt-5 space-y-2.5">
-                    {copy.plans.map((plan, idx) => {
-                      const active = selectedPlan === plan.id;
-                      return (
-                        <motion.button
-                          key={plan.id}
-                          type="button"
-                          initial={{opacity: 0, y: 10}}
-                          animate={{opacity: 1, y: 0}}
-                          transition={{duration: 0.26, delay: 0.04 + idx * 0.045, ease: [0.16, 1, 0.3, 1]}}
-                          onClick={() => setSelectedPlan(plan.id)}
-                          className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 cursor-pointer ${
-                            active
-                              ? 'border-[#E50914] bg-[#E50914]/15 shadow-[0_0_24px_rgba(229,9,20,0.16)]'
-                              : 'border-white/10 bg-white/[0.03] hover:border-white/25'
-                          }`}
-                        >
-                          <div>
-                            <p className="text-sm font-semibold text-white">{plan.name}</p>
-                            <p className="mt-0.5 text-xs text-white/60">{plan.detail}</p>
-                          </div>
-                          <span className="text-sm font-semibold text-white tabular-nums whitespace-nowrap">
-                            {plan.price}
-                          </span>
-                        </motion.button>
-                      );
-                    })}
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="!mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                    <h2
+                      id="subscribe-title"
+                      className="mt-1.5 font-display text-2xl sm:text-[28px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance]"
                     >
-                      {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                      <span>{copy.submit}</span>
-                    </button>
-                  </form>
-                </motion.div>
-              )}
+                      {copy.checkEmailTitle}
+                    </h2>
 
-              {step === 'submitted' && (
-                <motion.div
-                  key="step-submitted"
-                  variants={CARD_RESIZE_VARIANTS}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="py-6 text-center"
-                >
-                  <motion.div
-                    initial={{scale: 0.5, opacity: 0}}
-                    animate={{scale: 1, opacity: 1}}
-                    transition={{type: 'spring', stiffness: 360, damping: 20, delay: 0.05}}
-                    className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#E50914]/20 border border-[#E50914]/50 text-[#ff4048]"
-                  >
-                    <Check className="h-6 w-6" />
+                    <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                      {copy.checkEmailBodyBefore}{' '}
+                      <span className="font-semibold text-white break-all">{email}</span>.{' '}
+                      {copy.checkEmailBodyAfter}
+                    </p>
+
+                    {notice && (
+                      <p className="mt-3.5 rounded-xl border border-emerald-500/35 bg-emerald-950/45 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
+                        {notice}
+                      </p>
+                    )}
+
+                    <form onSubmit={handleVerifyOtpSubmit} noValidate className="mt-4 space-y-3">
+                      <input
+                        ref={otpInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => {
+                          setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                          if (error) setError('');
+                        }}
+                        placeholder={authCopy.otpPlaceholder}
+                        disabled={isSubmitting}
+                        className="w-full rounded-2xl border border-[#7c1216]/80 bg-black/75 px-4 py-3 text-center font-mono text-xl tracking-[0.35em] text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/40 focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                      />
+
+                      <p className="text-center text-[11px] text-white/50">{authCopy.otpHint}</p>
+
+                      {error && (
+                        <p
+                          role="alert"
+                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                        >
+                          {error}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-80 disabled:cursor-wait"
+                      >
+                        {submittingAction === 'verify-otp' && (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        )}
+                        <span>{authCopy.otpButton}</span>
+                      </button>
+                    </form>
+
+                    <div className="mt-3 space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={isSubmitting || cooldownSeconds > 0}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#7c1216]/80 bg-white/[0.06] py-3 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914]/85 hover:bg-white/[0.11] hover:text-white active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer disabled:opacity-55"
+                      >
+                        {submittingAction === 'resend' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : resent ? (
+                          <Check className="h-4 w-4 text-emerald-400" strokeWidth={2.5} />
+                        ) : null}
+                        <span>
+                          {resent
+                            ? copy.linkResent
+                            : cooldownSeconds > 0
+                              ? `${authCopy.resendCooldownPrefix} ${cooldownSeconds}s`
+                              : copy.resendLink}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setError('');
+                          setNotice('');
+                          setStep('create-password');
+                        }}
+                        className="inline-flex w-full items-center justify-center rounded-full border border-white/10 bg-transparent py-2.5 text-xs font-medium text-white/70 transition-colors hover:border-white/25 hover:text-white cursor-pointer disabled:opacity-55"
+                      >
+                        {copy.preferPassword}
+                      </button>
+                    </div>
+
+                    <div className="mt-3 text-center">
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={handleCheckAlreadyConfirmed}
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-white/60 hover:text-white transition-colors cursor-pointer disabled:opacity-55"
+                      >
+                        {submittingAction === 'check-confirmed' && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
+                        <span>{copy.continueToPlans}</span>
+                      </button>
+                    </div>
                   </motion.div>
-                  <h2 id="subscribe-title" className="font-display text-2xl font-bold text-white">
-                    {copy.successTitle}
-                  </h2>
-                  <p className="mt-2 text-sm text-white/70">
-                    {copy.successBodyPrefix}{' '}
-                    <span className="font-medium text-white">
-                      {copy.plans.find((p) => p.id === selectedPlan)?.name}
-                    </span>{' '}
-                    {copy.successBodyJoiner} <span className="text-white">{email}</span>.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={resetAndClose}
-                    className="mt-6 rounded-full bg-[#E50914] px-8 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#f6121d] active:scale-[0.98] cursor-pointer"
+                )}
+
+                {step === 'plan' && (
+                  <motion.div
+                    key="step-plan"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="pt-1"
                   >
-                    {copy.backHome}
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    <div className="pr-8">
+                      <motion.div
+                        initial={{opacity: 0, scale: 0.9, y: 6}}
+                        animate={{opacity: 1, scale: 1, y: 0}}
+                        transition={{duration: 0.28, delay: 0.03, ease: [0.16, 1, 0.3, 1]}}
+                      >
+                        <PlanCheckIllustration />
+                      </motion.div>
+
+                      <p className="mt-4 text-xs font-medium tracking-wide text-white/60 tabular-nums">
+                        {copy.planStepLabel}
+                      </p>
+                      <h2 id="subscribe-title" className="mt-1 font-display text-2xl font-bold text-white">
+                        {copy.title}
+                      </h2>
+                      <p className="mt-1 text-sm text-white/65">{copy.subtitle}</p>
+                      {email.trim() && (
+                        <div className="mt-3 flex items-center gap-2 text-xs text-white/60">
+                          <span className="truncate text-white/90">{email}</span>
+                          <span aria-hidden="true">·</span>
+                          <button
+                            type="button"
+                            disabled={isSubmitting}
+                            onClick={() => setStep('email')}
+                            className="font-medium text-[#ff4d55] hover:text-[#ff7076] transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            {copy.changeEmail}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <form onSubmit={handlePlanSubmit} className="mt-5 space-y-2.5">
+                      {copy.plans.map((plan, idx) => {
+                        const active = selectedPlan === plan.id;
+                        return (
+                          <motion.button
+                            key={plan.id}
+                            type="button"
+                            initial={{opacity: 0, y: 10}}
+                            animate={{opacity: 1, y: 0}}
+                            transition={{duration: 0.26, delay: 0.04 + idx * 0.045, ease: [0.16, 1, 0.3, 1]}}
+                            onClick={() => setSelectedPlan(plan.id)}
+                            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 cursor-pointer ${
+                              active
+                                ? 'border-[#E50914] bg-[#E50914]/15 shadow-[0_0_24px_rgba(229,9,20,0.16)]'
+                                : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                            }`}
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-white">{plan.name}</p>
+                              <p className="mt-0.5 text-xs text-white/60">{plan.detail}</p>
+                            </div>
+                            <span className="text-sm font-semibold text-white tabular-nums whitespace-nowrap">
+                              {plan.price}
+                            </span>
+                          </motion.button>
+                        );
+                      })}
+
+                      {error && (
+                        <p
+                          role="alert"
+                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs text-[#ff6b71]"
+                        >
+                          {error}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="!mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                      >
+                        {submittingAction === 'plan' && (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        )}
+                        <span>{copy.submit}</span>
+                      </button>
+                    </form>
+                  </motion.div>
+                )}
+
+                {step === 'submitted' && (
+                  <motion.div
+                    key="step-submitted"
+                    variants={CARD_RESIZE_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="py-6 text-center"
+                  >
+                    <motion.div
+                      initial={{scale: 0.5, opacity: 0}}
+                      animate={{scale: 1, opacity: 1}}
+                      transition={{type: 'spring', stiffness: 360, damping: 20, delay: 0.05}}
+                      className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#E50914]/20 border border-[#E50914]/50 text-[#ff4048]"
+                    >
+                      <Check className="h-6 w-6" />
+                    </motion.div>
+                    <h2 id="subscribe-title" className="font-display text-2xl font-bold text-white">
+                      {copy.successTitle}
+                    </h2>
+                    <p className="mt-2 text-sm text-white/70">
+                      {copy.successBodyPrefix}{' '}
+                      <span className="font-medium text-white">
+                        {copy.plans.find((p) => p.id === selectedPlan)?.name}
+                      </span>{' '}
+                      {copy.successBodyJoiner} <span className="text-white">{email}</span>.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetAndClose}
+                      className="mt-6 rounded-full bg-[#E50914] px-8 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#f6121d] active:scale-[0.98] cursor-pointer"
+                    >
+                      {copy.backHome}
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </CardResizeShell>
           </motion.div>
         </motion.div>

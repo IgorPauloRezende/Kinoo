@@ -251,11 +251,16 @@ export function AuthProvider({children}: {children: ReactNode}) {
 
   const updateAccountProfile = useCallback(
     async (params: {fullName?: string; preferredPlan?: 'ads' | 'standard' | 'premium'}) => {
-      if (!supabaseSession?.access_token) {
+      let token = supabaseSession?.access_token;
+      if (!token && supabase) {
+        const {data} = await supabase.auth.getSession();
+        token = data.session?.access_token;
+      }
+      if (!token) {
         return {ok: false, error: 'UNAUTHORIZED'};
       }
       const res = await updateProtectedAccount({
-        accessToken: supabaseSession.access_token,
+        accessToken: token,
         fullName: params.fullName,
         preferredPlan: params.preferredPlan,
       });

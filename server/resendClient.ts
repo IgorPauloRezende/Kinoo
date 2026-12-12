@@ -30,7 +30,7 @@ function getResendClient(): Resend | null {
 
 export interface SendEmailResult {
   sent: boolean;
-  reason?: 'RESEND_NOT_CONFIGURED' | 'RESEND_SEND_FAILED';
+  reason?: 'RESEND_NOT_CONFIGURED' | 'RESEND_DOMAIN_REQUIRED' | 'RESEND_SEND_FAILED';
   messageId?: string;
 }
 
@@ -55,7 +55,15 @@ export async function sendTransactionalEmail(params: {
     });
 
     if (error) {
-      console.error('Resend send rejected:', error.name || 'unknown_error');
+      const msg = (error.message || '').toLowerCase();
+      console.error('Resend send rejected:', error.name || 'unknown_error', msg);
+      if (
+        msg.includes('only send testing emails') ||
+        msg.includes('verify a domain') ||
+        msg.includes('domain is not verified')
+      ) {
+        return {sent: false, reason: 'RESEND_DOMAIN_REQUIRED'};
+      }
       return {sent: false, reason: 'RESEND_SEND_FAILED'};
     }
 

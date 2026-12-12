@@ -188,9 +188,18 @@ export default function App() {
           open={subscribeOpen}
           onClose={() => setSubscribeOpen(false)}
           copy={t.subscribe}
+          authCopy={t.login}
+          language={language}
           initialStep={subscribeConfig.step}
           initialEmail={subscribeConfig.email}
           initialPlan={subscribeConfig.plan}
+          onOpenLogin={(email) => {
+            setSubscribeOpen(false);
+            setLoginInitialEmail(email);
+            setLoginNotice('');
+            setLoginMode('login');
+            setLoginOpen(true);
+          }}
         />
 
         <LoginModal
