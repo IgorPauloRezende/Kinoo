@@ -269,7 +269,13 @@ export function LoginModal({
     if (code === 'RESEND_DOMAIN_REQUIRED') {
       return copy.resendDomainRequiredError;
     }
-    if (code === 'CONNECTION_ERROR' || code === 'BACKEND_UNAVAILABLE') {
+    if (code === 'API_BASE_MISSING') {
+      return copy.apiBaseMissingError;
+    }
+    if (code === 'BACKEND_UNAVAILABLE') {
+      return copy.backendUnavailableError;
+    }
+    if (code === 'CONNECTION_ERROR') {
       return copy.connectionError;
     }
     if (code === 'EMAIL_ALREADY_REGISTERED') return copy.alreadyRegisteredError;

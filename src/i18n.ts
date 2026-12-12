@@ -104,6 +104,8 @@ export interface Translations {
     rateLimitedError: string;
     configMissingError: string;
     resendDomainRequiredError: string;
+    apiBaseMissingError: string;
+    backendUnavailableError: string;
     connectionError: string;
     genericError: string;
     newPrefix: string;
@@ -295,6 +297,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       rateLimitedError: 'Muitas tentativas em sequência. Aguarde alguns instantes antes de tentar novamente.',
       configMissingError: 'Integração Supabase/Resend ainda não configurada no ambiente. Adicione as variáveis no .env para habilitar o envio real.',
       resendDomainRequiredError: 'A Resend bloqueou o envio para este e-mail porque seu domínio próprio ainda não está verificado. Sem domínio verificado, a Resend só entrega para o e-mail da sua própria conta Resend.',
+      apiBaseMissingError: 'Este site estático ainda não está conectado ao backend do Render (VITE_API_BASE_URL ausente no build do GitHub).',
+      backendUnavailableError: 'O servidor backend não respondeu corretamente (pode estar iniciando no Render ou com a URL incorreta). Aguarde 30s e tente novamente.',
       connectionError: 'Falha de conexão com o servidor. Verifique sua internet e tente novamente.',
       genericError: 'Não foi possível concluir esta operação agora. Tente novamente.',
       newPrefix: 'Novo por aqui?',
@@ -542,6 +546,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       rateLimitedError: 'Too many attempts. Please wait a moment before trying again.',
       configMissingError: 'Supabase/Resend credentials are not configured on this server yet. Update .env to enable live delivery.',
       resendDomainRequiredError: 'Resend blocked delivery to this email because your custom domain is not verified yet. Without a verified domain, Resend only sends to your own Resend account email.',
+      apiBaseMissingError: 'This static site is not connected to the Render backend yet (VITE_API_BASE_URL was missing during the GitHub build).',
+      backendUnavailableError: 'The backend server did not return a valid JSON response (Render may be waking up or the API URL is misconfigured). Please wait 30s and try again.',
       connectionError: 'Connection error. Please check your network and try again.',
       genericError: 'Unable to complete this request right now. Please try again.',
       newPrefix: 'New to Kinoo?',
@@ -779,6 +785,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       rateLimitedError: 'Demasiados intentos. Espera un momento antes de volver a intentarlo.',
       configMissingError: 'Las credenciales de Supabase/Resend aún no están configuradas en este servidor.',
       resendDomainRequiredError: 'Resend bloqueó el envío a este correo porque tu dominio propio aún no está verificado. Sin dominio verificado, Resend solo envía al correo de tu propia cuenta Resend.',
+      apiBaseMissingError: 'Este sitio estático aún no está conectado al backend de Render (falta VITE_API_BASE_URL en el build de GitHub).',
+      backendUnavailableError: 'El servidor backend no respondió en JSON (puede estar iniciando en Render o tener una URL incorrecta). Espera 30s e inténtalo de nuevo.',
       connectionError: 'Error de conexión. Revisa tu red e inténtalo de nuevo.',
       genericError: 'No se pudo completar la solicitud. Inténtalo de nuevo.',
       newPrefix: '¿Primera vez en Kinoo?',

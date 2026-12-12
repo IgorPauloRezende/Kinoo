@@ -455,7 +455,13 @@ export function SubscribeModal({
     if (code === 'RESEND_DOMAIN_REQUIRED') {
       return authCopy.resendDomainRequiredError;
     }
-    if (code === 'CONNECTION_ERROR' || code === 'BACKEND_UNAVAILABLE') {
+    if (code === 'API_BASE_MISSING') {
+      return authCopy.apiBaseMissingError;
+    }
+    if (code === 'BACKEND_UNAVAILABLE') {
+      return authCopy.backendUnavailableError;
+    }
+    if (code === 'CONNECTION_ERROR') {
       return authCopy.connectionError;
     }
     if (code === 'EMAIL_ALREADY_REGISTERED') return authCopy.alreadyRegisteredError;

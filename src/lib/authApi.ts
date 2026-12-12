@@ -44,6 +44,18 @@ async function requestJson<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<ApiResult<T>> {
+  if (
+    !RAW_API_BASE &&
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.github.io')
+  ) {
+    return {
+      ok: false,
+      status: 503,
+      error: 'API_BASE_MISSING',
+    };
+  }
+
   try {
     const res = await fetch(buildUrl(path), {
       ...options,
