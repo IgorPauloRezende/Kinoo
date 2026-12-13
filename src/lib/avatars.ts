@@ -60,10 +60,9 @@ const CATEGORY_SPECS: ReadonlyArray<CategorySpec> = [
       es: 'Los Clásicos',
     },
     iconIds: [
-      'zBr1CQ3', 'WM6zTNc', 'WK2idvp', 'APYSZGK', 'FyPs9Fv', 'QhKoEyB', 'cp0Xh0u',
-      'NxgX1hO', 'pfNi87l', 'wNuh9Ba', 'LJ9dB0T', 'aFRnBjW', '4CK4v6W', 'prnpovw',
-      '8XisEz1', 'p19PL8P', '6FgZxbi', 'WfPBb3K', 'OnOEIhZ', 'odfPpmC', 'wBbehpY',
-      'dk4Wyhp', 'AFN9X8K', 'WmB8jg2', 'kDoJa0M', 'YkyLA3e', 'BxsbBsu', 'jWWmZ4o',
+      'WK2idvp', 'APYSZGK', 'FyPs9Fv', 'QhKoEyB', 'NxgX1hO', 'pfNi87l',
+      'aFRnBjW', '4CK4v6W', 'prnpovw', '8XisEz1', 'p19PL8P', 'WfPBb3K',
+      'odfPpmC', 'wBbehpY', 'jWWmZ4o',
     ],
   },
   {
@@ -280,7 +279,7 @@ const ICON_MAP = new Map<string, ProfileIconOption>(
 );
 
 const FEATURED_IDS = [
-  'icon:zBr1CQ3',
+  'icon:CANzj7P',
   'icon:VzyGtQt',
   'icon:ih6xvXa',
   'icon:xyYlCNi',
@@ -312,6 +311,166 @@ export function getProfileIconCategories(
   }).filter((category) => category.icons.length > 0);
 }
 
+export type AnimatedAvatarVariantId =
+  | null
+  | 'animated:teal'
+  | 'animated:yellow'
+  | 'animated:blue'
+  | 'animated:pink'
+  | 'animated:purple'
+  | 'animated:green';
+
+export interface AnimatedAvatarVariant {
+  id: AnimatedAvatarVariantId;
+  bgClass: string;
+  delayClass: string;
+  stopTop: string;
+  stopMid: string;
+  stopBot: string;
+  sheen: string;
+  labels: {
+    pt: string;
+    en: string;
+    es: string;
+  };
+}
+
+export const ANIMATED_AVATAR_VARIANTS: ReadonlyArray<AnimatedAvatarVariant> = [
+  {
+    id: null,
+    bgClass: 'bg-[#8D050C]',
+    delayClass: 'kinoo-avatar-delay-0',
+    stopTop: '#5C0106',
+    stopMid: '#B80610',
+    stopBot: '#E6525A',
+    sheen: '#FF7A80',
+    labels: {
+      pt: 'Padrão animado (Vermelho)',
+      en: 'Animated default (Red)',
+      es: 'Animado predeterminado (Rojo)',
+    },
+  },
+  {
+    id: 'animated:teal',
+    bgClass: 'bg-[#0C3340]',
+    delayClass: 'kinoo-avatar-delay-1',
+    stopTop: '#04242E',
+    stopMid: '#124859',
+    stopBot: '#4E737F',
+    sheen: '#76C7DB',
+    labels: {
+      pt: 'Padrão animado (Petróleo)',
+      en: 'Animated default (Teal)',
+      es: 'Animado predeterminado (Petróleo)',
+    },
+  },
+  {
+    id: 'animated:yellow',
+    bgClass: 'bg-[#B58400]',
+    delayClass: 'kinoo-avatar-delay-2',
+    stopTop: '#9E7100',
+    stopMid: '#DFAA0A',
+    stopBot: '#F2CF5E',
+    sheen: '#FFF2A6',
+    labels: {
+      pt: 'Padrão animado (Amarelo)',
+      en: 'Animated default (Yellow)',
+      es: 'Animado predeterminado (Amarillo)',
+    },
+  },
+  {
+    id: 'animated:blue',
+    bgClass: 'bg-[#064EB0]',
+    delayClass: 'kinoo-avatar-delay-3',
+    stopTop: '#04398A',
+    stopMid: '#0B6CE0',
+    stopBot: '#559CF0',
+    sheen: '#8EC5FF',
+    labels: {
+      pt: 'Padrão animado (Azul)',
+      en: 'Animated default (Blue)',
+      es: 'Animado predeterminado (Azul)',
+    },
+  },
+  {
+    id: 'animated:pink',
+    bgClass: 'bg-[#A8056E]',
+    delayClass: 'kinoo-avatar-delay-4',
+    stopTop: '#7A034F',
+    stopMid: '#DF0D93',
+    stopBot: '#F058BA',
+    sheen: '#FF94D9',
+    labels: {
+      pt: 'Padrão animado (Rosa)',
+      en: 'Animated default (Pink)',
+      es: 'Animado predeterminado (Rosa)',
+    },
+  },
+  {
+    id: 'animated:purple',
+    bgClass: 'bg-[#5E05AD]',
+    delayClass: 'kinoo-avatar-delay-5',
+    stopTop: '#41037D',
+    stopMid: '#7E0EE0',
+    stopBot: '#AC5CF0',
+    sheen: '#CFA0FF',
+    labels: {
+      pt: 'Padrão animado (Roxo)',
+      en: 'Animated default (Purple)',
+      es: 'Animado predeterminado (Morado)',
+    },
+  },
+  {
+    id: 'animated:green',
+    bgClass: 'bg-[#188551]',
+    delayClass: 'kinoo-avatar-delay-6',
+    stopTop: '#0E5E37',
+    stopMid: '#28B872',
+    stopBot: '#6BD1A0',
+    sheen: '#9BF5C8',
+    labels: {
+      pt: 'Padrão animado (Verde)',
+      en: 'Animated default (Green)',
+      es: 'Animado predeterminado (Verde)',
+    },
+  },
+];
+
+const ANIMATED_VARIANT_BY_KEY = new Map<string, AnimatedAvatarVariant>(
+  ANIMATED_AVATAR_VARIANTS.filter(
+    (v): v is AnimatedAvatarVariant & {id: string} => v.id !== null,
+  ).map((v) => [v.id, v]),
+);
+
+const LEGACY_ICON_TO_ANIMATED_ID: Record<string, AnimatedAvatarVariantId> = {
+  'icon:LJ9dB0T': 'animated:teal',
+  'icon:6FgZxbi': 'animated:yellow',
+  'icon:OnOEIhZ': 'animated:blue',
+  'icon:dk4Wyhp': 'animated:pink',
+  'icon:AFN9X8K': 'animated:purple',
+  'icon:WmB8jg2': 'animated:green',
+  'icon:kDoJa0M': null,
+  'icon:YkyLA3e': null,
+};
+
+export function resolveAnimatedAvatarVariant(avatarUrl?: string | null): AnimatedAvatarVariant {
+  const defaultVariant = ANIMATED_AVATAR_VARIANTS[0];
+  if (!avatarUrl || typeof avatarUrl !== 'string') return defaultVariant;
+  const trimmed = avatarUrl.trim();
+  if (!trimmed) return defaultVariant;
+
+  const direct = ANIMATED_VARIANT_BY_KEY.get(trimmed);
+  if (direct) return direct;
+
+  if (trimmed in LEGACY_ICON_TO_ANIMATED_ID) {
+    const mappedId = LEGACY_ICON_TO_ANIMATED_ID[trimmed];
+    if (!mappedId) return defaultVariant;
+    return ANIMATED_VARIANT_BY_KEY.get(mappedId) ?? defaultVariant;
+  }
+
+  return defaultVariant;
+}
+
 const LEGACY_PRESETS: Record<string, {src: string; zoomClass?: string}> = {
   'preset:crimson': {src: avatarCrimson, zoomClass: 'scale-[1.36]'},
   'preset:noir': {src: avatarNoir},
@@ -326,6 +485,10 @@ export function resolveAvatarSource(avatarUrl?: string | null): {
   if (!avatarUrl || typeof avatarUrl !== 'string') return null;
   const trimmed = avatarUrl.trim();
   if (!trimmed) return null;
+
+  if (ANIMATED_VARIANT_BY_KEY.has(trimmed) || trimmed in LEGACY_ICON_TO_ANIMATED_ID) {
+    return null;
+  }
 
   const siteIcon = ICON_MAP.get(trimmed);
   if (siteIcon) {

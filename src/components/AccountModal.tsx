@@ -20,6 +20,7 @@ import type {Translations} from '../i18n';
 import {resendConfirmationEmail, verifyOtpCodeRequest} from '../lib/authApi';
 import {
   ALL_SITE_PROFILE_ICONS,
+  ANIMATED_AVATAR_VARIANTS,
   PRESET_AVATARS,
   type ProfileIconCategoryId,
   getProfileIconCategories,
@@ -594,7 +595,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                       <span>
                         {copy.allCategoriesLabel}{' '}
                         <span className="text-xs text-white/40 tabular-nums">
-                          ({ALL_SITE_PROFILE_ICONS.length})
+                          ({ALL_SITE_PROFILE_ICONS.length + ANIMATED_AVATAR_VARIANTS.length})
                         </span>
                       </span>
                       {selectedCategory === 'all' && (
@@ -616,7 +617,11 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                           <span>
                             {category.title}{' '}
                             <span className="text-xs text-white/40 tabular-nums">
-                              ({category.icons.length})
+                              (
+                              {category.id === 'classicos'
+                                ? category.icons.length + ANIMATED_AVATAR_VARIANTS.length
+                                : category.icons.length}
+                              )
                             </span>
                           </span>
                           {active && (
@@ -637,42 +642,51 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                           </h2>
                           <span className="text-xs font-medium text-white/40 tabular-nums">
                             {category.id === 'classicos'
-                              ? category.icons.length + 1
+                              ? category.icons.length + ANIMATED_AVATAR_VARIANTS.length
                               : category.icons.length}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
-                          {category.id === 'classicos' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDraftAvatarUrl(null);
-                                setError('');
-                                setSubView(iconReturnView);
-                              }}
-                              title={copy.defaultAnimatedLabel}
-                              aria-label={copy.defaultAnimatedLabel}
-                              aria-pressed={!draftAvatarUrl}
-                              className="group cursor-pointer focus-visible:outline-none"
-                            >
-                              <div
-                                className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 bg-[#8D050C] transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
-                                  !draftAvatarUrl
-                                    ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.5)]'
-                                    : 'border-transparent'
-                                }`}
-                              >
-                                <ProfileAvatar
-                                  avatarUrl={null}
-                                  name={draftName}
-                                  email={activeEmail}
-                                  sizeClass="h-full w-full"
-                                  roundedClass="rounded-none"
-                                />
-                              </div>
-                            </button>
-                          )}
+                          {category.id === 'classicos' &&
+                            ANIMATED_AVATAR_VARIANTS.map((variant) => {
+                              const selected =
+                                variant.id === null
+                                  ? !draftAvatarUrl
+                                  : draftAvatarUrl === variant.id;
+                              const label = variant.labels[language];
+                              return (
+                                <button
+                                  key={variant.id ?? 'animated-default'}
+                                  type="button"
+                                  onClick={() => {
+                                    setDraftAvatarUrl(variant.id);
+                                    setError('');
+                                    setSubView(iconReturnView);
+                                  }}
+                                  title={label}
+                                  aria-label={label}
+                                  aria-pressed={selected}
+                                  className="group cursor-pointer focus-visible:outline-none"
+                                >
+                                  <div
+                                    className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 ${variant.bgClass} transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
+                                      selected
+                                        ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.5)]'
+                                        : 'border-transparent'
+                                    }`}
+                                  >
+                                    <ProfileAvatar
+                                      avatarUrl={variant.id}
+                                      name={draftName}
+                                      email={activeEmail}
+                                      sizeClass="h-full w-full"
+                                      roundedClass="rounded-none"
+                                    />
+                                  </div>
+                                </button>
+                              );
+                            })}
 
                           {category.icons.map((preset) => {
                             const selected = draftAvatarUrl === preset.id;
