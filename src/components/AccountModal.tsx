@@ -114,13 +114,8 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
 
   const openAddProfile = () => {
     setError('');
-    const usedIds = new Set(profiles.map((p) => p.avatarUrl));
-    const suggestedIcon =
-      ALL_SITE_PROFILE_ICONS.find((icon) => !usedIds.has(icon.id))?.id ??
-      ALL_SITE_PROFILE_ICONS[0]?.id ??
-      null;
     setDraftName('');
-    setDraftAvatarUrl(suggestedIcon);
+    setDraftAvatarUrl(null);
     setSubView('add');
   };
 

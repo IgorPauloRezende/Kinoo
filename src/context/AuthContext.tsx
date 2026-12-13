@@ -20,7 +20,6 @@ import {
   sendWelcomeEmailAuthenticated,
   updateProtectedAccount,
 } from '../lib/authApi';
-import {ALL_SITE_PROFILE_ICONS} from '../lib/avatars';
 import {
   getRememberMePreference,
   isSupabaseBrowserConfigured,
@@ -519,16 +518,10 @@ export function AuthProvider({children}: {children: ReactNode}) {
       if (cleanName.length < 1 || cleanName.length > 40) return {ok: false};
       if (profilesState.profiles.length >= MAX_PROFILES) return {ok: false};
 
-      const usedIds = new Set(profilesState.profiles.map((p) => p.avatarUrl));
-      const defaultIcon =
-        ALL_SITE_PROFILE_ICONS.find((icon) => !usedIds.has(icon.id))?.id ??
-        ALL_SITE_PROFILE_ICONS[0]?.id ??
-        null;
-
       const created: KinooProfile = {
         id: `profile-${Date.now().toString(36)}`,
         name: cleanName,
-        avatarUrl: params.avatarUrl !== undefined ? params.avatarUrl : defaultIcon,
+        avatarUrl: params.avatarUrl ?? null,
         isPrimary: false,
       };
 
