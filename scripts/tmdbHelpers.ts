@@ -124,6 +124,7 @@ export interface TmdbMappedItem {
   synopsis: string;
   poster: string;
   backdrop?: string;
+  titleLogo?: string;
 }
 
 export interface TmdbTitleDetails {
@@ -204,6 +205,72 @@ function pickTitleLogo(
   }
 
   return bestUrl;
+}
+
+const TITLE_LOGO_CACHE_TTL_MS = 30 * 60 * 1000;
+const titleLogoCache = new Map<string, {logo?: string; expiresAt: number}>();
+
+async function fetchTitleLogoCached(
+  apiKey: string,
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+  lang: TmdbLang,
+): Promise<string | undefined> {
+  const cacheKey = `${mediaType}:${tmdbId}:${lang}`;
+  const now = Date.now();
+  const cached = titleLogoCache.get(cacheKey);
+  if (cached && now < cached.expiresAt) {
+    return cached.logo;
+  }
+
+  try {
+    const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
+    const data = await fetchTmdbJson<{logos?: TmdbLogoItem[]}>(
+      `/${mediaType}/${tmdbId}/images`,
+      {include_image_language: includeImageLang},
+      apiKey,
+    );
+    const logo = pickTitleLogo(data.logos, lang);
+    titleLogoCache.set(cacheKey, {logo, expiresAt: now + TITLE_LOGO_CACHE_TTL_MS});
+    return logo;
+  } catch {
+    titleLogoCache.set(cacheKey, {logo: undefined, expiresAt: now + 60 * 1000});
+    return undefined;
+  }
+}
+
+async function enrichItemsWithTitleLogos(
+  apiKey: string,
+  items: TmdbMappedItem[],
+  lang: TmdbLang,
+): Promise<TmdbMappedItem[]> {
+  if (items.length === 0) return items;
+
+  const uniqueKeys = new Map<string, {mediaType: 'movie' | 'tv'; tmdbId: number}>();
+  for (const item of items) {
+    if (!uniqueKeys.has(item.id)) {
+      uniqueKeys.set(item.id, {mediaType: item.mediaType, tmdbId: item.tmdbId});
+    }
+  }
+
+  const resolvedMap = new Map<string, string | undefined>();
+  const entries = Array.from(uniqueKeys.entries());
+  const BATCH_SIZE = 12;
+
+  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+    const batch = entries.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async ([id, meta]) => {
+        const logo = await fetchTitleLogoCached(apiKey, meta.mediaType, meta.tmdbId, lang);
+        resolvedMap.set(id, logo);
+      }),
+    );
+  }
+
+  return items.map((item) => {
+    const logo = resolvedMap.get(item.id) ?? item.titleLogo;
+    return logo ? {...item, titleLogo: logo} : item;
+  });
 }
 
 function formatGenreLabel(
@@ -324,6 +391,19 @@ function mapRawItem(
   };
 }
 
+export interface TmdbCatalogShelf {
+  id:
+    | 'trending'
+    | 'popular_movies'
+    | 'acclaimed_series'
+    | 'critics_choice'
+    | 'action_scifi'
+    | 'thriller_mystery'
+    | 'animation_family';
+  kind: 'ranked' | 'landscape';
+  items: TmdbMappedItem[];
+}
+
 export async function fetchTrendingItems(
   apiKey: string,
   lang: TmdbLang,
@@ -343,6 +423,127 @@ export async function fetchTrendingItems(
     .filter((mapped): mapped is TmdbMappedItem => Boolean(mapped))
     .slice(0, 10)
     .map((item, idx) => ({...item, rank: idx + 1}));
+}
+
+function mapRawList(
+  results: TmdbRawItem[] | undefined,
+  mediaType: 'movie' | 'tv',
+  lang: TmdbLang,
+  limit = 16,
+): TmdbMappedItem[] {
+  const seen = new Set<string>();
+  const mappedList: TmdbMappedItem[] = [];
+
+  for (const raw of results ?? []) {
+    const mapped = mapRawItem(raw, mappedList.length + 1, mediaType, lang);
+    if (!mapped || seen.has(mapped.id)) continue;
+    // Prefer items with backdrops for crisp landscape catalog rows
+    if (!mapped.backdrop) continue;
+    seen.add(mapped.id);
+    mappedList.push(mapped);
+    if (mappedList.length >= limit) break;
+  }
+
+  return mappedList;
+}
+
+export async function fetchCatalogShelves(
+  apiKey: string,
+  lang: TmdbLang,
+): Promise<TmdbCatalogShelf[]> {
+  const apiLang = LANG_MAP[lang];
+  const [
+    trendingAll,
+    popMovies,
+    popTv,
+    topMovies,
+    topTv,
+    actionScifiMovies,
+    thrillerMovies,
+    animationMovies,
+  ] = await Promise.all([
+    fetchTrendingItems(apiKey, lang, 'all'),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>('/movie/popular', {language: apiLang, page: '1'}, apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>('/tv/popular', {language: apiLang, page: '1'}, apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>('/movie/top_rated', {language: apiLang, page: '1'}, apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>('/tv/top_rated', {language: apiLang, page: '1'}, apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      '/discover/movie',
+      {language: apiLang, with_genres: '28|878', sort_by: 'popularity.desc', page: '1'},
+      apiKey,
+    ),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      '/discover/movie',
+      {language: apiLang, with_genres: '53,9648,80', sort_by: 'popularity.desc', page: '1'},
+      apiKey,
+    ),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      '/discover/movie',
+      {language: apiLang, with_genres: '16,10751', sort_by: 'popularity.desc', page: '1'},
+      apiKey,
+    ),
+  ]);
+
+  const seriesCombined = [
+    ...mapRawList(popTv.results, 'tv', lang, 12),
+    ...mapRawList(topTv.results, 'tv', lang, 12),
+  ];
+  const seenSeries = new Set<string>();
+  const acclaimedSeries: TmdbMappedItem[] = [];
+  for (const item of seriesCombined) {
+    if (seenSeries.has(item.id)) continue;
+    seenSeries.add(item.id);
+    acclaimedSeries.push({...item, rank: acclaimedSeries.length + 1});
+    if (acclaimedSeries.length >= 16) break;
+  }
+
+  const unfilteredShelves: TmdbCatalogShelf[] = [
+    {
+      id: 'trending',
+      kind: 'ranked',
+      items: trendingAll,
+    },
+    {
+      id: 'popular_movies',
+      kind: 'landscape',
+      items: mapRawList(popMovies.results, 'movie', lang, 16),
+    },
+    {
+      id: 'acclaimed_series',
+      kind: 'landscape',
+      items: acclaimedSeries,
+    },
+    {
+      id: 'action_scifi',
+      kind: 'landscape',
+      items: mapRawList(actionScifiMovies.results, 'movie', lang, 16),
+    },
+    {
+      id: 'thriller_mystery',
+      kind: 'landscape',
+      items: mapRawList(thrillerMovies.results, 'movie', lang, 16),
+    },
+    {
+      id: 'animation_family',
+      kind: 'landscape',
+      items: mapRawList(animationMovies.results, 'movie', lang, 16),
+    },
+    {
+      id: 'critics_choice',
+      kind: 'landscape',
+      items: mapRawList(topMovies.results, 'movie', lang, 16),
+    },
+  ];
+  const rawShelves = unfilteredShelves.filter((shelf) => shelf.items.length > 0);
+
+  const allShelfItems = rawShelves.flatMap((shelf) => shelf.items);
+  const enrichedAll = await enrichItemsWithTitleLogos(apiKey, allShelfItems, lang);
+  const enrichedById = new Map(enrichedAll.map((item) => [item.id, item]));
+
+  return rawShelves.map((shelf) => ({
+    ...shelf,
+    items: shelf.items.map((item) => enrichedById.get(item.id) ?? item),
+  }));
 }
 
 export async function fetchPopularCatalogItems(
@@ -392,12 +593,14 @@ export async function searchTmdbItems(
     apiKey,
   );
 
-  return (data.results ?? [])
+  const mapped = (data.results ?? [])
     .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
     .map((r, idx) => mapRawItem(r, idx + 1, undefined, lang))
-    .filter((mapped): mapped is TmdbMappedItem => Boolean(mapped))
-    .slice(0, 10)
+    .filter((item): item is TmdbMappedItem => Boolean(item))
+    .slice(0, 18)
     .map((item, idx) => ({...item, rank: idx + 1}));
+
+  return enrichItemsWithTitleLogos(apiKey, mapped, lang);
 }
 
 export async function fetchTitleDetails(

@@ -20,6 +20,7 @@ export interface TrendingItem {
   synopsis: string;
   poster: string;
   backdrop?: string;
+  titleLogo?: string;
 }
 
 export interface Translations {
@@ -230,6 +231,73 @@ export interface Translations {
       action: 'faq' | 'trending' | 'subscribe' | 'login' | 'info';
       infoText?: string;
     }>;
+  };
+  catalog: {
+    openCatalogCta: string;
+    nav: {
+      home: string;
+      series: string;
+      movies: string;
+      trending: string;
+      myList: string;
+    };
+    searchPlaceholder: string;
+    searchOpenAria: string;
+    clearSearchAria: string;
+    searchResultsPrefix: string;
+    searchEmpty: string;
+    featuredEyebrow: string;
+    watchNow: string;
+    moreInfo: string;
+    addToList: string;
+    addedToList: string;
+    prevFeaturedAria: string;
+    nextFeaturedAria: string;
+    genresLabel: string;
+    genres: {
+      all: string;
+      action: string;
+      drama: string;
+      comedy: string;
+      scifi: string;
+      thriller: string;
+      animation: string;
+    };
+    shelves: {
+      continueWatching: string;
+      myList: string;
+      trending: string;
+      popular_movies: string;
+      acclaimed_series: string;
+      action_scifi: string;
+      thriller_mystery: string;
+      animation_family: string;
+      critics_choice: string;
+    };
+    myListEmptyTitle: string;
+    myListEmptyBody: string;
+    exploreCatalogButton: string;
+    filteredEmpty: string;
+    clearFiltersButton: string;
+    catalogUnavailable: string;
+    retryLoad: string;
+    scrollLeftAria: string;
+    scrollRightAria: string;
+    profileMenu: {
+      watchingAs: string;
+      manageProfiles: string;
+      viewLanding: string;
+      signOut: string;
+    };
+    player: {
+      backToCatalog: string;
+      nowPlaying: string;
+      trailerFallbackNotice: string;
+      play: string;
+      pause: string;
+      mute: string;
+      unmute: string;
+    };
   };
 }
 
@@ -500,6 +568,73 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         {label: 'Entre em contato', action: 'info', infoText: 'Fale com nossa equipe em contato@kinoo.tv.'},
       ],
     },
+    catalog: {
+      openCatalogCta: 'Abrir catálogo',
+      nav: {
+        home: 'Início',
+        series: 'Séries',
+        movies: 'Filmes',
+        trending: 'Em Alta',
+        myList: 'Minha Lista',
+      },
+      searchPlaceholder: 'Títulos, gêneros ou temas...',
+      searchOpenAria: 'Buscar no catálogo',
+      clearSearchAria: 'Limpar busca',
+      searchResultsPrefix: 'Resultados para',
+      searchEmpty: 'Nenhum filme ou série encontrado para essa busca.',
+      featuredEyebrow: 'Destaque Kinoo',
+      watchNow: 'Assistir',
+      moreInfo: 'Mais informações',
+      addToList: 'Adicionar à Minha Lista',
+      addedToList: 'Na Minha Lista',
+      prevFeaturedAria: 'Destaque anterior',
+      nextFeaturedAria: 'Próximo destaque',
+      genresLabel: 'Filtrar por gênero',
+      genres: {
+        all: 'Todos',
+        action: 'Ação',
+        drama: 'Drama',
+        comedy: 'Comédia',
+        scifi: 'Ficção Científica',
+        thriller: 'Suspense',
+        animation: 'Animação',
+      },
+      shelves: {
+        continueWatching: 'Continuar assistindo',
+        myList: 'Minha Lista',
+        trending: 'Top 10 no Kinoo hoje',
+        popular_movies: 'Filmes em destaque',
+        acclaimed_series: 'Séries aclamadas',
+        action_scifi: 'Ação e Ficção Científica',
+        thriller_mystery: 'Suspense e Mistério',
+        animation_family: 'Animação e Família',
+        critics_choice: 'Favoritos da crítica',
+      },
+      myListEmptyTitle: 'Sua lista ainda está vazia',
+      myListEmptyBody: 'Salve filmes e séries para assistir depois clicando no ícone de adicionar em qualquer título.',
+      exploreCatalogButton: 'Explorar catálogo',
+      filteredEmpty: 'Nenhum título encontrado para esse filtro no momento.',
+      clearFiltersButton: 'Limpar filtros',
+      catalogUnavailable: 'Não foi possível carregar o catálogo agora.',
+      retryLoad: 'Tentar novamente',
+      scrollLeftAria: 'Rolar títulos para a esquerda',
+      scrollRightAria: 'Rolar títulos para a direita',
+      profileMenu: {
+        watchingAs: 'Assistindo como',
+        manageProfiles: 'Trocar ou editar perfil',
+        viewLanding: 'Ver página inicial',
+        signOut: 'Sair da conta',
+      },
+      player: {
+        backToCatalog: 'Voltar ao catálogo',
+        nowPlaying: 'Reproduzindo prévia',
+        trailerFallbackNotice: 'Trailer indisponível no momento para este título.',
+        play: 'Reproduzir',
+        pause: 'Pausar',
+        mute: 'Silenciar',
+        unmute: 'Ativar som',
+      },
+    },
   },
   en: {
     homeAria: 'Kinoo home page',
@@ -757,6 +892,73 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         {label: 'Contact Us', action: 'info', infoText: 'Reach our team at contact@kinoo.tv.'},
       ],
     },
+    catalog: {
+      openCatalogCta: 'Open catalog',
+      nav: {
+        home: 'Home',
+        series: 'Series',
+        movies: 'Movies',
+        trending: 'Trending',
+        myList: 'My List',
+      },
+      searchPlaceholder: 'Titles, genres, or themes...',
+      searchOpenAria: 'Search catalog',
+      clearSearchAria: 'Clear search',
+      searchResultsPrefix: 'Results for',
+      searchEmpty: 'No movies or series matched your search.',
+      featuredEyebrow: 'Kinoo Spotlight',
+      watchNow: 'Play',
+      moreInfo: 'More Info',
+      addToList: 'Add to My List',
+      addedToList: 'In My List',
+      prevFeaturedAria: 'Previous featured title',
+      nextFeaturedAria: 'Next featured title',
+      genresLabel: 'Filter by genre',
+      genres: {
+        all: 'All',
+        action: 'Action',
+        drama: 'Drama',
+        comedy: 'Comedy',
+        scifi: 'Sci-Fi',
+        thriller: 'Thriller',
+        animation: 'Animation',
+      },
+      shelves: {
+        continueWatching: 'Continue Watching',
+        myList: 'My List',
+        trending: 'Top 10 on Kinoo Today',
+        popular_movies: 'Popular Movies',
+        acclaimed_series: 'Acclaimed Series',
+        action_scifi: 'Action & Sci-Fi',
+        thriller_mystery: 'Thriller & Mystery',
+        animation_family: 'Animation & Family',
+        critics_choice: 'Critics’ Favorites',
+      },
+      myListEmptyTitle: 'Your list is still empty',
+      myListEmptyBody: 'Save movies and series to watch later by clicking the add button on any title.',
+      exploreCatalogButton: 'Browse catalog',
+      filteredEmpty: 'No titles matched this filter right now.',
+      clearFiltersButton: 'Clear filters',
+      catalogUnavailable: 'Unable to load the catalog right now.',
+      retryLoad: 'Try again',
+      scrollLeftAria: 'Scroll titles left',
+      scrollRightAria: 'Scroll titles right',
+      profileMenu: {
+        watchingAs: 'Watching as',
+        manageProfiles: 'Switch or edit profile',
+        viewLanding: 'View landing page',
+        signOut: 'Sign out',
+      },
+      player: {
+        backToCatalog: 'Back to catalog',
+        nowPlaying: 'Playing preview',
+        trailerFallbackNotice: 'Trailer playback is currently unavailable for this title.',
+        play: 'Play',
+        pause: 'Pause',
+        mute: 'Mute',
+        unmute: 'Unmute',
+      },
+    },
   },
   es: {
     homeAria: 'Página de inicio de Kinoo',
@@ -1013,6 +1215,73 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         {label: 'Preferencias de cookies', action: 'info', infoText: 'Preferencias esenciales activas.'},
         {label: 'Contáctanos', action: 'info', infoText: 'Escríbenos a contacto@kinoo.tv.'},
       ],
+    },
+    catalog: {
+      openCatalogCta: 'Abrir catálogo',
+      nav: {
+        home: 'Inicio',
+        series: 'Series',
+        movies: 'Películas',
+        trending: 'Tendencias',
+        myList: 'Mi lista',
+      },
+      searchPlaceholder: 'Títulos, géneros o temas...',
+      searchOpenAria: 'Buscar en el catálogo',
+      clearSearchAria: 'Limpiar búsqueda',
+      searchResultsPrefix: 'Resultados para',
+      searchEmpty: 'No se encontraron películas ni series para esa búsqueda.',
+      featuredEyebrow: 'Destacado Kinoo',
+      watchNow: 'Reproducir',
+      moreInfo: 'Más información',
+      addToList: 'Agregar a Mi lista',
+      addedToList: 'En Mi lista',
+      prevFeaturedAria: 'Destacado anterior',
+      nextFeaturedAria: 'Siguiente destacado',
+      genresLabel: 'Filtrar por género',
+      genres: {
+        all: 'Todos',
+        action: 'Acción',
+        drama: 'Drama',
+        comedy: 'Comedia',
+        scifi: 'Ciencia ficción',
+        thriller: 'Suspenso',
+        animation: 'Animación',
+      },
+      shelves: {
+        continueWatching: 'Seguir viendo',
+        myList: 'Mi lista',
+        trending: 'Top 10 en Kinoo hoy',
+        popular_movies: 'Películas populares',
+        acclaimed_series: 'Series aclamadas',
+        action_scifi: 'Acción y Ciencia ficción',
+        thriller_mystery: 'Suspenso y Misterio',
+        animation_family: 'Animación y Familia',
+        critics_choice: 'Favoritas de la crítica',
+      },
+      myListEmptyTitle: 'Tu lista aún está vacía',
+      myListEmptyBody: 'Guarda películas y series para ver después haciendo clic en el botón agregar de cualquier título.',
+      exploreCatalogButton: 'Explorar catálogo',
+      filteredEmpty: 'No hay títulos disponibles para este filtro en este momento.',
+      clearFiltersButton: 'Limpiar filtros',
+      catalogUnavailable: 'No se pudo cargar el catálogo en este momento.',
+      retryLoad: 'Intentar de nuevo',
+      scrollLeftAria: 'Desplazar títulos a la izquierda',
+      scrollRightAria: 'Desplazar títulos a la derecha',
+      profileMenu: {
+        watchingAs: 'Viendo como',
+        manageProfiles: 'Cambiar o editar perfil',
+        viewLanding: 'Ver página inicial',
+        signOut: 'Cerrar sesión',
+      },
+      player: {
+        backToCatalog: 'Volver al catálogo',
+        nowPlaying: 'Reproduciendo vista previa',
+        trailerFallbackNotice: 'El tráiler no está disponible en este momento para este título.',
+        play: 'Reproducir',
+        pause: 'Pausar',
+        mute: 'Silenciar',
+        unmute: 'Activar sonido',
+      },
     },
   },
 };

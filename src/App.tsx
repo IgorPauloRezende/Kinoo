@@ -1,6 +1,8 @@
 import {MotionConfig} from 'motion/react';
 import {useCallback, useEffect, useState} from 'react';
 import {AccountModal} from './components/AccountModal';
+import {CatalogScreen, type ContinueWatchingEntry} from './components/CatalogScreen';
+import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
@@ -18,18 +20,82 @@ interface SubscribeLaunchConfig {
   plan: 'ads' | 'standard' | 'premium';
 }
 
+function getProfileListKey(email: string, profileId: string): string {
+  return `kinoo:mylist:v1:${email.trim().toLowerCase()}:${profileId}`;
+}
+
+function getProfileContinueKey(email: string, profileId: string): string {
+  return `kinoo:continue:v1:${email.trim().toLowerCase()}:${profileId}`;
+}
+
+function readStoredMyList(email: string | null, profileId: string): TrendingItem[] {
+  if (typeof window === 'undefined' || !email) return [];
+  try {
+    const raw = window.localStorage.getItem(getProfileListKey(email, profileId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as TrendingItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredMyList(
+  email: string | null,
+  profileId: string,
+  items: TrendingItem[],
+): void {
+  if (typeof window === 'undefined' || !email) return;
+  try {
+    window.localStorage.setItem(getProfileListKey(email, profileId), JSON.stringify(items));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function readStoredContinueWatching(
+  email: string | null,
+  profileId: string,
+): ContinueWatchingEntry[] {
+  if (typeof window === 'undefined' || !email) return [];
+  try {
+    const raw = window.localStorage.getItem(getProfileContinueKey(email, profileId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ContinueWatchingEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredContinueWatching(
+  email: string | null,
+  profileId: string,
+  entries: ContinueWatchingEntry[],
+): void {
+  if (typeof window === 'undefined' || !email) return;
+  try {
+    window.localStorage.setItem(getProfileContinueKey(email, profileId), JSON.stringify(entries));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function App() {
   const {
     language,
     setLanguage,
     isAuthenticated,
+    isEmailVerified,
     authLoading,
     activeEmail,
     activeAvatarUrl,
     activeDisplayName,
+    activeProfile,
     pendingAuthAction,
     clearPendingAuthAction,
     setModeratorAuthenticated,
+    signOutAll,
   } = useAuth();
 
   const [subscribeOpen, setSubscribeOpen] = useState(false);
@@ -44,9 +110,61 @@ export default function App() {
   const [loginNotice, setLoginNotice] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
+  const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
+  const [browseLanding, setBrowseLanding] = useState(false);
+
+  const profileStorageId = activeProfile?.id ?? 'primary';
+  const [myList, setMyList] = useState<TrendingItem[]>([]);
+  const [continueWatching, setContinueWatching] = useState<ContinueWatchingEntry[]>([]);
 
   const t = TRANSLATIONS[language];
-  const anyModalOpen = subscribeOpen || loginOpen || accountOpen || Boolean(selectedTitle);
+  const showCatalogScreen = Boolean(isAuthenticated && isEmailVerified && !browseLanding);
+  const anyModalOpen =
+    subscribeOpen ||
+    loginOpen ||
+    accountOpen ||
+    Boolean(selectedTitle) ||
+    Boolean(playerItem);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setBrowseLanding(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    setMyList(readStoredMyList(activeEmail, profileStorageId));
+    setContinueWatching(readStoredContinueWatching(activeEmail, profileStorageId));
+  }, [activeEmail, profileStorageId]);
+
+  const handleToggleMyList = useCallback(
+    (item: TrendingItem) => {
+      setMyList((prev) => {
+        const exists = prev.some((entry) => entry.id === item.id);
+        const next = exists ? prev.filter((entry) => entry.id !== item.id) : [item, ...prev];
+        writeStoredMyList(activeEmail, profileStorageId, next);
+        return next;
+      });
+    },
+    [activeEmail, profileStorageId],
+  );
+
+  const handlePlayTitle = useCallback(
+    (item: TrendingItem) => {
+      setContinueWatching((prev) => {
+        const existing = prev.find((entry) => entry.item.id === item.id);
+        const nextProgress = existing ? Math.min(92, existing.progress + 18) : 28;
+        const next: ContinueWatchingEntry[] = [
+          {item, progress: nextProgress, updatedAt: Date.now()},
+          ...prev.filter((entry) => entry.item.id !== item.id),
+        ].slice(0, 14);
+        writeStoredContinueWatching(activeEmail, profileStorageId, next);
+        return next;
+      });
+      setPlayerItem(item);
+    },
+    [activeEmail, profileStorageId],
+  );
 
   useEffect(() => {
     document.documentElement.lang =
@@ -67,7 +185,6 @@ export default function App() {
     };
   }, [anyModalOpen]);
 
-  // Open confirmation or password reset modal automatically when landing via email callback URL
   useEffect(() => {
     if (!pendingAuthAction) return;
     setAccountOpen(false);
@@ -94,7 +211,6 @@ export default function App() {
     [isAuthenticated, t.login.protectedLoginNotice],
   );
 
-  // Protected route guard for #/conta or #conta
   useEffect(() => {
     const checkHashRoute = () => {
       if (authLoading) return;
@@ -120,89 +236,133 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-hidden bg-black text-white">
-        {/* Hero section with scoped WebGL2 metaball lava lamp background */}
-        <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 sm:py-8 md:px-16 md:py-10">
-          <LavaLampCanvas />
-
-          {/* Subtle contrast scrim strictly behind the left hero text zone */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
+        {showCatalogScreen ? (
+          <CatalogScreen
+            language={language}
+            onChangeLanguage={setLanguage}
+            copy={t.catalog}
+            homeAria={t.homeAria}
+            activeAvatarUrl={activeAvatarUrl}
+            activeDisplayName={activeDisplayName || activeEmail || ''}
+            myList={myList}
+            continueWatching={continueWatching}
+            onToggleMyList={handleToggleMyList}
+            onSelectTitle={setSelectedTitle}
+            onPlayTitle={handlePlayTitle}
+            onOpenAccount={() => setAccountOpen(true)}
+            onViewLanding={() => {
+              setBrowseLanding(true);
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            onSignOut={() => {
+              void signOutAll();
+            }}
           />
+        ) : (
+          <>
+            {/* Hero section with scoped WebGL2 metaball lava lamp background */}
+            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 sm:py-8 md:px-16 md:py-10">
+              <LavaLampCanvas />
 
-          {/* Top bar */}
-          <header className="relative z-20 flex w-full items-center justify-between gap-4 sm:gap-8">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault();
-                setSubscribeOpen(false);
-                setLoginOpen(false);
-                setAccountOpen(false);
-                setSelectedTitle(null);
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              className="inline-flex shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
-              aria-label={t.homeAria}
-            >
-              <KinooWordmark className="h-7 w-auto sm:h-8 md:h-9" />
-            </a>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
+              />
 
-            <HeaderControls
+              <header className="relative z-20 flex w-full items-center justify-between gap-4 sm:gap-8">
+                <a
+                  href="#top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setSubscribeOpen(false);
+                    setLoginOpen(false);
+                    setAccountOpen(false);
+                    setSelectedTitle(null);
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                  }}
+                  className="inline-flex shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+                  aria-label={t.homeAria}
+                >
+                  <KinooWordmark className="h-7 w-auto sm:h-8 md:h-9" />
+                </a>
+
+                <HeaderControls
+                  language={language}
+                  onChangeLanguage={setLanguage}
+                  onOpenLogin={() => handleOpenAccountOrLogin(false)}
+                  languageAria={t.languageAria}
+                  signInLabel={t.signIn}
+                  isAuthenticated={isAuthenticated}
+                  accountLabel={t.myAccount}
+                  activeAvatarUrl={activeAvatarUrl}
+                  activeDisplayName={activeDisplayName || activeEmail || ''}
+                  catalogLabel={
+                    isAuthenticated && isEmailVerified ? t.catalog.openCatalogCta : undefined
+                  }
+                  onOpenCatalog={
+                    isAuthenticated && isEmailVerified
+                      ? () => {
+                          setBrowseLanding(false);
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }
+                      : undefined
+                  }
+                />
+              </header>
+
+              <main className="relative z-20 my-auto pb-10 sm:pb-14 md:pl-6 lg:pl-12">
+                <div className="max-w-xl">
+                  <h1 className="font-display text-[clamp(2.35rem,5.1vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+                    {t.headlineLines[0]}
+                    <br />
+                    {t.headlineLines[1]}
+                    <br />
+                    {t.headlineLines[2]}
+                  </h1>
+
+                  <p className="mt-4 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+                    {t.heroSubtext}
+                  </p>
+
+                  <div className="mt-7 sm:mt-8">
+                    {isAuthenticated && isEmailVerified ? (
+                      <LavaButton
+                        onClick={() => {
+                          setBrowseLanding(false);
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }}
+                      >
+                        {t.catalog.openCatalogCta}
+                      </LavaButton>
+                    ) : (
+                      <LavaButton onClick={() => openSubscribe('email', '', 'premium')}>
+                        {t.subscribeCta}
+                      </LavaButton>
+                    )}
+                  </div>
+                </div>
+              </main>
+
+              <div className="relative z-20 h-6 sm:h-10" aria-hidden="true" />
+            </section>
+
+            <LowerSections
               language={language}
               onChangeLanguage={setLanguage}
-              onOpenLogin={() => handleOpenAccountOrLogin(false)}
               languageAria={t.languageAria}
-              signInLabel={t.signIn}
-              isAuthenticated={isAuthenticated}
-              accountLabel={t.myAccount}
-              activeAvatarUrl={activeAvatarUrl}
-              activeDisplayName={activeDisplayName || activeEmail || ''}
+              landing={t.landing}
+              onOpenPlans={() => openSubscribe('plan', '', 'ads')}
+              onStartWithEmail={(email) => {
+                setLoginInitialEmail(email);
+                setLoginNotice('');
+                setLoginMode('register');
+                setLoginOpen(true);
+              }}
+              onOpenLogin={() => handleOpenAccountOrLogin(false)}
+              onSelectTitle={setSelectedTitle}
             />
-          </header>
-
-          {/* Hero Proposition & Primary CTA */}
-          <main className="relative z-20 my-auto pb-10 sm:pb-14 md:pl-6 lg:pl-12">
-            <div className="max-w-xl">
-              <h1 className="font-display text-[clamp(2.35rem,5.1vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
-                {t.headlineLines[0]}
-                <br />
-                {t.headlineLines[1]}
-                <br />
-                {t.headlineLines[2]}
-              </h1>
-
-              <p className="mt-4 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
-                {t.heroSubtext}
-              </p>
-
-              <div className="mt-7 sm:mt-8">
-                <LavaButton onClick={() => openSubscribe('email', '', 'premium')}>
-                  {t.subscribeCta}
-                </LavaButton>
-              </div>
-            </div>
-          </main>
-
-          {/* Intentional bottom breathing spacer above the crimson horizon arch */}
-          <div className="relative z-20 h-6 sm:h-10" aria-hidden="true" />
-        </section>
-
-        <LowerSections
-          language={language}
-          onChangeLanguage={setLanguage}
-          languageAria={t.languageAria}
-          landing={t.landing}
-          onOpenPlans={() => openSubscribe('plan', '', 'ads')}
-          onStartWithEmail={(email) => {
-            setLoginInitialEmail(email);
-            setLoginNotice('');
-            setLoginMode('register');
-            setLoginOpen(true);
-          }}
-          onOpenLogin={() => handleOpenAccountOrLogin(false)}
-          onSelectTitle={setSelectedTitle}
-        />
+          </>
+        )}
 
         <SubscribeModal
           open={subscribeOpen}
@@ -240,7 +400,10 @@ export default function App() {
           pendingAuthAction={pendingAuthAction}
           onClearPendingAuthAction={clearPendingAuthAction}
           onModeratorAuthenticated={setModeratorAuthenticated}
-          onAuthenticatedSuccess={() => setAccountOpen(true)}
+          onAuthenticatedSuccess={() => {
+            setBrowseLanding(false);
+            window.scrollTo({top: 0, behavior: 'smooth'});
+          }}
         />
 
         <AccountModal
@@ -260,7 +423,10 @@ export default function App() {
           language={language}
           onClose={() => setSelectedTitle(null)}
           onWatch={() => {
-            if (isAuthenticated) {
+            const current = selectedTitle;
+            if (isAuthenticated && isEmailVerified && current) {
+              handlePlayTitle(current);
+            } else if (isAuthenticated) {
               setAccountOpen(true);
             } else {
               openSubscribe('email', '', 'premium');
@@ -271,6 +437,14 @@ export default function App() {
           closeTrailerCta={t.landing.closeTrailerCta}
           castLabel={t.landing.castLabel}
           closeAria={t.subscribe.closeAria}
+        />
+
+        <CinemaPlayerModal
+          item={playerItem}
+          language={language}
+          copy={t.catalog.player}
+          closeAria={t.subscribe.closeAria}
+          onClose={() => setPlayerItem(null)}
         />
       </div>
     </MotionConfig>

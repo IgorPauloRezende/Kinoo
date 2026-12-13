@@ -14,6 +14,8 @@ interface HeaderControlsProps {
   accountLabel?: string;
   activeAvatarUrl?: string | null;
   activeDisplayName?: string;
+  catalogLabel?: string;
+  onOpenCatalog?: () => void;
 }
 
 export function HeaderControls({
@@ -26,6 +28,8 @@ export function HeaderControls({
   accountLabel = 'Perfil',
   activeAvatarUrl = null,
   activeDisplayName = '',
+  catalogLabel,
+  onOpenCatalog,
 }: HeaderControlsProps) {
   const [langOpen, setLangOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +123,16 @@ export function HeaderControls({
           )}
         </AnimatePresence>
       </div>
+
+      {isAuthenticated && catalogLabel && onOpenCatalog && (
+        <button
+          type="button"
+          onClick={onOpenCatalog}
+          className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-4 sm:px-5 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.04] hover:shadow-[0_0_32px_rgba(229,9,20,0.5)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span>{catalogLabel}</span>
+        </button>
+      )}
 
       {/* Netflix-style avatar trigger when signed in (no "Minha conta" text) or Sign In CTA */}
       {isAuthenticated ? (

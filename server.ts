@@ -4,10 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {
+  fetchCatalogShelves,
   fetchTitleDetails,
   fetchTrendingItems,
   resolveLang,
   searchTmdbItems,
+  type TmdbCatalogShelf,
+  type TmdbLang,
 } from './scripts/tmdbHelpers.ts';
 import {createAuthRouter} from './server/authRoutes.ts';
 import {apiCorsMiddleware} from './server/cors.ts';
@@ -43,6 +46,32 @@ async function startServer() {
   });
 
   app.use('/api', createAuthRouter());
+
+  const catalogCache = new Map<TmdbLang, {expiresAt: number; shelves: TmdbCatalogShelf[]}>();
+
+  app.get('/api/tmdb/catalog', async (req: Request, res: Response) => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({configured: false, shelves: []});
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const cached = catalogCache.get(lang);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({configured: true, shelves: cached.shelves});
+      return;
+    }
+
+    try {
+      const shelves = await fetchCatalogShelves(apiKey, lang);
+      catalogCache.set(lang, {expiresAt: Date.now() + 5 * 60 * 1000, shelves});
+      res.json({configured: true, shelves});
+    } catch (err) {
+      console.error('TMDB catalog fetch failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(502).json({configured: true, error: 'TMDB_CATALOG_FAILED', shelves: []});
+    }
+  });
 
   app.get('/api/tmdb/trending', async (req: Request, res: Response) => {
     const apiKey = getApiKey();

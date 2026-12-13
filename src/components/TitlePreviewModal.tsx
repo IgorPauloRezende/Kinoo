@@ -224,7 +224,7 @@ export function TitlePreviewModal({
   const heroImage = details?.backdrop ?? item?.backdrop ?? details?.poster ?? item?.poster ?? '';
   const trailerKey = details?.trailerKey;
   const cast = details?.cast ?? [];
-  const hasTitleLogo = Boolean(details?.titleLogo && !logoError);
+  const logoUrl = !logoError ? (details?.titleLogo ?? item?.titleLogo ?? '') : '';
   const controlLabels = TRAILER_CONTROL_LABELS[language];
 
   const originParam =
@@ -455,13 +455,14 @@ export function TitlePreviewModal({
                         Top {item.rank} Kinoo
                       </p>
 
-                      {hasTitleLogo && details?.titleLogo ? (
+                      <h2 id="title-preview-heading" className="sr-only">
+                        {title}
+                      </h2>
+
+                      {logoUrl && (
                         <div className="mt-2">
-                          <h2 id="title-preview-heading" className="sr-only">
-                            {title}
-                          </h2>
                           <img
-                            src={details.titleLogo}
+                            src={logoUrl}
                             alt={title}
                             decoding="async"
                             referrerPolicy="no-referrer"
@@ -469,13 +470,6 @@ export function TitlePreviewModal({
                             className="max-h-[78px] sm:max-h-[104px] max-w-[290px] sm:max-w-[390px] w-auto object-contain object-left select-none drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)] drop-shadow-[0_0_24px_rgba(255,255,255,0.12)]"
                           />
                         </div>
-                      ) : (
-                        <h2
-                          id="title-preview-heading"
-                          className="mt-1.5 font-display text-3xl sm:text-[40px] font-extrabold leading-[1.03] tracking-[-0.03em] text-white [text-wrap:balance] drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)]"
-                        >
-                          {title}
-                        </h2>
                       )}
 
                       <div className="mt-3.5 flex flex-wrap items-center gap-2 tabular-nums">

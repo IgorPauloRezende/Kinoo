@@ -197,13 +197,91 @@ export async function searchTmdbCatalog(
 
   if (pool.length === 0) return null;
 
+  const hydrateLogo = (item: TrendingItem): TrendingItem => {
+    if (item.titleLogo) return item;
+    const snapLogo = snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
+    return snapLogo ? {...item, titleLogo: snapLogo} : item;
+  };
+
   return pool
     .filter((item) => {
       const haystack = normalizeText(`${item.title} ${item.genre} ${item.synopsis}`);
       return haystack.includes(qNorm);
     })
-    .slice(0, 10)
-    .map((item, idx) => ({...item, rank: idx + 1}));
+    .slice(0, 18)
+    .map((item, idx) => hydrateLogo({...item, rank: idx + 1}));
+}
+
+export type CatalogShelfId =
+  | 'trending'
+  | 'popular_movies'
+  | 'acclaimed_series'
+  | 'critics_choice'
+  | 'action_scifi'
+  | 'thriller_mystery'
+  | 'animation_family';
+
+export interface TmdbCatalogShelf {
+  id: CatalogShelfId;
+  kind: 'ranked' | 'landscape';
+  items: TrendingItem[];
+}
+
+export async function fetchTmdbCatalog(
+  lang: Language,
+  signal?: AbortSignal,
+): Promise<TmdbCatalogShelf[] | null> {
+  const data = await fetchJsonEndpoint<{configured?: boolean; shelves?: TmdbCatalogShelf[]}>(
+    `/api/tmdb/catalog?lang=${lang}`,
+    signal,
+  );
+
+  if (data && data.configured !== false && Array.isArray(data.shelves) && data.shelves.length > 0) {
+    return data.shelves;
+  }
+
+  const snapshot = await loadStaticSnapshot();
+  if (signal?.aborted) return null;
+
+  if (snapshot) {
+    const hydrateLogo = (item: TrendingItem): TrendingItem => {
+      if (item.titleLogo) return item;
+      const snapLogo =
+        snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
+      return snapLogo ? {...item, titleLogo: snapLogo} : item;
+    };
+
+    const trendingAll = (snapshot.trending?.[lang]?.all ?? []).map(hydrateLogo);
+    const pool = (snapshot.catalog?.[lang] ?? []).map(hydrateLogo);
+    const movies = pool.filter((item) => item.mediaType === 'movie');
+    const series = pool.filter((item) => item.mediaType === 'tv');
+    const rawFallbackShelves: TmdbCatalogShelf[] = [
+      {id: 'trending', kind: 'ranked', items: trendingAll},
+      {id: 'popular_movies', kind: 'landscape', items: movies.slice(0, 16)},
+      {id: 'acclaimed_series', kind: 'landscape', items: series.slice(0, 16)},
+      {id: 'critics_choice', kind: 'landscape', items: pool.slice(0, 16)},
+    ];
+    const fallbackShelves = rawFallbackShelves.filter((shelf) => shelf.items.length > 0);
+    if (fallbackShelves.length > 0) return fallbackShelves;
+  }
+
+  // Last-resort client fallback via /api/tmdb/trending endpoints
+  const [trendingAll, trendingMovies, trendingTv] = await Promise.all([
+    fetchTmdbTrending(lang, 'all', signal),
+    fetchTmdbTrending(lang, 'movie', signal),
+    fetchTmdbTrending(lang, 'tv', signal),
+  ]);
+
+  const minimalShelves: TmdbCatalogShelf[] = [];
+  if (trendingAll?.length) minimalShelves.push({id: 'trending', kind: 'ranked', items: trendingAll});
+  if (trendingMovies?.length) {
+    minimalShelves.push({id: 'popular_movies', kind: 'landscape', items: trendingMovies});
+  }
+  if (trendingTv?.length) {
+    minimalShelves.push({id: 'acclaimed_series', kind: 'landscape', items: trendingTv});
+  }
+
+  return minimalShelves.length > 0 ? minimalShelves : null;
 }
 
 export async function fetchTmdbDetails(
