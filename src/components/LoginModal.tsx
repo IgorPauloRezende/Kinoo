@@ -10,7 +10,6 @@ import {
 } from 'firebase/auth';
 import {
   ArrowLeft,
-  Camera,
   Check,
   Eye,
   EyeOff,
@@ -21,8 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {type ChangeEvent, type FormEvent, useEffect, useId, useRef, useState} from 'react';
-import loginCinemaBackdrop from '../assets/images/login_cinema_backdrop_1797082568468.jpg';
+import {type FormEvent, useEffect, useId, useRef, useState} from 'react';
 import {type PendingAuthAction, useAuth} from '../context/AuthContext';
 import {
   MODERATOR_EMAIL,
@@ -41,9 +39,10 @@ import {
   validateResetTokenRequest,
   verifyOtpCodeRequest,
 } from '../lib/authApi';
-import {PRESET_AVATARS, compressProfileImage} from '../lib/avatars';
+import {PRESET_AVATARS} from '../lib/avatars';
 import {supabase} from '../lib/supabaseClient';
 import {KinooWordmark} from './KinooWordmark';
+import {LavaLampCanvas} from './LavaLampCanvas';
 import {ProfileAvatar} from './ProfileAvatar';
 
 export type AuthModalMode =
@@ -175,7 +174,6 @@ export function LoginModal({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [registerAvatarUrl, setRegisterAvatarUrl] = useState<string | null>(null);
-  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [pendingSessionPassword, setPendingSessionPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -206,7 +204,6 @@ export function LoginModal({
   );
   const wasOpenRef = useRef(false);
   const handledActionTokenRef = useRef<string | null>(null);
-  const registerFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isBusy = submittingMode !== null;
 
@@ -381,23 +378,6 @@ export function LoginModal({
     if (code === 'TOKEN_USED') return copy.confirmLinkUsedError;
     if (code === 'TOKEN_INVALID') return copy.confirmLinkInvalidError;
     return copy.genericError;
-  };
-
-  const handleRegisterPhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setError('');
-    setProcessingPhoto(true);
-    try {
-      const compressed = await compressProfileImage(file);
-      setRegisterAvatarUrl(compressed);
-    } catch {
-      setError(copy.avatarFormatError);
-    } finally {
-      setProcessingPhoto(false);
-    }
   };
 
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -811,19 +791,14 @@ export function LoginModal({
           transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black text-white"
         >
-          {/* Full-screen Netflix-style Dark Cinema Backdrop on tablet/desktop */}
-          <div aria-hidden="true" className="pointer-events-none fixed inset-0 hidden sm:block">
-            <img
-              src={loginCinemaBackdrop}
-              alt=""
-              className="h-full w-full object-cover opacity-55"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/45 to-black/95" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.72)_100%)]" />
+          {/* Full-screen Kinoo Crimson Lava Bubbles Backdrop */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden bg-black">
+            <LavaLampCanvas />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.68)_100%)]" />
           </div>
 
           {/* Netflix-style Top Header Bar */}
-          <header className="relative z-10 flex w-full items-center justify-between px-6 py-5 sm:px-12 sm:py-7">
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-6 py-4 sm:px-12 sm:py-6">
             <button
               type="button"
               onClick={resetAndClose}
@@ -844,13 +819,13 @@ export function LoginModal({
           </header>
 
           {/* Centered Netflix Authentication Panel */}
-          <main className="relative z-10 flex flex-1 items-start sm:items-center justify-center px-4 pb-12 pt-2 sm:px-6 sm:pb-16">
+          <main className="relative z-10 flex flex-1 items-start sm:items-center justify-center px-4 pb-8 pt-2 sm:px-6 sm:pb-10">
             <motion.div
               initial={{opacity: 0, y: 14}}
               animate={{opacity: 1, y: 0}}
               exit={{opacity: 0, y: 10}}
               transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-              className="w-full max-w-[450px] px-2 py-4 sm:rounded-[6px] sm:bg-black/78 sm:px-14 sm:py-12 sm:backdrop-blur-sm sm:shadow-[0_24px_80px_rgba(0,0,0,0.88)]"
+              className="w-full max-w-[450px] px-4 py-6 rounded-[8px] bg-black/78 backdrop-blur-md sm:px-12 sm:py-10 sm:shadow-[0_24px_80px_rgba(0,0,0,0.88)]"
             >
               <AnimatePresence mode="wait">
                 {mode === 'login' && (
@@ -874,7 +849,7 @@ export function LoginModal({
                       </p>
                     )}
 
-                    <form onSubmit={handleLoginSubmit} noValidate className="mt-7 space-y-4">
+                    <form onSubmit={handleLoginSubmit} noValidate className="mt-5 space-y-3.5">
                       <NetflixFloatingField
                         type="email"
                         value={email}
@@ -967,7 +942,7 @@ export function LoginModal({
                       </button>
                     </div>
 
-                    <div className="mt-7 space-y-4">
+                    <div className="mt-5 space-y-3">
                       <label className="inline-flex items-center gap-2.5 text-sm text-white/85 select-none cursor-pointer">
                         <input
                           type="checkbox"
@@ -1021,25 +996,18 @@ export function LoginModal({
                     <p className="mt-1.5 text-sm text-white/65">{copy.registerSubtitle}</p>
 
                     <form onSubmit={handleRegisterSubmit} noValidate className="mt-6 space-y-3.5">
-                      {/* Optional Netflix-style profile photo selector at sign up */}
+                      {/* Optional Netflix-style profile icon selector at sign up */}
                       <div className="pb-1">
                         <span className="block text-xs font-medium text-white/65 mb-2.5">
                           {copy.avatarSectionLabel}
                         </span>
-                        <input
-                          ref={registerFileInputRef}
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={handleRegisterPhotoChange}
-                          className="hidden"
-                        />
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
-                            onClick={() => registerFileInputRef.current?.click()}
-                            disabled={processingPhoto || isBusy}
-                            aria-label={copy.uploadPhotoButton}
-                            title={copy.uploadPhotoButton}
+                            onClick={() => setRegisterAvatarUrl(null)}
+                            disabled={isBusy}
+                            aria-label={copy.defaultAnimatedLabel}
+                            title={copy.defaultAnimatedLabel}
                             className="group relative shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                           >
                             <ProfileAvatar
@@ -1050,13 +1018,6 @@ export function LoginModal({
                               roundedClass="rounded-[4px]"
                               className="border border-white/25 transition-colors group-hover:border-white"
                             />
-                            <span className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/80 bg-black text-white shadow">
-                              {processingPhoto ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <Camera className="h-3 w-3" />
-                              )}
-                            </span>
                           </button>
 
                           <div className="flex flex-wrap items-center gap-2">

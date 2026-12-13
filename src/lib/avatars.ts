@@ -4,11 +4,35 @@ import avatarEmerald from '../assets/images/avatar_emerald_popcorn_1797082164651
 import avatarNoir from '../assets/images/avatar_obsidian_noir_1797082163279.jpg';
 import profileIconsCatalog from './profileIconsCatalog.json';
 
+export type ProfileIconCategoryId =
+  | 'classicos'
+  | 'stranger_things'
+  | 'la_casa_de_papel'
+  | 'the_witcher'
+  | 'orange_is_the_new_black'
+  | 'the_crown_drama'
+  | 'ficcao_misterio'
+  | 'animacao_adulta'
+  | 'principe_dragao_shera'
+  | 'voltron_carmen_skylanders'
+  | 'arcadia_cristal'
+  | 'infantil_familia'
+  | 'comedia_jovem'
+  | 'nosso_planeta_natureza'
+  | 'reality_musica';
+
 export interface ProfileIconOption {
   id: string;
   label: string;
   src: string;
+  category: ProfileIconCategoryId;
   zoomClass?: string;
+}
+
+export interface ProfileIconCategory {
+  id: ProfileIconCategoryId;
+  title: string;
+  icons: ReadonlyArray<ProfileIconOption>;
 }
 
 const CATALOG_ENTRIES = profileIconsCatalog as ReadonlyArray<{
@@ -17,10 +41,229 @@ const CATALOG_ENTRIES = profileIconsCatalog as ReadonlyArray<{
   width: number;
 }>;
 
+interface CategorySpec {
+  id: ProfileIconCategoryId;
+  titles: {
+    pt: string;
+    en: string;
+    es: string;
+  };
+  iconIds: ReadonlyArray<string>;
+}
+
+const CATEGORY_SPECS: ReadonlyArray<CategorySpec> = [
+  {
+    id: 'classicos',
+    titles: {
+      pt: 'Os Clássicos',
+      en: 'The Classics',
+      es: 'Los Clásicos',
+    },
+    iconIds: [
+      'zBr1CQ3', 'WM6zTNc', 'WK2idvp', 'APYSZGK', 'FyPs9Fv', 'QhKoEyB', 'cp0Xh0u',
+      'NxgX1hO', 'pfNi87l', 'wNuh9Ba', 'LJ9dB0T', 'aFRnBjW', '4CK4v6W', 'prnpovw',
+      '8XisEz1', 'p19PL8P', '6FgZxbi', 'WfPBb3K', 'OnOEIhZ', 'odfPpmC', 'wBbehpY',
+      'dk4Wyhp', 'AFN9X8K', 'WmB8jg2', 'kDoJa0M', 'YkyLA3e', 'BxsbBsu', 'jWWmZ4o',
+    ],
+  },
+  {
+    id: 'stranger_things',
+    titles: {
+      pt: 'Stranger Things',
+      en: 'Stranger Things',
+      es: 'Stranger Things',
+    },
+    iconIds: [
+      'VzyGtQt', 'CANzj7P', 'Lh1d2Iv', 'CjMherY', 'JdYIFkw', '4HP8NGK', '1SdlYmc',
+      'RjZiWZr', 'GqJYXyv', 'h3TdDQk', 'j5Q83Ob', '2Xn9a1H', 'eLZuR79', 'zYfYlE7',
+      'DAxiSyF', 'FZZGphW', 'HHddxKo',
+    ],
+  },
+  {
+    id: 'la_casa_de_papel',
+    titles: {
+      pt: 'La Casa de Papel',
+      en: 'Money Heist',
+      es: 'La Casa de Papel',
+    },
+    iconIds: ['ih6xvXa', 'siylyIN', 'Kkaeq84', 'R5tNjg0', '0tsTsw8', 'CwJgAqo', 'i9kgLpg'],
+  },
+  {
+    id: 'the_witcher',
+    titles: {
+      pt: 'The Witcher',
+      en: 'The Witcher',
+      es: 'The Witcher',
+    },
+    iconIds: ['xyYlCNi', 'cxjXa7S', 'KclrcPw', 'fCO4I1B', 'SMyax2O'],
+  },
+  {
+    id: 'orange_is_the_new_black',
+    titles: {
+      pt: 'Orange Is the New Black',
+      en: 'Orange Is the New Black',
+      es: 'Orange Is the New Black',
+    },
+    iconIds: [
+      'GyGZmke', 'E4ady6r', 'RIpn14T', 'M3A4efp', '488zHsI', '6m9QQ3d', 'DTQqnbN',
+      'XEQRNtc', 'fuMao0H', 'Jo6qKgc',
+    ],
+  },
+  {
+    id: 'the_crown_drama',
+    titles: {
+      pt: 'The Crown & Dramas',
+      en: 'The Crown & Dramas',
+      es: 'The Crown y Dramas',
+    },
+    iconIds: [
+      'VoOgmDk', 'XTIFwVV', 'HumsssB', '3HTt894', 'CJ6xeX2', 't1CWBoj', 'tY3gDBM',
+      'AEnnDzu', '4EpWE6H', 'vth7PBt', '5GW8AEy', 'F4E6L7c', 'EpNGsJr', 'IFhpAZQ',
+      '9u7HoBe', '6xvQLJZ', 'PUnmtVf', 'xQmG5kx', 'JE2sDKh', 'ZvH6qpn', 'GULR8QP',
+      'CVeu3Ry', 'HqpJk1t', 'P5xixqL', 'KGmPbzZ', 'ezKXO5r', 'BUhSCW8', 'roiEThv',
+    ],
+  },
+  {
+    id: 'ficcao_misterio',
+    titles: {
+      pt: 'Black Mirror, Ficção & Ação',
+      en: 'Black Mirror, Sci-Fi & Action',
+      es: 'Black Mirror, Ciencia Ficción y Acción',
+    },
+    iconIds: [
+      'kq6ELXg', 'erqh144', 'KnlPrNg', 'ccR9oO2', 'v2GNog0', '57Q2qzE', '9XgJgw3',
+      'Rh8hQPy', 'EUoIzxs', 'TIUUjEi', 'lfn5ppt', 'JpGzLyC', '5aI70l2', 'pdY1P5U',
+      'pcqZiyO', 'jpCFhWV', 'HChqj4X', 'DcTxHgK', 'AiGQewT', 't3eZyH5', 'bKUIgZ7',
+      'xKzGjFc', 'GJTw0i2',
+    ],
+  },
+  {
+    id: 'animacao_adulta',
+    titles: {
+      pt: 'Big Mouth, BoJack & Desencanto',
+      en: 'Big Mouth, BoJack & Disenchantment',
+      es: 'Big Mouth, BoJack y (Des)encanto',
+    },
+    iconIds: [
+      '1r9b1v6', '2TDBDRJ', 'u1DJo5h', 'w8p0Arf', 'URztdiE', 'oJjjfDr', '8rVCbDp',
+      'bq9INZJ', 's0eMiVe', 'sQtzYQV', 'xbNwu9t', 'PrlPHVI', 'WZMl9rm', '4EFiHC6',
+      'QVhPEj1', 'P7olE25', 'veAxJmY', 'lvpwoXL',
+    ],
+  },
+  {
+    id: 'principe_dragao_shera',
+    titles: {
+      pt: 'O Príncipe Dragão & She-Ra',
+      en: 'The Dragon Prince & She-Ra',
+      es: 'Príncipe de los Dragones y She-Ra',
+    },
+    iconIds: [
+      'ht2hiNi', '4aTOfLs', '9VX2XI5', 'tsBP63Y', 'DZvE7M5', 'stnadtw', 'QNCF9b9',
+      '3SycIUM', 'u6zXLig', 'wkagqCj', 'dxixjKh', 'A1QCYys', 'UKMYSKj', '2HgkxGM',
+      'QnhmfUC', 'FdP8OhZ', 'QkrPDpq', 'ay5uqWM', 'RGPayKA', 'dO1LjLs',
+    ],
+  },
+  {
+    id: 'voltron_carmen_skylanders',
+    titles: {
+      pt: 'Voltron, Carmen Sandiego & Skylanders',
+      en: 'Voltron, Carmen Sandiego & Skylanders',
+      es: 'Voltron, Carmen Sandiego y Skylanders',
+    },
+    iconIds: [
+      'U5Aima9', 'xBGWBjQ', 'bBKeCVv', 'VCU74jG', 'r3XvUd6', '3ZtRl1h', 'NkseE8G',
+      'NmdS8eT', 'WCUyEYj', 'oecmxZf', 'WKTGeaA', '6NDpYkk', 'f4O1czr', 'naOJbyA',
+      'EoSjS2Y', 'SBxVcG2', 'v4jDMfG', 'tkhYPDU', 'njoEt8J', 'ACHEsdh', 'hYkzmZj',
+      'o8KusRZ', '1AlInff', 'FmNA3Di', 'JNNQanR', 'hW5CKGC', 'xA7OId3', 'IosnqzG',
+      'mf6WP4D',
+    ],
+  },
+  {
+    id: 'arcadia_cristal',
+    titles: {
+      pt: 'Caçadores de Trolls & O Cristal Encantado',
+      en: 'Trollhunters & The Dark Crystal',
+      es: 'Trollhunters y El Cristal Encantado',
+    },
+    iconIds: [
+      'fPFQZP6', 'bQYJ3j2', 'Iki5qJq', 'JTlCoLo', 'E0WNa28', 'a8AZiRv', 'bdUPpjF',
+      'Wj9O64i', 'TOkfbVh', 'P8qZD6Y', '6115Vh1', '6iIUarA', 'lViU8jk', 'nGrlseY',
+      '2nusc60', 'xGVD1fh', 'ReuQyZ0', 'eQHooLm', 'AZBszLs', 'jKFveyk', 'y5Sk51I',
+      'uRrq2YA', 'ujKKqFc',
+    ],
+  },
+  {
+    id: 'infantil_familia',
+    titles: {
+      pt: 'Família & Infantil',
+      en: 'Kids & Family',
+      es: 'Infantil y Familia',
+    },
+    iconIds: [
+      'XSzYJIX', '9nWtdiZ', 'jcQ4tp7', '03Toblf', 'yhnwhe1', 'MLR0Ok2', 'hDczUXa',
+      'zrs2LGz', 'gBbRCL2', 'b8eMrMs', 'QLAh0E5', '9e1vhoB', 'x1Nu4Vz', 'r868qLv',
+      'Igqdb4Q', 'CzL4Sca', 'IkQ2XOi', '2DuaS2D', '9uic8GQ', 'BU2Bkjf', 'kE94yT1',
+      'vJ6wC9G', 'eWutiu3', 'Nj9cuxa', '3CeW28U', '7042hRD', 'XRerDoH', '89MaCuQ',
+      'XQ5uDGB', 'PWTu3Mh', '2mve2MK', 'IHnR5Fo', '2mcZOnB', '2HZX0Lu',
+    ],
+  },
+  {
+    id: 'comedia_jovem',
+    titles: {
+      pt: 'Comédia & Séries Jovens',
+      en: 'Comedy & Teen',
+      es: 'Comedia y Juveniles',
+    },
+    iconIds: [
+      'lliiZRp', 'ZAyj3n2', '6ZIfuJG', '1bOMmJI', 'adBh2wl', '9Wp7txC', 'g1c0Dnd',
+      'kz2ALK1', 'q439pdg', 'T9kO96O', 'q7aTU9q', 'n7EbguT', 'j7d4PaX', 'wYQRaaP',
+      'AEZWoxn', '9EmGORl', 'xaCN943', '2XYml5r', 'jchcK6t', 'oDZG29e', 'PuAGCyG',
+      'bIjfX6q', 'eB9PM6u', 'shFECfe', '5UxnQ4A', 'WmzsGXA', 'AVtM22g', 'JJ5Q3N9',
+      'CIlcNgj', '2zxAhqx', 'yv2LihI', 'xwlBspT', 'l5cGCgZ', 'AmfRm1D', 'by709tO',
+      'gkmgELj',
+    ],
+  },
+  {
+    id: 'nosso_planeta_natureza',
+    titles: {
+      pt: 'Nosso Planeta & Natureza',
+      en: 'Our Planet & Nature',
+      es: 'Nuestro Planeta y Naturaleza',
+    },
+    iconIds: [
+      'IiRIWTB', 'sjM1iul', 'wx5phjr', 'C39AF1P', 'PJNXrDK', 'naDQ1w2', 'pDaRujD',
+      'I9ns8dV', '2sIkxyH', 'HRL7WZB', 'lk6KMye', '4dIo1mc', 'VFVCfKq', 'Rezt0eb',
+      'SiJbrKS', '2VdEdvj', 'M07YrRe', '3ANStMe', 'ouJt7tr',
+    ],
+  },
+  {
+    id: 'reality_musica',
+    titles: {
+      pt: 'Reality, Culinária & Música',
+      en: 'Reality, Culinary & Music',
+      es: 'Reality, Cocina y Música',
+    },
+    iconIds: [
+      'anAMekG', 'ObgxjtI', 'OgA573Z', 'yqZo7bX', 'S1m2anG', 'adcsC09', 'mgCLKUO',
+      'oW50nTa', 'cYLT6nN', 'ik6iajw', 'wY0naAa', 'fIfmkFI', 'FY2NkRM', '7ukdmbV',
+      'HQMMwgh', 'fjB3rhK', 'TaKAofO', 'CEorPqU', 'Rchi9ja',
+    ],
+  },
+];
+
 function buildPublicAvatarUrl(file: string): string {
   const base = import.meta.env.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}avatars/${file}`;
+}
+
+const CATALOG_BY_ID = new Map(CATALOG_ENTRIES.map((entry) => [entry.id, entry]));
+
+const CATEGORY_LOOKUP = new Map<string, ProfileIconCategoryId>();
+for (const spec of CATEGORY_SPECS) {
+  for (const rawId of spec.iconIds) {
+    CATEGORY_LOOKUP.set(rawId, spec.id);
+  }
 }
 
 export const ALL_SITE_PROFILE_ICONS: ReadonlyArray<ProfileIconOption> = CATALOG_ENTRIES.map(
@@ -28,11 +271,46 @@ export const ALL_SITE_PROFILE_ICONS: ReadonlyArray<ProfileIconOption> = CATALOG_
     id: `icon:${entry.id}`,
     label: `Ícone ${index + 1}`,
     src: buildPublicAvatarUrl(entry.file),
+    category: CATEGORY_LOOKUP.get(entry.id) ?? 'classicos',
   }),
 );
 
-// Featured quick-access strip shown on Edit Profile and Register screens
-export const PRESET_AVATARS: ReadonlyArray<ProfileIconOption> = ALL_SITE_PROFILE_ICONS.slice(0, 6);
+const ICON_MAP = new Map<string, ProfileIconOption>(
+  ALL_SITE_PROFILE_ICONS.map((icon) => [icon.id, icon]),
+);
+
+const FEATURED_IDS = [
+  'icon:zBr1CQ3',
+  'icon:VzyGtQt',
+  'icon:ih6xvXa',
+  'icon:xyYlCNi',
+  'icon:U5Aima9',
+  'icon:XSzYJIX',
+];
+
+// Featured quick-access strip shown on Edit Profile, Add Profile, and Register screens
+export const PRESET_AVATARS: ReadonlyArray<ProfileIconOption> = FEATURED_IDS.map((id) =>
+  ICON_MAP.get(id),
+).filter((item): item is ProfileIconOption => Boolean(item));
+
+export function getProfileIconCategories(
+  locale: 'pt' | 'en' | 'es',
+): ReadonlyArray<ProfileIconCategory> {
+  return CATEGORY_SPECS.map((spec) => {
+    const icons = spec.iconIds
+      .map((rawId) => {
+        if (!CATALOG_BY_ID.has(rawId)) return null;
+        return ICON_MAP.get(`icon:${rawId}`) ?? null;
+      })
+      .filter((item): item is ProfileIconOption => Boolean(item));
+
+    return {
+      id: spec.id,
+      title: spec.titles[locale],
+      icons,
+    };
+  }).filter((category) => category.icons.length > 0);
+}
 
 const LEGACY_PRESETS: Record<string, {src: string; zoomClass?: string}> = {
   'preset:crimson': {src: avatarCrimson, zoomClass: 'scale-[1.36]'},
@@ -40,10 +318,6 @@ const LEGACY_PRESETS: Record<string, {src: string; zoomClass?: string}> = {
   'preset:cobalt': {src: avatarCobalt},
   'preset:emerald': {src: avatarEmerald},
 };
-
-const ICON_MAP = new Map<string, ProfileIconOption>(
-  ALL_SITE_PROFILE_ICONS.map((icon) => [icon.id, icon]),
-);
 
 export function resolveAvatarSource(avatarUrl?: string | null): {
   src: string;
@@ -63,58 +337,6 @@ export function resolveAvatarSource(avatarUrl?: string | null): {
     return legacyPreset;
   }
 
-  // Allow user-uploaded custom square photos saved as base64 data URLs
-  if (
-    trimmed.startsWith('data:image/jpeg;base64,') ||
-    trimmed.startsWith('data:image/png;base64,') ||
-    trimmed.startsWith('data:image/webp;base64,')
-  ) {
-    return {src: trimmed};
-  }
-
-  // Never render external third-party URLs (such as Google photoURL)
+  // Never render external third-party URLs or PC-uploaded files
   return null;
-}
-
-export async function compressProfileImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('INVALID_IMAGE_FILE');
-  }
-
-  const bitmapUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('IMAGE_LOAD_FAILED'));
-      el.src = bitmapUrl;
-    });
-
-    const targetSize = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = targetSize;
-    canvas.height = targetSize;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('CANVAS_UNAVAILABLE');
-    }
-
-    const side = Math.min(img.naturalWidth || targetSize, img.naturalHeight || targetSize);
-    const sx = Math.max(0, ((img.naturalWidth || side) - side) / 2);
-    const sy = Math.max(0, ((img.naturalHeight || side) - side) / 2);
-
-    ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
-
-    let dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-    if (dataUrl.length > 220_000) {
-      dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-    }
-    if (dataUrl.length > 250_000) {
-      throw new Error('IMAGE_TOO_LARGE');
-    }
-
-    return dataUrl;
-  } finally {
-    URL.revokeObjectURL(bitmapUrl);
-  }
 }

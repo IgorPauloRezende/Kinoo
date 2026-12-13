@@ -160,11 +160,12 @@ export interface Translations {
     emailLabel: string;
     planLabel: string;
     avatarSectionLabel: string;
-    uploadPhotoButton: string;
+    chooseIconButton: string;
     removePhotoButton: string;
     avatarPresetLabel: string;
     viewAllIconsButton: string;
-    avatarFormatError: string;
+    allCategoriesLabel: string;
+    defaultAnimatedLabel: string;
     avatarHint: string;
     saveProfileButton: string;
     profileSavedNotice: string;
@@ -369,13 +370,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Nome completo',
       emailLabel: 'E-mail',
       planLabel: 'Plano preferido',
-      avatarSectionLabel: 'Foto do perfil',
-      uploadPhotoButton: 'Enviar foto',
-      removePhotoButton: 'Remover',
-      avatarPresetLabel: 'Ou escolha um ícone Kinoo',
-      viewAllIconsButton: 'Ver todos',
-      avatarFormatError: 'Selecione uma imagem JPG, PNG ou WebP válida.',
-      avatarHint: 'Foto recortada em quadrado e exibida no topo do Kinoo.',
+      avatarSectionLabel: 'Ícone do perfil',
+      chooseIconButton: 'Escolher ícone',
+      removePhotoButton: 'Usar padrão animado',
+      avatarPresetLabel: 'Ícones rápidos',
+      viewAllIconsButton: 'Ver categorias',
+      allCategoriesLabel: 'Todas',
+      defaultAnimatedLabel: 'Padrão animado',
+      avatarHint: 'Escolha um ícone do Kinoo organizado por categoria.',
       saveProfileButton: 'Salvar perfil',
       profileSavedNotice: 'Perfil atualizado com sucesso.',
       sessionActiveNote: 'Sessão protegida com verificação ativa.',
@@ -635,13 +637,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Full name',
       emailLabel: 'Email',
       planLabel: 'Preferred plan',
-      avatarSectionLabel: 'Profile photo',
-      uploadPhotoButton: 'Upload photo',
-      removePhotoButton: 'Remove',
-      avatarPresetLabel: 'Or pick a Kinoo icon',
-      viewAllIconsButton: 'See all',
-      avatarFormatError: 'Please choose a valid JPG, PNG, or WebP image.',
-      avatarHint: 'Auto-cropped square avatar shown in your top bar.',
+      avatarSectionLabel: 'Profile icon',
+      chooseIconButton: 'Choose icon',
+      removePhotoButton: 'Use animated default',
+      avatarPresetLabel: 'Quick icons',
+      viewAllIconsButton: 'Browse categories',
+      allCategoriesLabel: 'All',
+      defaultAnimatedLabel: 'Animated default',
+      avatarHint: 'Pick a Kinoo profile icon organized by category.',
       saveProfileButton: 'Save profile',
       profileSavedNotice: 'Profile updated successfully.',
       sessionActiveNote: 'Session protected with verified authentication.',
@@ -891,13 +894,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Nombre completo',
       emailLabel: 'Correo electrónico',
       planLabel: 'Plan preferido',
-      avatarSectionLabel: 'Foto de perfil',
-      uploadPhotoButton: 'Subir foto',
-      removePhotoButton: 'Quitar',
-      avatarPresetLabel: 'O elige un ícono Kinoo',
-      viewAllIconsButton: 'Ver todos',
-      avatarFormatError: 'Selecciona una imagen JPG, PNG o WebP válida.',
-      avatarHint: 'Avatar cuadrado mostrado en la parte superior de Kinoo.',
+      avatarSectionLabel: 'Ícono de perfil',
+      chooseIconButton: 'Elegir ícono',
+      removePhotoButton: 'Usar predeterminado',
+      avatarPresetLabel: 'Íconos rápidos',
+      viewAllIconsButton: 'Ver categorías',
+      allCategoriesLabel: 'Todas',
+      defaultAnimatedLabel: 'Predeterminado animado',
+      avatarHint: 'Elige un ícono de Kinoo organizado por categoría.',
       saveProfileButton: 'Guardar perfil',
       profileSavedNotice: 'Perfil actualizado correctamente.',
       sessionActiveNote: 'Sesión protegida con verificación activa.',

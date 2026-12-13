@@ -1,24 +1,29 @@
 import {
   ArrowLeft,
-  Camera,
   Check,
   Loader2,
   LogOut,
   MailCheck,
   Pencil,
   Plus,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {type ChangeEvent, type FormEvent, useEffect, useRef, useState} from 'react';
+import {type FormEvent, useEffect, useMemo, useState} from 'react';
 import {type KinooProfile, useAuth} from '../context/AuthContext';
 import type {Translations} from '../i18n';
 import {resendConfirmationEmail, verifyOtpCodeRequest} from '../lib/authApi';
-import {ALL_SITE_PROFILE_ICONS, PRESET_AVATARS, compressProfileImage} from '../lib/avatars';
+import {
+  ALL_SITE_PROFILE_ICONS,
+  PRESET_AVATARS,
+  type ProfileIconCategoryId,
+  getProfileIconCategories,
+} from '../lib/avatars';
 import {KinooWordmark} from './KinooWordmark';
 import {ProfileAvatar} from './ProfileAvatar';
 
@@ -49,6 +54,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
 
   const [subView, setSubView] = useState<'choose' | 'edit' | 'add' | 'icons'>('choose');
   const [iconReturnView, setIconReturnView] = useState<'edit' | 'add'>('edit');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | ProfileIconCategoryId>('all');
   const [managing, setManaging] = useState(false);
 
   // Active draft state for Add / Edit profile
@@ -57,7 +63,6 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
   const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | null>(null);
   const [preferredPlan, setPreferredPlan] = useState<'ads' | 'standard' | 'premium'>('premium');
 
-  const [processingPhoto, setProcessingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
@@ -69,7 +74,14 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [gateNotice, setGateNotice] = useState('');
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const iconCategories = useMemo(() => getProfileIconCategories(language), [language]);
+  const visibleCategories = useMemo(
+    () =>
+      selectedCategory === 'all'
+        ? iconCategories
+        : iconCategories.filter((cat) => cat.id === selectedCategory),
+    [iconCategories, selectedCategory],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -121,28 +133,9 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
 
   const openIconsGallery = (from: 'edit' | 'add') => {
     setIconReturnView(from);
+    setSelectedCategory('all');
     setError('');
     setSubView('icons');
-  };
-
-  const handlePhotoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setError('');
-    setProcessingPhoto(true);
-    try {
-      const compressed = await compressProfileImage(file);
-      setDraftAvatarUrl(compressed);
-      if (subView === 'icons') {
-        setSubView(iconReturnView);
-      }
-    } catch {
-      setError(copy.avatarFormatError);
-    } finally {
-      setProcessingPhoto(false);
-    }
   };
 
   const handleCreateProfile = (e: FormEvent) => {
@@ -296,16 +289,8 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
             className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(229,9,20,0.09)_0%,rgba(0,0,0,0)_58%)]"
           />
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handlePhotoFileChange}
-            className="hidden"
-          />
-
           {/* Top Navigation Bar */}
-          <header className="relative z-10 flex w-full items-center justify-between px-6 py-5 sm:px-12 sm:py-7">
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-6 py-4 sm:px-12 sm:py-6">
             <button
               type="button"
               onClick={onClose}
@@ -344,7 +329,11 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
           </header>
 
           {/* Main Theater Stage */}
-          <main className="relative z-10 flex flex-1 items-center justify-center px-5 pb-14 pt-2 sm:px-10">
+          <main
+            className={`relative z-10 flex flex-1 justify-center px-5 sm:px-10 ${
+              subView === 'icons' ? 'items-start pb-12 pt-2' : 'items-center pb-8 pt-2'
+            }`}
+          >
             <AnimatePresence mode="wait">
               {!isEmailVerified && supabaseUser ? (
                 <motion.div
@@ -449,7 +438,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                   animate={{opacity: 1, scale: 1, y: 0}}
                   exit={{opacity: 0, scale: 0.97, y: -8}}
                   transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-[840px] rounded-2xl border border-white/[0.07] bg-[#0c0809]/92 px-6 py-12 sm:px-14 sm:py-16 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
+                  className="w-full max-w-[840px] rounded-2xl border border-white/[0.07] bg-[#0c0809]/92 px-6 py-9 sm:px-14 sm:py-12 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
                 >
                   <h1
                     id="account-modal-title"
@@ -458,7 +447,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                     {managing ? copy.manageProfilesButton : copy.chooseProfileTitle}
                   </h1>
 
-                  <div className="mt-10 sm:mt-12 flex flex-wrap items-start justify-center gap-6 sm:gap-8">
+                  <div className="mt-8 sm:mt-10 flex flex-wrap items-start justify-center gap-6 sm:gap-8">
                     {profiles.map((profile) => {
                       const isCurrent = activeProfile?.id === profile.id;
                       return (
@@ -528,7 +517,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                     )}
                   </div>
 
-                  <div className="mt-11 sm:mt-14 flex justify-center">
+                  <div className="mt-9 sm:mt-11 flex justify-center">
                     <button
                       type="button"
                       onClick={() => setManaging((prev) => !prev)}
@@ -588,97 +577,140 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                     </div>
                   </div>
 
-                  {/* Upload Own Photo Row */}
-                  <div className="mt-8">
-                    <h2 className="text-lg font-semibold text-white/90 mb-4">
-                      {copy.uploadPhotoButton}
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-4">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={processingPhoto}
-                        className="group flex h-28 w-28 sm:h-32 sm:w-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-white/30 bg-white/[0.04] text-white/75 transition-all hover:border-white hover:bg-white/[0.1] hover:text-white cursor-pointer"
-                      >
-                        {processingPhoto ? (
-                          <Loader2 className="h-7 w-7 animate-spin" />
-                        ) : (
-                          <Upload className="h-7 w-7 transition-transform group-hover:-translate-y-0.5" />
-                        )}
-                        <span className="px-2 text-center text-xs font-medium leading-tight">
-                          {copy.uploadPhotoButton}
+                  {/* Category Filter Tabs */}
+                  <nav
+                    aria-label={copy.avatarSectionLabel}
+                    className="no-scrollbar mt-5 flex items-center gap-5 overflow-x-auto border-b border-white/12 pb-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory('all')}
+                      className={`relative shrink-0 pb-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        selectedCategory === 'all'
+                          ? 'text-white'
+                          : 'text-white/50 hover:text-white/85'
+                      }`}
+                    >
+                      <span>
+                        {copy.allCategoriesLabel}{' '}
+                        <span className="text-xs text-white/40 tabular-nums">
+                          ({ALL_SITE_PROFILE_ICONS.length})
                         </span>
-                      </button>
-
-                      {/* Default Smiling Icon Option */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftAvatarUrl(null);
-                          setSubView(iconReturnView);
-                        }}
-                        aria-pressed={!draftAvatarUrl}
-                        className={`group relative h-28 w-28 sm:h-32 sm:w-32 overflow-hidden rounded-2xl border-2 transition-all hover:scale-105 cursor-pointer ${
-                          !draftAvatarUrl
-                            ? 'border-white shadow-[0_0_24px_rgba(255,255,255,0.2)]'
-                            : 'border-transparent hover:border-white/70'
-                        }`}
-                      >
-                        <ProfileAvatar
-                          avatarUrl={null}
-                          name={draftName}
-                          email={activeEmail}
-                          sizeClass="h-full w-full"
-                          roundedClass="rounded-none"
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Netflix-style Classic Kinoo Icons Grid (All 316 downloaded gallery icons) */}
-                  <div className="mt-10">
-                    <h2 className="text-lg font-semibold text-white/90 mb-4">
-                      {copy.avatarPresetLabel}{' '}
-                      <span className="text-sm font-normal text-white/50 tabular-nums">
-                        ({ALL_SITE_PROFILE_ICONS.length})
                       </span>
-                    </h2>
-                    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
-                      {ALL_SITE_PROFILE_ICONS.map((preset) => {
-                        const selected = draftAvatarUrl === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            onClick={() => {
-                              setDraftAvatarUrl(preset.id);
-                              setError('');
-                              setSubView(iconReturnView);
-                            }}
-                            title={preset.label}
-                            aria-label={preset.label}
-                            aria-pressed={selected}
-                            className="group cursor-pointer focus-visible:outline-none"
-                          >
-                            <div
-                              className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 bg-[#222222] transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
-                                selected
-                                  ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.45)]'
-                                  : 'border-transparent'
-                              }`}
+                      {selectedCategory === 'all' && (
+                        <span className="absolute inset-x-0 -bottom-[13px] h-0.5 bg-[#E50914]" />
+                      )}
+                    </button>
+
+                    {iconCategories.map((category) => {
+                      const active = selectedCategory === category.id;
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(category.id)}
+                          className={`relative shrink-0 pb-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                            active ? 'text-white' : 'text-white/50 hover:text-white/85'
+                          }`}
+                        >
+                          <span>
+                            {category.title}{' '}
+                            <span className="text-xs text-white/40 tabular-nums">
+                              ({category.icons.length})
+                            </span>
+                          </span>
+                          {active && (
+                            <span className="absolute inset-x-0 -bottom-[13px] h-0.5 bg-[#E50914]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </nav>
+
+                  {/* Categorized Kinoo Icons Sections */}
+                  <div className="mt-8 space-y-10">
+                    {visibleCategories.map((category) => (
+                      <section key={category.id}>
+                        <div className="mb-4 flex items-baseline justify-between gap-3">
+                          <h2 className="font-display text-lg sm:text-xl font-semibold tracking-tight text-white/95">
+                            {category.title}
+                          </h2>
+                          <span className="text-xs font-medium text-white/40 tabular-nums">
+                            {category.id === 'classicos'
+                              ? category.icons.length + 1
+                              : category.icons.length}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
+                          {category.id === 'classicos' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftAvatarUrl(null);
+                                setError('');
+                                setSubView(iconReturnView);
+                              }}
+                              title={copy.defaultAnimatedLabel}
+                              aria-label={copy.defaultAnimatedLabel}
+                              aria-pressed={!draftAvatarUrl}
+                              className="group cursor-pointer focus-visible:outline-none"
                             >
-                              <img
-                                src={preset.src}
-                                alt={preset.label}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                              <div
+                                className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 bg-[#8D050C] transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
+                                  !draftAvatarUrl
+                                    ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.5)]'
+                                    : 'border-transparent'
+                                }`}
+                              >
+                                <ProfileAvatar
+                                  avatarUrl={null}
+                                  name={draftName}
+                                  email={activeEmail}
+                                  sizeClass="h-full w-full"
+                                  roundedClass="rounded-none"
+                                />
+                              </div>
+                            </button>
+                          )}
+
+                          {category.icons.map((preset) => {
+                            const selected = draftAvatarUrl === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => {
+                                  setDraftAvatarUrl(preset.id);
+                                  setError('');
+                                  setSubView(iconReturnView);
+                                }}
+                                title={preset.label}
+                                aria-label={preset.label}
+                                aria-pressed={selected}
+                                className="group cursor-pointer focus-visible:outline-none"
+                              >
+                                <div
+                                  className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 bg-[#222222] transition-all duration-150 group-hover:scale-105 group-hover:border-white ${
+                                    selected
+                                      ? 'border-white shadow-[0_0_20px_rgba(229,9,20,0.45)]'
+                                      : 'border-transparent'
+                                  }`}
+                                >
+                                  <img
+                                    src={preset.src}
+                                    alt={preset.label}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover"
+                                  />
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ))}
                   </div>
                 </motion.div>
               ) : subView === 'add' ? (
@@ -723,15 +755,27 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                           </span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={processingPhoto}
-                          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
-                        >
-                          <Camera className="h-3.5 w-3.5" />
-                          <span>{copy.uploadPhotoButton}</span>
-                        </button>
+                        <div className="mt-3 flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openIconsGallery('add')}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{copy.chooseIconButton}</span>
+                          </button>
+
+                          {draftAvatarUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setDraftAvatarUrl(null)}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/50 transition-colors hover:text-[#ff6b71] cursor-pointer"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              <span>{copy.removePhotoButton}</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-5">
@@ -879,16 +923,12 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                         <div className="mt-3 flex flex-col gap-1.5">
                           <button
                             type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={processingPhoto || saving}
+                            onClick={() => openIconsGallery('edit')}
+                            disabled={saving}
                             className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
                           >
-                            {processingPhoto ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Camera className="h-3.5 w-3.5" />
-                            )}
-                            <span>{copy.uploadPhotoButton}</span>
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{copy.chooseIconButton}</span>
                           </button>
 
                           {draftAvatarUrl && (
@@ -898,7 +938,7 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
                               disabled={saving}
                               className="inline-flex items-center gap-1.5 text-xs font-medium text-white/50 transition-colors hover:text-[#ff6b71] cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <RotateCcw className="h-3.5 w-3.5" />
                               <span>{copy.removePhotoButton}</span>
                             </button>
                           )}

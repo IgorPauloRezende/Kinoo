@@ -5,7 +5,20 @@
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
 }
 
-html,
+:root {
+  color-scheme: dark;
+}
+
+html {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #000000;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
 body,
 #root {
   min-height: 100%;
@@ -13,8 +26,6 @@ body,
   padding: 0;
   background-color: #000000;
   font-family: var(--font-sans);
-  overflow-x: hidden;
-  scroll-behavior: smooth;
 }
 
 .no-scrollbar {

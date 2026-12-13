@@ -46,11 +46,26 @@ export default function App() {
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
 
   const t = TRANSLATIONS[language];
+  const anyModalOpen = subscribeOpen || loginOpen || accountOpen || Boolean(selectedTitle);
 
   useEffect(() => {
     document.documentElement.lang =
       language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en';
   }, [language]);
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+    };
+  }, [anyModalOpen]);
 
   // Open confirmation or password reset modal automatically when landing via email callback URL
   useEffect(() => {
