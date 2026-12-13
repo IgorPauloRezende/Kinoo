@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
 import {
   fetchTmdbCatalog,
@@ -159,7 +159,7 @@ function LandscapeTitleCard({
         fluidWidth ? 'w-full' : 'w-[248px] sm:w-[296px] shrink-0'
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0203] transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover/card:-translate-y-1 group-hover/card:border-[#E50914]/70 group-hover/card:shadow-[0_18px_40px_rgba(229,9,20,0.22)]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0203] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-[#E50914]/75 group-hover/card:shadow-[0_14px_34px_rgba(229,9,20,0.22)]">
         <button
           type="button"
           onClick={() => onSelect(item)}
@@ -258,6 +258,94 @@ function LandscapeTitleCard({
   );
 }
 
+function CatalogRankedCard({
+  item,
+  rank,
+  onSelect,
+}: {
+  item: TrendingItem;
+  rank: number;
+  onSelect: (item: TrendingItem) => void;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const rimGradId = `catalog-rank-rim-${uid}`;
+  const glowFilterId = `catalog-rank-glow-${uid}`;
+  const [imgError, setImgError] = useState(false);
+  const isDoubleDigit = rank >= 10;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item)}
+      aria-label={item.title}
+      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer ${
+        isDoubleDigit
+          ? 'w-[208px] sm:w-[244px] md:w-[258px] pl-10 sm:pl-11'
+          : 'w-[194px] sm:w-[228px] md:w-[240px] pl-6'
+      }`}
+    >
+      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-[#E50914] group-hover/card:shadow-[0_14px_38px_rgba(229,9,20,0.28)]">
+        {imgError || !(item.poster || item.backdrop) ? (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#250307] to-[#080102]">
+            <Film className="h-7 w-7 text-[#ff3b43]" />
+          </div>
+        ) : (
+          <img
+            src={item.poster || item.backdrop}
+            alt={item.title}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-105"
+          />
+        )}
+      </div>
+
+      {/* Sculptural Top-10 SVG numeral in front of the card matching Landing */}
+      <svg
+        viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-2.5 sm:bottom-3 z-30 overflow-visible select-none ${
+          isDoubleDigit
+            ? '-left-1.5 sm:-left-1 h-[96px] w-[98px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
+            : '-left-1 sm:-left-0.5 h-[102px] w-[76px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
+        }`}
+      >
+        <defs>
+          <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FF6B70" />
+            <stop offset="45%" stopColor="#E50914" />
+            <stop offset="100%" stopColor="#8A050D" />
+          </linearGradient>
+          <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
+            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#E50914" floodOpacity="0.45" />
+          </filter>
+        </defs>
+
+        <text
+          x={isDoubleDigit ? 50 : 36}
+          y="98"
+          textAnchor="middle"
+          fill="#040001"
+          stroke={`url(#${rimGradId})`}
+          strokeWidth="5.2"
+          strokeLinejoin="round"
+          paintOrder="stroke fill"
+          filter={`url(#${glowFilterId})`}
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          fontWeight={800}
+          fontSize={isDoubleDigit ? 88 : 98}
+          letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+        >
+          {rank}
+        </text>
+      </svg>
+    </button>
+  );
+}
+
 interface ShelfRowProps {
   title: string;
   kind: 'ranked' | 'landscape' | 'continue';
@@ -352,41 +440,19 @@ function CatalogShelfRow({
         <div
           ref={railRef}
           onScroll={syncScrollButtons}
-          className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto px-5 pb-3 pt-1 sm:px-10 md:px-14"
+          className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto overflow-y-hidden px-5 py-3 sm:px-10 md:px-14"
         >
           {items.map((item, idx) => {
             const inList = myListIds.has(item.id);
 
             if (kind === 'ranked') {
-              const displayRank = idx + 1;
               return (
-                <div
+                <CatalogRankedCard
                   key={`${title}-${item.id}`}
-                  className="group/card relative flex shrink-0 items-end pl-6 sm:pl-9"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none select-none font-display text-[88px] sm:text-[116px] font-black leading-[0.8] tracking-tighter text-transparent [-webkit-text-stroke:2px_rgba(229,9,20,0.82)] drop-shadow-[0_8px_20px_rgba(0,0,0,0.95)] tabular-nums -mr-4 sm:-mr-5 z-0 transition-transform duration-300 group-hover/card:scale-105"
-                  >
-                    {displayRank}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelect(item)}
-                    aria-label={item.title}
-                    className="relative z-10 h-[200px] w-[140px] sm:h-[246px] sm:w-[172px] overflow-hidden rounded-xl border border-white/10 bg-[#0d0203] transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover/card:-translate-y-1.5 group-hover/card:border-[#E50914]/70 group-hover/card:shadow-[0_18px_38px_rgba(229,9,20,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-                  >
-                    <img
-                      src={item.poster || item.backdrop}
-                      alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover/card:scale-105"
-                    />
-                  </button>
-                </div>
+                  item={item}
+                  rank={idx + 1}
+                  onSelect={onSelect}
+                />
               );
             }
 
@@ -1161,7 +1227,7 @@ export function CatalogScreen({
               <section
                 onMouseEnter={() => setHeroPaused(true)}
                 onMouseLeave={() => setHeroPaused(false)}
-                className="relative flex min-h-[76vh] sm:min-h-[82vh] w-full items-end overflow-hidden bg-black pt-24 pb-12 sm:pb-16"
+                className="relative flex h-[76vh] min-h-[520px] max-h-[820px] sm:h-[82vh] w-full items-end overflow-hidden bg-black pt-24 pb-12 sm:pb-16"
               >
                 <AnimatePresence mode="sync">
                   {heroBackdrop ? (
