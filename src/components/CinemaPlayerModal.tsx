@@ -228,7 +228,7 @@ export function CinemaPlayerModal({
                 className="h-full w-full object-cover object-center"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#161820] to-black">
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#161618] to-black">
                 <Film className="h-14 w-14 text-white/60" />
               </div>
             )}

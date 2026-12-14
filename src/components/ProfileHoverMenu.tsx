@@ -141,7 +141,7 @@ export function ProfileHoverMenu({
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: -4, scale: 0.98}}
               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-              className="w-[min(94vw,520px)] origin-top-right overflow-hidden rounded-2xl border border-white/[0.06] bg-[#181f28]/[0.82] p-6 sm:p-7 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_64px_rgba(0,0,0,0.72)]"
+              className="w-[min(94vw,520px)] origin-top-right overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-6 sm:p-7 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_64px_rgba(0,0,0,0.78)]"
             >
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-[0.88fr_1.12fr] sm:gap-0 sm:divide-x sm:divide-white/[0.14]">
                 {/* Left Column: Account Navigation & Language */}

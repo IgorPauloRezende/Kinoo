@@ -444,7 +444,7 @@ export function TitleDetailsPage({
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
               headerSolid
-                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#161c24]/[0.82] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
+                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.84] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
                 : 'rounded-none border-x border-b border-transparent bg-transparent'
             }`}
           />
@@ -488,7 +488,7 @@ export function TitleDetailsPage({
                     ? 'rgba(255, 255, 255, 0.32)'
                     : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
-                    ? 'rgba(18, 20, 26, 0.92)'
+                    ? 'rgba(20, 20, 22, 0.92)'
                     : 'rgba(0, 0, 0, 0)',
                 }}
                 transition={{
@@ -565,7 +565,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#181f28]/[0.84] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.78)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.82)]"
                   >
                     {isSearching ? (
                       <div className="space-y-2 p-2">
@@ -594,7 +594,7 @@ export function TitleDetailsPage({
                               src={hit.backdrop || hit.poster}
                               alt={hit.title}
                               referrerPolicy="no-referrer"
-                              className="h-10 w-16 shrink-0 rounded-md object-cover bg-[#14151a]"
+                              className="h-10 w-16 shrink-0 rounded-md object-cover bg-[#141416]"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs font-semibold text-white">
@@ -636,7 +636,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.07] bg-[#181f28]/[0.84] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.78)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
                   >
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
                       {copy.categoriesHeading}
@@ -1069,7 +1069,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-1.5 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
+                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-1.5 backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
                   >
                     {seasons.map((season) => {
                       const active = season.seasonNumber === selectedSeason;
@@ -1164,9 +1164,9 @@ export function TitleDetailsPage({
                         key={ep.episodeNumber}
                         type="button"
                         onClick={() => onPlayTitle(item)}
-                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#14141b] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0c0c0e]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#161618] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
-                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#14151a] sm:w-56">
+                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#141416] sm:w-56">
                           {ep.stillUrl ? (
                             <img
                               src={ep.stillUrl}
@@ -1177,7 +1177,7 @@ export function TitleDetailsPage({
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+                            <div className="flex h-full w-full items-center justify-center bg-[#141416]">
                               <Film className="h-6 w-6 text-white/50" />
                             </div>
                           )}

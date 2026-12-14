@@ -261,7 +261,7 @@ export function TitlePreviewModal({
             animate={{opacity: 1, scale: 1, y: 0}}
             exit={{opacity: 0, scale: 0.96, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0b0c10] shadow-[0_28px_90px_rgba(0,0,0,0.9)]"
+            className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0b0b0c] shadow-[0_28px_90px_rgba(0,0,0,0.9)]"
           >
             <button
               type="button"
@@ -273,7 +273,7 @@ export function TitlePreviewModal({
             </button>
 
             {/* Full-bleed atmospheric backdrop or chrome-free cinema trailer */}
-            <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#0e1015]">
+            <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#0e0e10]">
               {showTrailer && trailerKey ? (
                 <div className="relative h-full w-full overflow-hidden bg-black">
                   <iframe
@@ -297,7 +297,7 @@ export function TitlePreviewModal({
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/45 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/45 to-transparent"
                   />
 
                   <button
@@ -356,7 +356,7 @@ export function TitlePreviewModal({
                   </div>
                 </div>
               ) : imgError || !heroImage ? (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#161820] to-[#0b0c10] p-6 text-center">
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#161618] to-[#0b0b0c] p-6 text-center">
                   <Film className="h-9 w-9 text-white/60" />
                   {!isLoadingContent && (
                     <span className="font-display text-base font-bold text-white">{title}</span>
@@ -382,11 +382,11 @@ export function TitlePreviewModal({
                   {/* Deep obsidian fade melting poster/backdrop seamlessly into the content zone */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/45 via-45% to-black/20"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/45 via-45% to-black/20"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_18%_96%,rgba(11,12,16,0.92)_0%,rgba(11,12,16,0.45)_50%,transparent_80%)]"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_18%_96%,rgba(11,11,12,0.92)_0%,rgba(11,11,12,0.45)_50%,transparent_80%)]"
                   />
                   <div
                     aria-hidden="true"

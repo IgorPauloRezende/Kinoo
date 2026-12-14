@@ -187,7 +187,7 @@ export function LandscapeTitleCard({
               className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out group-hover/card:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+            <div className="flex h-full w-full items-center justify-center bg-[#141416]">
               <Film className="h-7 w-7 text-white/50" />
             </div>
           )}
@@ -321,9 +321,9 @@ function CatalogRankedCard({
           : 'w-[194px] sm:w-[228px] md:w-[240px] pl-6'
       }`}
     >
-      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0e0f14] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/50 group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0e0e10] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/50 group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
         {imgError || !(item.poster || item.backdrop) ? (
-          <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+          <div className="flex h-full w-full items-center justify-center bg-[#141416]">
             <Film className="h-7 w-7 text-white/50" />
           </div>
         ) : (
@@ -942,7 +942,7 @@ export function CatalogScreen({
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
               headerSolid || isSearchMode
-                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#161c24]/[0.82] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
+                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.84] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
                 : 'rounded-none border-x border-b border-transparent bg-transparent'
             }`}
           />
@@ -1019,7 +1019,7 @@ export function CatalogScreen({
                     ? 'rgba(255, 255, 255, 0.32)'
                     : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
-                    ? 'rgba(18, 20, 26, 0.92)'
+                    ? 'rgba(20, 20, 22, 0.92)'
                     : 'rgba(0, 0, 0, 0)',
                 }}
                 transition={{
@@ -1115,7 +1115,7 @@ export function CatalogScreen({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.07] bg-[#181f28]/[0.84] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.78)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
                   >
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
                       {copy.categoriesHeading}
