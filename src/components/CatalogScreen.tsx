@@ -23,7 +23,7 @@ import {
   type TmdbDetailsPayload,
 } from '../lib/tmdbClient';
 import type {AccountModalLaunch} from './AccountModal';
-import {KinooMonogram} from './KinooWordmark';
+import {KinooScrollLogo} from './KinooWordmark';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 
 export type CatalogNavSection = 'home' | 'series' | 'movies' | 'trending' | 'myList';
@@ -964,7 +964,7 @@ export function CatalogScreen({
               aria-label={homeAria}
               className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooMonogram className="h-6 w-auto sm:h-7" />
+              <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-6 sm:h-7" />
             </button>
 
             <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">

@@ -33,7 +33,7 @@ import {
   type CatalogNavSection,
   LandscapeTitleCard,
 } from './CatalogScreen';
-import {KinooMonogram, KinooWordmark} from './KinooWordmark';
+import {KinooScrollLogo, KinooWordmark} from './KinooWordmark';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 
 export type TitleReaction = 'like' | 'dislike' | null;
@@ -460,7 +460,7 @@ export function TitleDetailsPage({
               aria-label={homeAria}
               className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooMonogram className="h-6 w-auto sm:h-7" />
+              <KinooScrollLogo expanded={headerSolid} heightClass="h-6 sm:h-7" />
             </button>
 
             <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
