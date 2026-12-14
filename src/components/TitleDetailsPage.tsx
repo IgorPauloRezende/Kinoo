@@ -671,9 +671,12 @@ export function TitleDetailsPage({
               type="button"
               onClick={() => onBackToCatalog('myList', 'all')}
               aria-label={copy.myListShortcutAria}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="group flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
-              <Bookmark className="h-[18px] w-[18px]" strokeWidth={2} />
+              <Bookmark
+                className="h-[18px] w-[18px] transition-[fill] duration-150 group-hover:fill-current"
+                strokeWidth={2}
+              />
             </button>
 
             <ProfileHoverMenu
@@ -1191,7 +1194,7 @@ export function TitleDetailsPage({
                             className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                           >
                             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg">
-                              <Play className="h-4 w-4 fill-current translate-x-0.5" />
+                              <Play className="h-4 w-4 fill-current translate-x-[1px]" />
                             </span>
                           </div>
                         </div>

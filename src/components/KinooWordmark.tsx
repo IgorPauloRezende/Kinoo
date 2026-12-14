@@ -325,3 +325,149 @@ export function KinooScrollLogo({
   );
 }
 
+export function KinooRefreshLoader({className = 'h-24 w-24 sm:h-28 sm:w-28'}: {className?: string}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const bodyGradId = `kinoo-loader-body-${uid}`;
+  const arcGradId = `kinoo-loader-arc-${uid}`;
+  const auraGradId = `kinoo-loader-aura-${uid}`;
+  const glowFilterId = `kinoo-loader-glow-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Kinoo"
+      className={className}
+    >
+      <defs>
+        <radialGradient id={auraGradId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#E50914" stopOpacity="0.28" />
+          <stop offset="55%" stopColor="#E50914" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+
+        <linearGradient
+          id={bodyGradId}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="8"
+          x2="0"
+          y2="54"
+        >
+          <stop offset="0%" stopColor="#FF2E36" />
+          <stop offset="52%" stopColor="#E50914" />
+          <stop offset="100%" stopColor="#B8050D" />
+        </linearGradient>
+
+        <linearGradient id={arcGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.9" />
+          <stop offset="35%" stopColor="#FF2E36" stopOpacity="1" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </linearGradient>
+
+        <filter id={glowFilterId} x="-35%" y="-35%" width="170%" height="170%">
+          <feGaussianBlur stdDeviation="2.4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Ambient radial cinema halo */}
+      <motion.circle
+        cx="60"
+        cy="60"
+        r="52"
+        fill={`url(#${auraGradId})`}
+        animate={{opacity: [0.6, 1, 0.6], scale: [0.96, 1.04, 0.96]}}
+        transition={{duration: 2.2, repeat: Infinity, ease: 'easeInOut'}}
+      />
+
+      {/* Subtle neutral track ring */}
+      <circle
+        cx="60"
+        cy="60"
+        r="46"
+        stroke="rgba(255,255,255,0.09)"
+        strokeWidth="2"
+      />
+
+      {/* Sweeping luminous SVG comet arc */}
+      <circle
+        cx="60"
+        cy="60"
+        r="46"
+        stroke={`url(#${arcGradId})`}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeDasharray="78 212"
+        filter={`url(#${glowFilterId})`}
+      >
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          from="0 60 60"
+          to="360 60 60"
+          dur="1.25s"
+          repeatCount="indefinite"
+        />
+      </circle>
+
+      {/* Counter-rotating faint inner ring shimmer */}
+      <circle
+        cx="60"
+        cy="60"
+        r="39"
+        stroke="rgba(255,255,255,0.06)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeDasharray="24 220"
+      >
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          from="360 60 60"
+          to="0 60 60"
+          dur="2.4s"
+          repeatCount="indefinite"
+        />
+      </circle>
+
+      {/* Stylized K drawn stroke-by-stroke */}
+      <g transform="translate(33.5, 28.5)">
+        <motion.path
+          d="M 12 15.5 L 12 48"
+          stroke={`url(#${bodyGradId})`}
+          strokeWidth="12"
+          strokeLinecap="round"
+          initial={{pathLength: 0, opacity: 0.25}}
+          animate={{pathLength: 1, opacity: 1}}
+          transition={{duration: 0.42, ease: [0.22, 1, 0.36, 1]}}
+        />
+        <motion.path
+          d="M 40.5 15.5 L 15.5 36.5"
+          stroke={`url(#${bodyGradId})`}
+          strokeWidth="11.5"
+          strokeLinecap="round"
+          initial={{pathLength: 0, opacity: 0.25}}
+          animate={{pathLength: 1, opacity: 1}}
+          transition={{duration: 0.36, delay: 0.14, ease: [0.22, 1, 0.36, 1]}}
+        />
+        <motion.path
+          d="M 25.5 28.5 L 41.5 48.2"
+          stroke={`url(#${bodyGradId})`}
+          strokeWidth="11.5"
+          strokeLinecap="round"
+          initial={{pathLength: 0, opacity: 0.25}}
+          animate={{pathLength: 1, opacity: 1}}
+          transition={{duration: 0.36, delay: 0.26, ease: [0.22, 1, 0.36, 1]}}
+        />
+      </g>
+    </svg>
+  );
+}
+
+

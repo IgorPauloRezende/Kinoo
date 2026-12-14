@@ -209,7 +209,7 @@ export function LandscapeTitleCard({
               aria-label={`${watchLabel}: ${item.title}`}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform duration-150 hover:scale-110 hover:bg-white/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
             >
-              <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
+              <Play className="h-3.5 w-3.5 fill-current translate-x-[1px]" />
             </button>
             <span
               role="tooltip"
@@ -1187,15 +1187,17 @@ export function CatalogScreen({
                 window.scrollTo({top: 0, behavior: 'smooth'});
               }}
               aria-label={copy.myListShortcutAria}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+              className={`group flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                 navSection === 'myList' && !isSearchMode
                   ? 'bg-white text-black'
                   : 'text-white/80 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Bookmark
-                className={`h-[18px] w-[18px] ${
-                  navSection === 'myList' && !isSearchMode ? 'fill-current' : ''
+                className={`h-[18px] w-[18px] transition-[fill] duration-150 ${
+                  navSection === 'myList' && !isSearchMode
+                    ? 'fill-current'
+                    : 'group-hover:fill-current'
                 }`}
                 strokeWidth={2}
               />

@@ -1,4 +1,4 @@
-import {MotionConfig} from 'motion/react';
+import {AnimatePresence, motion, MotionConfig} from 'motion/react';
 import {useCallback, useEffect, useState} from 'react';
 import {AccountModal, type AccountModalLaunch} from './components/AccountModal';
 import {
@@ -9,7 +9,7 @@ import {
 } from './components/CatalogScreen';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
-import {KinooMonogram, KinooWordmark} from './components/KinooWordmark';
+import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
 import {LavaLampCanvas} from './components/LavaLampCanvas';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
@@ -421,13 +421,23 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-hidden bg-black text-white">
+        <AnimatePresence>
+          {authLoading && (
+            <motion.div
+              key="kinoo-refresh-splash"
+              aria-busy="true"
+              initial={{opacity: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 0.35, ease: [0.22, 1, 0.36, 1]}}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black pointer-events-none"
+            >
+              <KinooRefreshLoader />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {authLoading ? (
-          <div
-            aria-busy="true"
-            className="flex min-h-dvh w-full items-center justify-center bg-black"
-          >
-            <KinooMonogram className="h-12 w-auto animate-pulse" />
-          </div>
+          <div className="min-h-dvh w-full bg-black" />
         ) : showCatalogScreen ? (
           detailsTitle ? (
             <TitleDetailsPage
