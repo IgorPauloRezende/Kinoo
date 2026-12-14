@@ -454,13 +454,13 @@ export function TitleDetailsPage({
               <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 lg:gap-2">
               {navItems.map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="py-1 text-[13.5px] font-medium text-white/70 transition-colors duration-200 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+                  className="flex h-8 items-center justify-center rounded-full px-3 lg:px-4 text-[13.5px] font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
                 >
                   {nav.label}
                 </button>

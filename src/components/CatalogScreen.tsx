@@ -958,7 +958,7 @@ export function CatalogScreen({
               <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 lg:gap-2">
               {navItems.map((nav) => {
                 const active = navSection === nav.id && !isSearchMode;
                 return (
@@ -970,17 +970,64 @@ export function CatalogScreen({
                       setSearchQuery('');
                       window.scrollTo({top: 0, behavior: 'smooth'});
                     }}
-                    className={`relative py-1 text-[13.5px] font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm ${
-                      active ? 'text-white font-semibold' : 'text-white/65 hover:text-white'
+                    className={`relative flex h-8 items-center justify-center rounded-full px-3 lg:px-4 text-[13.5px] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] ${
+                      active
+                        ? 'text-white font-semibold'
+                        : 'font-medium text-white/65 hover:bg-white/[0.06] hover:text-white'
                     }`}
                   >
-                    <span>{nav.label}</span>
                     {active && (
-                      <motion.span
-                        layoutId="catalog-nav-underline"
-                        className="absolute inset-x-0 -bottom-1 h-0.5 bg-[#E50914]"
-                      />
+                      <>
+                        {/* Overhead crimson trapezoid light emitter + downward spotlight wash */}
+                        <motion.span
+                          layoutId="catalog-nav-spotlight"
+                          transition={{type: 'spring', stiffness: 420, damping: 34}}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-1/2 -top-[11px] z-20 flex -translate-x-1/2 flex-col items-center"
+                        >
+                          <svg
+                            viewBox="0 0 26 4"
+                            fill="none"
+                            className="relative z-10 h-[3.5px] w-[26px] drop-shadow-[0_1px_4px_rgba(229,9,20,0.85)]"
+                          >
+                            <defs>
+                              <linearGradient
+                                id={`nav-lamp-red-${nav.id}`}
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="4"
+                                gradientUnits="userSpaceOnUse"
+                              >
+                                <stop offset="0%" stopColor="#FF333B" />
+                                <stop offset="100%" stopColor="#C80710" />
+                              </linearGradient>
+                            </defs>
+                            <path
+                              d="M2.2 0.25C2.35 0.08 2.55 0 2.75 0H23.25C23.45 0 23.65 0.08 23.8 0.25L25.9 3.4C26.05 3.65 25.88 4 25.58 4H0.42C0.12 4 -0.05 3.65 0.1 3.4L2.2 0.25Z"
+                              fill={`url(#nav-lamp-red-${nav.id})`}
+                            />
+                          </svg>
+
+                          {/* Tight red bloom directly beneath emitter */}
+                          <span className="pointer-events-none -mt-0.5 h-3.5 w-9 rounded-full bg-[#E50914]/65 blur-[5px]" />
+
+                          {/* Soft conical ambient light spilling onto the pill */}
+                          <span className="pointer-events-none -mt-3 h-10 w-16 bg-[radial-gradient(ellipse_62%_82%_at_50%_0%,rgba(229,9,20,0.46)_0%,rgba(229,9,20,0.16)_52%,transparent_82%)] blur-[2px]" />
+                        </motion.span>
+
+                        {/* Frosted active pill receiving the top-down crimson illumination */}
+                        <motion.span
+                          layoutId="catalog-nav-pill"
+                          transition={{type: 'spring', stiffness: 420, damping: 34}}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_2px_10px_rgba(0,0,0,0.28)]"
+                        >
+                          <span className="absolute inset-0 bg-[radial-gradient(ellipse_78%_72%_at_50%_0%,rgba(229,9,20,0.3)_0%,rgba(229,9,20,0.08)_55%,transparent_100%)]" />
+                        </motion.span>
+                      </>
                     )}
+                    <span className="relative z-10">{nav.label}</span>
                   </button>
                 );
               })}
@@ -1172,7 +1219,7 @@ export function CatalogScreen({
         </div>
 
         {/* Mobile sub-nav strip */}
-        <div className="no-scrollbar flex md:hidden items-center gap-4 overflow-x-auto border-t border-white/5 px-5 py-2">
+        <div className="no-scrollbar flex md:hidden items-center gap-1.5 overflow-x-auto border-t border-white/10 px-4 py-2">
           {navItems.map((nav) => {
             const active = navSection === nav.id && !isSearchMode;
             return (
@@ -1184,11 +1231,41 @@ export function CatalogScreen({
                   setSearchQuery('');
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
-                className={`text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'text-[#ff4d55] font-semibold' : 'text-white/70'
+                className={`relative flex h-7 items-center justify-center rounded-full px-3 text-xs whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+                  active ? 'text-white font-semibold' : 'font-medium text-white/65 hover:text-white'
                 }`}
               >
-                {nav.label}
+                {active && (
+                  <>
+                    <motion.span
+                      layoutId="catalog-nav-mobile-spotlight"
+                      transition={{type: 'spring', stiffness: 420, damping: 34}}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 -top-[8px] z-20 flex -translate-x-1/2 flex-col items-center"
+                    >
+                      <svg
+                        viewBox="0 0 22 4"
+                        fill="none"
+                        className="relative z-10 h-[3px] w-[22px] drop-shadow-[0_1px_3px_rgba(229,9,20,0.85)]"
+                      >
+                        <path
+                          d="M2 0.25C2.12 0.08 2.3 0 2.5 0H19.5C19.7 0 19.88 0.08 20 0.25L21.9 3.4C22.05 3.65 21.88 4 21.6 4H0.4C0.12 4 -0.05 3.65 0.1 3.4L2 0.25Z"
+                          fill="#E50914"
+                        />
+                      </svg>
+                      <span className="pointer-events-none -mt-0.5 h-6 w-12 bg-[radial-gradient(ellipse_62%_82%_at_50%_0%,rgba(229,9,20,0.44)_0%,rgba(229,9,20,0.14)_52%,transparent_82%)] blur-[2px]" />
+                    </motion.span>
+                    <motion.span
+                      layoutId="catalog-nav-mobile-pill"
+                      transition={{type: 'spring', stiffness: 420, damping: 34}}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 overflow-hidden rounded-full bg-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                    >
+                      <span className="absolute inset-0 bg-[radial-gradient(ellipse_78%_72%_at_50%_0%,rgba(229,9,20,0.28)_0%,transparent_100%)]" />
+                    </motion.span>
+                  </>
+                )}
+                <span className="relative z-10">{nav.label}</span>
               </button>
             );
           })}
