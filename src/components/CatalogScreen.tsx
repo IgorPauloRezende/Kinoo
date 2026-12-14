@@ -1303,7 +1303,9 @@ export function CatalogScreen({
           </section>
         ) : isLoading ? (
           <div>
-            <div className="t-card-skeleton h-[72vh] min-h-[480px] w-full" />
+            <div className="px-4 pt-16 sm:px-6 sm:pt-[70px] md:px-7">
+              <div className="t-card-skeleton h-[70vh] min-h-[480px] max-h-[760px] sm:h-[76vh] w-full rounded-2xl sm:rounded-[26px] border border-white/10" />
+            </div>
             <div className="mt-8 space-y-8 px-4 sm:px-6 md:px-7">
               {Array.from({length: 3}).map((_, rowIdx) => (
                 <div key={rowIdx} className="space-y-3">
@@ -1334,40 +1336,41 @@ export function CatalogScreen({
           </section>
         ) : (
           <>
-            {/* Auto-advancing Cinema Hero Billboard */}
+            {/* Auto-advancing Framed Cinema Hero Billboard */}
             {activeFeatured && navSection !== 'myList' && (
-              <section
-                onMouseEnter={() => setHeroPaused(true)}
-                onMouseLeave={() => setHeroPaused(false)}
-                className="relative flex h-[76vh] min-h-[520px] max-h-[820px] sm:h-[82vh] w-full items-end overflow-hidden bg-black pt-24 pb-12 sm:pb-16"
-              >
-                <AnimatePresence mode="sync">
-                  {heroBackdrop ? (
-                    <motion.img
-                      key={`${activeFeatured.id}-${heroBackdrop}`}
-                      src={heroBackdrop}
-                      alt={heroTitle}
-                      referrerPolicy="no-referrer"
-                      initial={{opacity: 0, scale: 1.03}}
-                      animate={{opacity: 1, scale: 1}}
-                      exit={{opacity: 0}}
-                      transition={{duration: 0.9, ease: [0.22, 1, 0.36, 1]}}
-                      className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
-                    />
-                  ) : null}
-                </AnimatePresence>
+              <div className="px-4 pt-16 sm:px-6 sm:pt-[70px] md:px-7">
+                <section
+                  onMouseEnter={() => setHeroPaused(true)}
+                  onMouseLeave={() => setHeroPaused(false)}
+                  className="relative flex h-[70vh] min-h-[480px] max-h-[760px] sm:h-[76vh] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-8 pt-10 sm:pb-11 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
+                >
+                  <AnimatePresence mode="sync">
+                    {heroBackdrop ? (
+                      <motion.img
+                        key={`${activeFeatured.id}-${heroBackdrop}`}
+                        src={heroBackdrop}
+                        alt={heroTitle}
+                        referrerPolicy="no-referrer"
+                        initial={{opacity: 0, scale: 1.03}}
+                        animate={{opacity: 1, scale: 1}}
+                        exit={{opacity: 0}}
+                        transition={{duration: 0.9, ease: [0.22, 1, 0.36, 1]}}
+                        className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
+                      />
+                    ) : null}
+                  </AnimatePresence>
 
-                {/* Contrast scrims */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/65 via-45% to-transparent"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/35 via-38% to-transparent"
-                />
+                  {/* Soft bottom-left contrast scrims preserving vivid photography */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 via-42% to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 via-36% to-transparent"
+                  />
 
-                <div className="relative z-10 flex w-full items-end justify-between gap-6 px-4 sm:px-6 md:px-7">
+                  <div className="relative z-10 flex w-full items-end justify-between gap-6 px-6 sm:px-10 md:px-12">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeFeatured.id}
@@ -1437,11 +1440,11 @@ export function CatalogScreen({
                         </p>
                       )}
 
-                      <div className="mt-6 flex flex-wrap items-center gap-3">
+                      <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
                         <button
                           type="button"
                           onClick={() => onPlayTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3 text-sm font-semibold tracking-wide text-black shadow-[0_6px_26px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.03] hover:bg-white/90 hover:shadow-[0_8px_34px_rgba(255,255,255,0.3)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-semibold tracking-wide text-black shadow-[0_6px_22px_rgba(0,0,0,0.35)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.02] hover:bg-white/90 hover:shadow-[0_8px_28px_rgba(0,0,0,0.45)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                         >
                           <Play className="h-4 w-4 fill-current" />
                           <span>{copy.watchNow}</span>
@@ -1450,7 +1453,7 @@ export function CatalogScreen({
                         <button
                           type="button"
                           onClick={() => onSelectTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.1] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/45 hover:bg-white/[0.16] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.2] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/30 hover:bg-white/[0.28] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                         >
                           <Info className="h-4 w-4" />
                           <span>{copy.moreInfo}</span>
@@ -1461,10 +1464,10 @@ export function CatalogScreen({
                           onClick={() => onToggleMyList(activeFeatured)}
                           aria-label={featuredInList ? copy.addedToList : copy.addToList}
                           title={featuredInList ? copy.addedToList : copy.addToList}
-                          className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                          className={`flex h-10 w-10 items-center justify-center rounded-xl border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                             featuredInList
                               ? 'border-white bg-white text-black'
-                              : 'border-white/25 bg-black/55 text-white hover:border-white/60'
+                              : 'border-white/15 bg-white/[0.2] text-white hover:border-white/30 hover:bg-white/[0.28]'
                           }`}
                         >
                           {featuredInList ? (
@@ -1499,13 +1502,14 @@ export function CatalogScreen({
                     </div>
                   )}
                 </div>
-              </section>
+                </section>
+              </div>
             )}
 
             {/* Genre Filter Bar */}
             <div
               className={`w-full px-4 sm:px-6 md:px-7 ${
-                navSection === 'myList' || !activeFeatured ? 'pt-28 sm:pt-32' : '-mt-3'
+                navSection === 'myList' || !activeFeatured ? 'pt-28 sm:pt-32' : 'mt-5 sm:mt-6'
               } relative z-20`}
             >
               {navSection === 'myList' && (
