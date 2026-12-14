@@ -28,14 +28,26 @@ import {
 import {KinooWordmark} from './KinooWordmark';
 import {ProfileAvatar} from './ProfileAvatar';
 
+export interface AccountModalLaunch {
+  view?: 'choose' | 'edit' | 'add' | 'icons';
+  managing?: boolean;
+}
+
 interface AccountModalProps {
   open: boolean;
   onClose: () => void;
   copy: Translations['login'];
   plans: Translations['subscribe']['plans'];
+  initialLaunch?: AccountModalLaunch | null;
 }
 
-export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
+export function AccountModal({
+  open,
+  onClose,
+  copy,
+  plans,
+  initialLaunch,
+}: AccountModalProps) {
   const {
     supabaseUser,
     moderatorUser,
@@ -86,12 +98,37 @@ export function AccountModal({open, onClose, copy, plans}: AccountModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    setSubView('choose');
-    setManaging(false);
     setError('');
     setGateNotice('');
     setPreferredPlan(memberAccount?.preferredPlan ?? 'premium');
-  }, [open, memberAccount?.preferredPlan]);
+
+    const requestedView = initialLaunch?.view;
+    if (requestedView === 'add') {
+      setDraftName('');
+      setDraftAvatarUrl(null);
+      setManaging(false);
+      setSubView('add');
+      return;
+    }
+
+    if ((requestedView === 'edit' || requestedView === 'icons') && activeProfile) {
+      setEditingProfileId(activeProfile.id);
+      setDraftName(activeProfile.name);
+      setDraftAvatarUrl(activeProfile.avatarUrl);
+      setManaging(false);
+      if (requestedView === 'icons') {
+        setIconReturnView('edit');
+        setSelectedCategory('all');
+        setSubView('icons');
+      } else {
+        setSubView('edit');
+      }
+      return;
+    }
+
+    setManaging(Boolean(initialLaunch?.managing));
+    setSubView('choose');
+  }, [open, initialLaunch, activeProfile, memberAccount?.preferredPlan]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;

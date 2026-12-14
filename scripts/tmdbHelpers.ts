@@ -127,6 +127,29 @@ export interface TmdbMappedItem {
   titleLogo?: string;
 }
 
+export interface TmdbSeasonSummary {
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+}
+
+export interface TmdbEpisodeItem {
+  episodeNumber: number;
+  name: string;
+  overview: string;
+  runtime?: number;
+  stillUrl?: string;
+  airDate?: string;
+}
+
+export interface TmdbSeasonPayload {
+  configured: boolean;
+  seasonNumber: number;
+  name?: string;
+  overview?: string;
+  episodes: TmdbEpisodeItem[];
+}
+
 export interface TmdbTitleDetails {
   configured: boolean;
   title?: string;
@@ -142,6 +165,11 @@ export interface TmdbTitleDetails {
   titleLogo?: string;
   trailerKey?: string;
   cast: string[];
+  directors?: string[];
+  studios?: string[];
+  originalLanguage?: string;
+  seasons?: TmdbSeasonSummary[];
+  recommendations?: TmdbMappedItem[];
 }
 
 export interface TmdbSnapshot {
@@ -611,8 +639,8 @@ export async function fetchTitleDetails(
 ): Promise<TmdbTitleDetails> {
   const appendToResponse =
     mediaType === 'movie'
-      ? 'videos,credits,images,release_dates'
-      : 'videos,credits,images,content_ratings';
+      ? 'videos,credits,images,release_dates,recommendations'
+      : 'videos,credits,images,content_ratings,recommendations';
   const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
 
   const details = await fetchTmdbJson<{
@@ -626,14 +654,19 @@ export async function fetchTitleDetails(
     first_air_date?: string;
     runtime?: number;
     number_of_seasons?: number;
+    original_language?: string;
     genres?: Array<{id: number; name: string}>;
     vote_average?: number;
     tagline?: string;
+    created_by?: Array<{name?: string}>;
+    production_companies?: Array<{name?: string}>;
+    seasons?: Array<{season_number?: number; name?: string; episode_count?: number}>;
     videos?: {
       results?: Array<{key?: string; site?: string; type?: string; official?: boolean}>;
     };
     credits?: {
       cast?: Array<{name?: string}>;
+      crew?: Array<{name?: string; job?: string}>;
     };
     images?: {
       logos?: TmdbLogoItem[];
@@ -646,6 +679,9 @@ export async function fetchTitleDetails(
     };
     content_ratings?: {
       results?: Array<{iso_3166_1?: string; rating?: string}>;
+    };
+    recommendations?: {
+      results?: TmdbRawItem[];
     };
   }>(
     `/${mediaType}/${id}`,
@@ -690,7 +726,56 @@ export async function fetchTitleDetails(
   const cast = (details.credits?.cast ?? [])
     .map((c) => c.name?.trim())
     .filter((name): name is string => Boolean(name))
-    .slice(0, 4);
+    .slice(0, 8);
+
+  const rawDirectors =
+    mediaType === 'tv' && Array.isArray(details.created_by) && details.created_by.length > 0
+      ? details.created_by.map((c) => c.name?.trim())
+      : (details.credits?.crew ?? [])
+          .filter((member) => member.job === 'Director')
+          .map((member) => member.name?.trim());
+  const directors = Array.from(
+    new Set(rawDirectors.filter((name): name is string => Boolean(name))),
+  ).slice(0, 4);
+
+  const studios = Array.from(
+    new Set(
+      (details.production_companies ?? [])
+        .map((co) => co.name?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ).slice(0, 4);
+
+  const seasons: TmdbSeasonSummary[] =
+    mediaType === 'tv'
+      ? (details.seasons ?? [])
+          .filter(
+            (s): s is {season_number: number; name?: string; episode_count?: number} =>
+              typeof s.season_number === 'number' && s.season_number > 0,
+          )
+          .map((s) => ({
+            seasonNumber: s.season_number,
+            name:
+              s.name?.trim() ||
+              (lang === 'en'
+                ? `Season ${s.season_number}`
+                : `Temporada ${s.season_number}`),
+            episodeCount: typeof s.episode_count === 'number' ? s.episode_count : 0,
+          }))
+      : [];
+
+  const rawRecs = (details.recommendations?.results ?? [])
+    .map((r, idx) =>
+      mapRawItem(
+        r,
+        idx + 1,
+        r.media_type === 'movie' || r.media_type === 'tv' ? r.media_type : mediaType,
+        lang,
+      ),
+    )
+    .filter((item): item is TmdbMappedItem => Boolean(item && item.backdrop && item.id !== `${mediaType}-${details.id}`))
+    .slice(0, 12);
+  const recommendations = await enrichItemsWithTitleLogos(apiKey, rawRecs, lang);
 
   const typeLabel =
     lang === 'en'
@@ -708,7 +793,7 @@ export async function fetchTitleDetails(
   const genreNames = (details.genres ?? [])
     .map((g) => g.name.trim())
     .filter(Boolean)
-    .slice(0, 2);
+    .slice(0, 3);
 
   const dateStr = details.release_date || details.first_air_date || '';
   const year = /^\d{4}/.test(dateStr) ? dateStr.slice(0, 4) : undefined;
@@ -731,5 +816,59 @@ export async function fetchTitleDetails(
     titleLogo: pickTitleLogo(details.images?.logos, lang),
     trailerKey,
     cast,
+    directors,
+    studios,
+    originalLanguage: details.original_language?.toUpperCase(),
+    seasons,
+    recommendations,
+  };
+}
+
+export async function fetchTvSeasonEpisodes(
+  apiKey: string,
+  tvId: number | string,
+  seasonNumber: number | string,
+  lang: TmdbLang,
+): Promise<TmdbSeasonPayload> {
+  const data = await fetchTmdbJson<{
+    season_number?: number;
+    name?: string;
+    overview?: string;
+    episodes?: Array<{
+      episode_number?: number;
+      name?: string;
+      overview?: string;
+      runtime?: number | null;
+      still_path?: string | null;
+      air_date?: string;
+    }>;
+  }>(`/tv/${tvId}/season/${seasonNumber}`, {language: LANG_MAP[lang]}, apiKey);
+
+  const fallbackEpPrefix = lang === 'en' ? 'Episode' : lang === 'es' ? 'Episodio' : 'Episódio';
+  const fallbackOverview =
+    lang === 'en'
+      ? 'Available to stream in high definition on Kinoo.'
+      : lang === 'es'
+        ? 'Disponible para ver en alta definición en Kinoo.'
+        : 'Disponível para assistir em alta definição na Kinoo.';
+
+  const episodes: TmdbEpisodeItem[] = (data.episodes ?? [])
+    .filter((ep) => typeof ep.episode_number === 'number' && ep.episode_number > 0)
+    .map((ep) => ({
+      episodeNumber: ep.episode_number as number,
+      name: (ep.name || '').trim() || `${fallbackEpPrefix} ${ep.episode_number}`,
+      overview: (ep.overview || '').trim() || fallbackOverview,
+      runtime: typeof ep.runtime === 'number' && ep.runtime > 0 ? ep.runtime : undefined,
+      stillUrl: sanitizeImagePath(ep.still_path, 'w780'),
+      airDate: ep.air_date || undefined,
+    }));
+
+  return {
+    configured: true,
+    seasonNumber:
+      typeof data.season_number === 'number' ? data.season_number : Number(seasonNumber) || 1,
+    name: (data.name || '').trim() || undefined,
+    overview: (data.overview || '').trim() || undefined,
+    episodes,
   };
 }

@@ -1,5 +1,28 @@
 import type {Language, TrendingItem} from '../i18n';
 
+export interface TmdbSeasonSummary {
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+}
+
+export interface TmdbEpisodeItem {
+  episodeNumber: number;
+  name: string;
+  overview: string;
+  runtime?: number;
+  stillUrl?: string;
+  airDate?: string;
+}
+
+export interface TmdbSeasonPayload {
+  configured?: boolean;
+  seasonNumber: number;
+  name?: string;
+  overview?: string;
+  episodes: TmdbEpisodeItem[];
+}
+
 export interface TmdbDetailsPayload {
   configured?: boolean;
   title?: string;
@@ -15,6 +38,11 @@ export interface TmdbDetailsPayload {
   titleLogo?: string;
   trailerKey?: string;
   cast?: string[];
+  directors?: string[];
+  studios?: string[];
+  originalLanguage?: string;
+  seasons?: TmdbSeasonSummary[];
+  recommendations?: TrendingItem[];
 }
 
 interface TmdbSnapshotPayload {
@@ -302,4 +330,22 @@ export async function fetchTmdbDetails(
   const snapshot = await loadStaticSnapshot();
   if (signal?.aborted) return null;
   return snapshot?.details?.[`${mediaType}-${tmdbId}`]?.[lang] ?? null;
+}
+
+export async function fetchTmdbSeason(
+  tvId: number,
+  seasonNumber: number,
+  lang: Language,
+  signal?: AbortSignal,
+): Promise<TmdbSeasonPayload | null> {
+  const data = await fetchJsonEndpoint<TmdbSeasonPayload>(
+    `/api/tmdb/tv/${tvId}/season/${seasonNumber}?lang=${lang}`,
+    signal,
+  );
+
+  if (data && data.configured !== false && Array.isArray(data.episodes)) {
+    return data;
+  }
+
+  return null;
 }

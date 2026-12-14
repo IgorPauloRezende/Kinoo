@@ -1,7 +1,11 @@
 import {MotionConfig} from 'motion/react';
 import {useCallback, useEffect, useState} from 'react';
-import {AccountModal} from './components/AccountModal';
-import {CatalogScreen, type ContinueWatchingEntry} from './components/CatalogScreen';
+import {AccountModal, type AccountModalLaunch} from './components/AccountModal';
+import {
+  type CatalogNavSection,
+  CatalogScreen,
+  type ContinueWatchingEntry,
+} from './components/CatalogScreen';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooWordmark} from './components/KinooWordmark';
@@ -10,6 +14,7 @@ import {LavaLampCanvas} from './components/LavaLampCanvas';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
 import {LowerSections} from './components/LowerSections';
 import {type ModalStep, SubscribeModal} from './components/SubscribeModal';
+import {TitleDetailsPage, type TitleReaction} from './components/TitleDetailsPage';
 import {TitlePreviewModal} from './components/TitlePreviewModal';
 import {useAuth} from './context/AuthContext';
 import {TRANSLATIONS, type TrendingItem} from './i18n';
@@ -81,6 +86,41 @@ function writeStoredContinueWatching(
   }
 }
 
+function getProfileReactionsKey(email: string, profileId: string): string {
+  return `kinoo:reactions:v1:${email.trim().toLowerCase()}:${profileId}`;
+}
+
+function readStoredReactions(
+  email: string | null,
+  profileId: string,
+): Record<string, TitleReaction> {
+  if (typeof window === 'undefined' || !email) return {};
+  try {
+    const raw = window.localStorage.getItem(getProfileReactionsKey(email, profileId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, TitleReaction>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredReactions(
+  email: string | null,
+  profileId: string,
+  reactions: Record<string, TitleReaction>,
+): void {
+  if (typeof window === 'undefined' || !email) return;
+  try {
+    window.localStorage.setItem(
+      getProfileReactionsKey(email, profileId),
+      JSON.stringify(reactions),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function App() {
   const {
     language,
@@ -109,13 +149,17 @@ export default function App() {
   const [loginInitialEmail, setLoginInitialEmail] = useState('');
   const [loginNotice, setLoginNotice] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountLaunch, setAccountLaunch] = useState<AccountModalLaunch | null>(null);
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
+  const [detailsTitle, setDetailsTitle] = useState<TrendingItem | null>(null);
+  const [catalogSection, setCatalogSection] = useState<CatalogNavSection>('home');
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
   const [browseLanding, setBrowseLanding] = useState(false);
 
   const profileStorageId = activeProfile?.id ?? 'primary';
   const [myList, setMyList] = useState<TrendingItem[]>([]);
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingEntry[]>([]);
+  const [reactions, setReactions] = useState<Record<string, TitleReaction>>({});
 
   const t = TRANSLATIONS[language];
   const showCatalogScreen = Boolean(isAuthenticated && isEmailVerified && !browseLanding);
@@ -129,12 +173,14 @@ export default function App() {
   useEffect(() => {
     if (!isAuthenticated) {
       setBrowseLanding(false);
+      setDetailsTitle(null);
     }
   }, [isAuthenticated]);
 
   useEffect(() => {
     setMyList(readStoredMyList(activeEmail, profileStorageId));
     setContinueWatching(readStoredContinueWatching(activeEmail, profileStorageId));
+    setReactions(readStoredReactions(activeEmail, profileStorageId));
   }, [activeEmail, profileStorageId]);
 
   const handleToggleMyList = useCallback(
@@ -148,6 +194,40 @@ export default function App() {
     },
     [activeEmail, profileStorageId],
   );
+
+  const handleSetReaction = useCallback(
+    (item: TrendingItem, reaction: TitleReaction) => {
+      setReactions((prev) => {
+        const next = {...prev};
+        if (reaction === null) {
+          delete next[item.id];
+        } else {
+          next[item.id] = reaction;
+        }
+        writeStoredReactions(activeEmail, profileStorageId, next);
+        return next;
+      });
+    },
+    [activeEmail, profileStorageId],
+  );
+
+  const handleOpenDetailsPage = useCallback((item: TrendingItem) => {
+    setDetailsTitle(item);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }, []);
+
+  const openAccountWithLaunch = useCallback((launch?: AccountModalLaunch) => {
+    setAccountLaunch(launch ?? null);
+    setAccountOpen(true);
+  }, []);
+
+  const handleBackFromDetails = useCallback((targetSection?: CatalogNavSection) => {
+    if (targetSection) {
+      setCatalogSection(targetSection);
+    }
+    setDetailsTitle(null);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }, []);
 
   const handlePlayTitle = useCallback(
     (item: TrendingItem) => {
@@ -237,27 +317,60 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-hidden bg-black text-white">
         {showCatalogScreen ? (
-          <CatalogScreen
-            language={language}
-            onChangeLanguage={setLanguage}
-            copy={t.catalog}
-            homeAria={t.homeAria}
-            activeAvatarUrl={activeAvatarUrl}
-            activeDisplayName={activeDisplayName || activeEmail || ''}
-            myList={myList}
-            continueWatching={continueWatching}
-            onToggleMyList={handleToggleMyList}
-            onSelectTitle={setSelectedTitle}
-            onPlayTitle={handlePlayTitle}
-            onOpenAccount={() => setAccountOpen(true)}
-            onViewLanding={() => {
-              setBrowseLanding(true);
-              window.scrollTo({top: 0, behavior: 'smooth'});
-            }}
-            onSignOut={() => {
-              void signOutAll();
-            }}
-          />
+          detailsTitle ? (
+            <TitleDetailsPage
+              item={detailsTitle}
+              language={language}
+              onChangeLanguage={setLanguage}
+              copy={t.catalog}
+              homeAria={t.homeAria}
+              activeAvatarUrl={activeAvatarUrl}
+              activeDisplayName={activeDisplayName || activeEmail || ''}
+              myList={myList}
+              reaction={reactions[detailsTitle.id] ?? null}
+              onSetReaction={handleSetReaction}
+              onToggleMyList={handleToggleMyList}
+              onPlayTitle={handlePlayTitle}
+              onSelectTitle={handleOpenDetailsPage}
+              onBackToCatalog={handleBackFromDetails}
+              onOpenAccount={openAccountWithLaunch}
+              onViewLanding={() => {
+                setDetailsTitle(null);
+                setBrowseLanding(true);
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}
+              onSignOut={() => {
+                setDetailsTitle(null);
+                void signOutAll();
+              }}
+            />
+          ) : (
+            <CatalogScreen
+              language={language}
+              onChangeLanguage={setLanguage}
+              copy={t.catalog}
+              homeAria={t.homeAria}
+              activeAvatarUrl={activeAvatarUrl}
+              activeDisplayName={activeDisplayName || activeEmail || ''}
+              myList={myList}
+              continueWatching={continueWatching}
+              navSection={catalogSection}
+              onChangeNavSection={setCatalogSection}
+              onToggleMyList={handleToggleMyList}
+              onSelectTitle={handleOpenDetailsPage}
+              onPlayTitle={handlePlayTitle}
+              onOpenAccount={openAccountWithLaunch}
+              onViewLanding={() => {
+                setDetailsTitle(null);
+                setBrowseLanding(true);
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}
+              onSignOut={() => {
+                setDetailsTitle(null);
+                void signOutAll();
+              }}
+            />
+          )
         ) : (
           <>
             {/* Hero section with scoped WebGL2 metaball lava lamp background */}
@@ -307,6 +420,20 @@ export default function App() {
                         }
                       : undefined
                   }
+                  profileMenuCopy={isAuthenticated ? t.catalog.profileMenu : undefined}
+                  onOpenAccountLaunch={openAccountWithLaunch}
+                  onOpenMyList={
+                    isAuthenticated && isEmailVerified
+                      ? () => {
+                          setCatalogSection('myList');
+                          setBrowseLanding(false);
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }
+                      : undefined
+                  }
+                  onSignOut={() => {
+                    void signOutAll();
+                  }}
                 />
               </header>
 
@@ -408,8 +535,10 @@ export default function App() {
 
         <AccountModal
           open={accountOpen}
+          initialLaunch={accountLaunch}
           onClose={() => {
             setAccountOpen(false);
+            setAccountLaunch(null);
             if (window.location.hash.toLowerCase() === '#/conta') {
               window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
             }

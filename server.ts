@@ -7,10 +7,12 @@ import {
   fetchCatalogShelves,
   fetchTitleDetails,
   fetchTrendingItems,
+  fetchTvSeasonEpisodes,
   resolveLang,
   searchTmdbItems,
   type TmdbCatalogShelf,
   type TmdbLang,
+  type TmdbSeasonPayload,
 } from './scripts/tmdbHelpers.ts';
 import {createAuthRouter} from './server/authRoutes.ts';
 import {apiCorsMiddleware} from './server/cors.ts';
@@ -141,6 +143,40 @@ async function startServer() {
     } catch (err) {
       console.error('TMDB details fetch failed:', err instanceof Error ? err.message : 'unknown');
       res.status(502).json({configured: true, error: 'TMDB_DETAILS_FAILED'});
+    }
+  });
+
+  const seasonCache = new Map<string, {expiresAt: number; payload: TmdbSeasonPayload}>();
+
+  app.get('/api/tmdb/tv/:id/season/:season', async (req: Request, res: Response) => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({configured: false, episodes: []});
+      return;
+    }
+
+    const rawId = req.params.id;
+    const rawSeason = req.params.season;
+    if (!/^\d{1,10}$/.test(rawId) || !/^\d{1,3}$/.test(rawSeason)) {
+      res.status(400).json({error: 'INVALID_PARAMS'});
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const cacheKey = `${rawId}:${rawSeason}:${lang}`;
+    const cached = seasonCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json(cached.payload);
+      return;
+    }
+
+    try {
+      const payload = await fetchTvSeasonEpisodes(apiKey, rawId, rawSeason, lang);
+      seasonCache.set(cacheKey, {expiresAt: Date.now() + 10 * 60 * 1000, payload});
+      res.json(payload);
+    } catch (err) {
+      console.error('TMDB season fetch failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(502).json({configured: true, error: 'TMDB_SEASON_FAILED', episodes: []});
     }
   });
 

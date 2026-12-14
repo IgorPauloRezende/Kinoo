@@ -1,22 +1,18 @@
 import {
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Film,
-  Home,
   Info,
-  LogOut,
   Play,
   Plus,
   Search,
   Star,
-  UserCog,
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
-import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
+import type {Language, Translations, TrendingItem} from '../i18n';
 import {
   fetchTmdbCatalog,
   fetchTmdbDetails,
@@ -24,8 +20,9 @@ import {
   type TmdbCatalogShelf,
   type TmdbDetailsPayload,
 } from '../lib/tmdbClient';
+import type {AccountModalLaunch} from './AccountModal';
 import {KinooWordmark} from './KinooWordmark';
-import {ProfileAvatar} from './ProfileAvatar';
+import {ProfileHoverMenu} from './ProfileHoverMenu';
 
 export type CatalogNavSection = 'home' | 'series' | 'movies' | 'trending' | 'myList';
 export type CatalogGenreFilter =
@@ -52,10 +49,12 @@ interface CatalogScreenProps {
   activeDisplayName: string;
   myList: TrendingItem[];
   continueWatching: ContinueWatchingEntry[];
+  navSection?: CatalogNavSection;
+  onChangeNavSection?: (section: CatalogNavSection) => void;
   onToggleMyList: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
   onPlayTitle: (item: TrendingItem) => void;
-  onOpenAccount: () => void;
+  onOpenAccount: (launch?: AccountModalLaunch) => void;
   onViewLanding: () => void;
   onSignOut: () => void;
 }
@@ -120,7 +119,7 @@ function preloadImageUrl(url: string): Promise<boolean> {
   });
 }
 
-interface LandscapeTitleCardProps {
+export interface LandscapeTitleCardProps {
   item: TrendingItem;
   inList: boolean;
   progress?: number;
@@ -130,12 +129,16 @@ interface LandscapeTitleCardProps {
   infoLabel: string;
   addLabel: string;
   addedLabel: string;
+  playTooltip: string;
+  listTooltip: string;
+  inListTooltip: string;
+  detailsTooltip: string;
   onPlay: (item: TrendingItem) => void;
   onSelect: (item: TrendingItem) => void;
   onToggleList: (item: TrendingItem) => void;
 }
 
-function LandscapeTitleCard({
+export function LandscapeTitleCard({
   item,
   inList,
   progress = 0,
@@ -145,6 +148,10 @@ function LandscapeTitleCard({
   infoLabel,
   addLabel,
   addedLabel,
+  playTooltip,
+  listTooltip,
+  inListTooltip,
+  detailsTooltip,
   onPlay,
   onSelect,
   onToggleList,
@@ -186,45 +193,71 @@ function LandscapeTitleCard({
           />
         </button>
 
-        {/* Quick hover actions */}
+        {/* Quick hover actions with crisp Prime-style hover tooltips underneath */}
         <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 group-focus-within/card:opacity-100">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlay(item);
-            }}
-            aria-label={`${watchLabel}: ${item.title}`}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914] text-white shadow-lg transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer"
-          >
-            <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleList(item);
-            }}
-            aria-label={inList ? addedLabel : addLabel}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-110 active:scale-95 cursor-pointer ${
-              inList
-                ? 'border-[#E50914] bg-[#E50914]/25 text-white'
-                : 'border-white/25 bg-black/75 text-white hover:border-white'
-            }`}
-          >
-            {inList ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(item);
-            }}
-            aria-label={`${infoLabel}: ${item.title}`}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white backdrop-blur-md transition-transform duration-150 hover:scale-110 hover:border-white active:scale-95 cursor-pointer"
-          >
-            <Info className="h-3.5 w-3.5" />
-          </button>
+          <div className="relative group/btn">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlay(item);
+              }}
+              aria-label={`${watchLabel}: ${item.title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914] text-white shadow-lg transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+            >
+              {playTooltip}
+            </span>
+          </div>
+
+          <div className="relative group/btn">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleList(item);
+              }}
+              aria-label={inList ? addedLabel : addLabel}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                inList
+                  ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                  : 'border-white/25 bg-black/75 text-white hover:border-white'
+              }`}
+            >
+              {inList ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+            >
+              {inList ? inListTooltip : listTooltip}
+            </span>
+          </div>
+
+          <div className="relative group/btn">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(item);
+              }}
+              aria-label={`${infoLabel}: ${item.title}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white backdrop-blur-md transition-transform duration-150 hover:scale-110 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute right-0 top-full mt-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+            >
+              {detailsTooltip}
+            </span>
+          </div>
         </div>
 
         {/* Title artwork image only (no visible title text) + unboxed metadata */}
@@ -358,6 +391,10 @@ interface ShelfRowProps {
   infoLabel: string;
   addLabel: string;
   addedLabel: string;
+  playTooltip: string;
+  listTooltip: string;
+  inListTooltip: string;
+  detailsTooltip: string;
   onPlay: (item: TrendingItem) => void;
   onSelect: (item: TrendingItem) => void;
   onToggleList: (item: TrendingItem) => void;
@@ -375,6 +412,10 @@ function CatalogShelfRow({
   infoLabel,
   addLabel,
   addedLabel,
+  playTooltip,
+  listTooltip,
+  inListTooltip,
+  detailsTooltip,
   onPlay,
   onSelect,
   onToggleList,
@@ -457,7 +498,7 @@ function CatalogShelfRow({
             }
 
             return (
-              <LandscapeTitleCard
+                <LandscapeTitleCard
                 key={`${title}-${item.id}`}
                 item={item}
                 inList={inList}
@@ -467,6 +508,10 @@ function CatalogShelfRow({
                 infoLabel={infoLabel}
                 addLabel={addLabel}
                 addedLabel={addedLabel}
+                playTooltip={playTooltip}
+                listTooltip={listTooltip}
+                inListTooltip={inListTooltip}
+                detailsTooltip={detailsTooltip}
                 onPlay={onPlay}
                 onSelect={onSelect}
                 onToggleList={onToggleList}
@@ -488,6 +533,8 @@ export function CatalogScreen({
   activeDisplayName,
   myList,
   continueWatching,
+  navSection: controlledNavSection,
+  onChangeNavSection,
   onToggleMyList,
   onSelectTitle,
   onPlayTitle,
@@ -495,7 +542,15 @@ export function CatalogScreen({
   onViewLanding,
   onSignOut,
 }: CatalogScreenProps) {
-  const [navSection, setNavSection] = useState<CatalogNavSection>('home');
+  const [internalNavSection, setInternalNavSection] = useState<CatalogNavSection>('home');
+  const navSection = controlledNavSection ?? internalNavSection;
+  const setNavSection = useCallback(
+    (next: CatalogNavSection) => {
+      setInternalNavSection(next);
+      onChangeNavSection?.(next);
+    },
+    [onChangeNavSection],
+  );
   const [activeGenre, setActiveGenre] = useState<CatalogGenreFilter>('all');
   const [shelves, setShelves] = useState<TmdbCatalogShelf[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -513,11 +568,9 @@ export function CatalogScreen({
   const [isSearching, setIsSearching] = useState(false);
 
   const [headerSolid, setHeaderSolid] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
-  const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
 
   const myListIds = useMemo(() => new Set(myList.map((item) => item.id)), [myList]);
@@ -537,20 +590,14 @@ export function CatalogScreen({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close profile menu or empty search bar on outside click / Escape
+  // Close empty search bar on outside click / Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setProfileMenuOpen(false);
-        if (searchOpen && !searchQuery.trim()) {
-          setSearchOpen(false);
-        }
+      if (e.key === 'Escape' && searchOpen && !searchQuery.trim()) {
+        setSearchOpen(false);
       }
     };
     const onOutside = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
       if (
         searchOpen &&
         !searchQuery.trim() &&
@@ -999,110 +1046,21 @@ export function CatalogScreen({
               </motion.div>
             </div>
 
-            {/* Profile Menu */}
-            <div ref={profileMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileMenuOpen((prev) => !prev)}
-                aria-expanded={profileMenuOpen}
-                aria-label={activeDisplayName || copy.profileMenu.manageProfiles}
-                className="group inline-flex items-center gap-1.5 rounded-xl p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-              >
-                <ProfileAvatar
-                  avatarUrl={activeAvatarUrl}
-                  name={activeDisplayName}
-                  sizeClass="h-9 w-9"
-                  roundedClass="rounded-xl"
-                  className="border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-[border-color] duration-200 group-hover:border-[#E50914]"
-                />
-                <ChevronDown
-                  className={`h-3.5 w-3.5 text-white/75 transition-transform duration-200 ${
-                    profileMenuOpen ? 'rotate-180 text-white' : ''
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {profileMenuOpen && (
-                  <motion.div
-                    initial={{opacity: 0, y: -8, scale: 0.95}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: -6, scale: 0.96}}
-                    transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 mt-2.5 w-60 overflow-hidden rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-2 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.92)]"
-                  >
-                    <div className="border-b border-white/10 px-3 py-2.5">
-                      <p className="text-[11px] uppercase tracking-wider text-white/45">
-                        {copy.profileMenu.watchingAs}
-                      </p>
-                      <p className="mt-0.5 truncate font-display text-sm font-bold text-white">
-                        {activeDisplayName || 'Kinoo'}
-                      </p>
-                    </div>
-
-                    <div className="border-b border-white/10 px-2 py-2">
-                      <div className="flex items-center justify-between gap-1">
-                        {LANGUAGE_OPTIONS.map((opt) => {
-                          const selected = opt.code === language;
-                          return (
-                            <button
-                              key={opt.code}
-                              type="button"
-                              onClick={() => onChangeLanguage(opt.code)}
-                              className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                selected
-                                  ? 'bg-[#E50914]/25 text-white border border-[#E50914]/60'
-                                  : 'text-white/65 hover:bg-white/10 hover:text-white'
-                              }`}
-                            >
-                              {opt.code.toUpperCase()}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="mt-1 space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          onOpenAccount();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                      >
-                        <UserCog className="h-4 w-4 text-white/60" />
-                        <span>{copy.profileMenu.manageProfiles}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          onViewLanding();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                      >
-                        <Home className="h-4 w-4 text-white/60" />
-                        <span>{copy.profileMenu.viewLanding}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          onSignOut();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-[#ff6b72] transition-colors hover:bg-[#E50914]/15 hover:text-[#ff858b] cursor-pointer"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        <span>{copy.profileMenu.signOut}</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <ProfileHoverMenu
+              language={language}
+              onChangeLanguage={onChangeLanguage}
+              copy={copy.profileMenu}
+              activeAvatarUrl={activeAvatarUrl}
+              activeDisplayName={activeDisplayName}
+              onOpenAccount={onOpenAccount}
+              onOpenMyList={() => {
+                setNavSection('myList');
+                setSearchQuery('');
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}
+              onViewLanding={onViewLanding}
+              onSignOut={onSignOut}
+            />
           </div>
         </div>
 
@@ -1181,6 +1139,10 @@ export function CatalogScreen({
                     infoLabel={copy.moreInfo}
                     addLabel={copy.addToList}
                     addedLabel={copy.addedToList}
+                    playTooltip={copy.playTooltip}
+                    listTooltip={copy.listTooltip}
+                    inListTooltip={copy.inListTooltip}
+                    detailsTooltip={copy.detailsTooltip}
                     onPlay={onPlayTitle}
                     onSelect={onSelectTitle}
                     onToggleList={onToggleMyList}
@@ -1462,6 +1424,10 @@ export function CatalogScreen({
                         infoLabel={copy.moreInfo}
                         addLabel={copy.addToList}
                         addedLabel={copy.addedToList}
+                        playTooltip={copy.playTooltip}
+                        listTooltip={copy.listTooltip}
+                        inListTooltip={copy.inListTooltip}
+                        detailsTooltip={copy.detailsTooltip}
                         onPlay={onPlayTitle}
                         onSelect={onSelectTitle}
                         onToggleList={onToggleMyList}
@@ -1493,6 +1459,10 @@ export function CatalogScreen({
                         infoLabel={copy.moreInfo}
                         addLabel={copy.addToList}
                         addedLabel={copy.addedToList}
+                        playTooltip={copy.playTooltip}
+                        listTooltip={copy.listTooltip}
+                        inListTooltip={copy.inListTooltip}
+                        detailsTooltip={copy.detailsTooltip}
                         onPlay={onPlayTitle}
                         onSelect={onSelectTitle}
                         onToggleList={onToggleMyList}
@@ -1515,6 +1485,10 @@ export function CatalogScreen({
                       infoLabel={copy.moreInfo}
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}
+                      playTooltip={copy.playTooltip}
+                      listTooltip={copy.listTooltip}
+                      inListTooltip={copy.inListTooltip}
+                      detailsTooltip={copy.detailsTooltip}
                       onPlay={onPlayTitle}
                       onSelect={onSelectTitle}
                       onToggleList={onToggleMyList}
@@ -1533,6 +1507,10 @@ export function CatalogScreen({
                       infoLabel={copy.moreInfo}
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}
+                      playTooltip={copy.playTooltip}
+                      listTooltip={copy.listTooltip}
+                      inListTooltip={copy.inListTooltip}
+                      detailsTooltip={copy.detailsTooltip}
                       onPlay={onPlayTitle}
                       onSelect={onSelectTitle}
                       onToggleList={onToggleMyList}
@@ -1552,6 +1530,10 @@ export function CatalogScreen({
                       infoLabel={copy.moreInfo}
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}
+                      playTooltip={copy.playTooltip}
+                      listTooltip={copy.listTooltip}
+                      inListTooltip={copy.inListTooltip}
+                      detailsTooltip={copy.detailsTooltip}
                       onPlay={onPlayTitle}
                       onSelect={onSelectTitle}
                       onToggleList={onToggleMyList}

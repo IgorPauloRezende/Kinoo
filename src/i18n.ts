@@ -251,6 +251,10 @@ export interface Translations {
     moreInfo: string;
     addToList: string;
     addedToList: string;
+    playTooltip: string;
+    listTooltip: string;
+    inListTooltip: string;
+    detailsTooltip: string;
     prevFeaturedAria: string;
     nextFeaturedAria: string;
     genresLabel: string;
@@ -288,6 +292,13 @@ export interface Translations {
       manageProfiles: string;
       viewLanding: string;
       signOut: string;
+      accountHeading: string;
+      profilesHeading: string;
+      myListLink: string;
+      accountSettingsLink: string;
+      addNewProfileLink: string;
+      editProfilesLink: string;
+      changeIconLink: string;
     };
     player: {
       backToCatalog: string;
@@ -297,6 +308,42 @@ export interface Translations {
       pause: string;
       mute: string;
       unmute: string;
+    };
+    detailsPage: {
+      backToCatalog: string;
+      watchMovie: string;
+      watchEpisodePrefix: string;
+      seasonShort: string;
+      episodeShort: string;
+      trailerAction: string;
+      closeTrailerAction: string;
+      includedLabel: string;
+      likeTooltip: string;
+      dislikeTooltip: string;
+      shareTooltip: string;
+      copiedNotice: string;
+      trailerTooltip: string;
+      seasonLabel: string;
+      episodesCountSuffix: string;
+      minutesShort: string;
+      tabs: {
+        episodes: string;
+        related: string;
+        details: string;
+      };
+      castHeading: string;
+      directorHeading: string;
+      creatorHeading: string;
+      genresHeading: string;
+      studiosHeading: string;
+      releaseHeading: string;
+      durationHeading: string;
+      ratingHeading: string;
+      audioSubtitlesHeading: string;
+      audioSubtitlesValue: string;
+      synopsisHeading: string;
+      noEpisodes: string;
+      noRelated: string;
     };
   };
 }
@@ -587,6 +634,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       moreInfo: 'Mais informações',
       addToList: 'Adicionar à Minha Lista',
       addedToList: 'Na Minha Lista',
+      playTooltip: 'Assistir',
+      listTooltip: 'Lista',
+      inListTooltip: 'Na lista',
+      detailsTooltip: 'Detalhes',
       prevFeaturedAria: 'Destaque anterior',
       nextFeaturedAria: 'Próximo destaque',
       genresLabel: 'Filtrar por gênero',
@@ -624,6 +675,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         manageProfiles: 'Trocar ou editar perfil',
         viewLanding: 'Ver página inicial',
         signOut: 'Sair da conta',
+        accountHeading: 'Sua conta',
+        profilesHeading: 'Perfis',
+        myListLink: 'Minha Lista',
+        accountSettingsLink: 'Conta e configurações',
+        addNewProfileLink: 'Adicionar novo perfil',
+        editProfilesLink: 'Editar perfis',
+        changeIconLink: 'Trocar ícone',
       },
       player: {
         backToCatalog: 'Voltar ao catálogo',
@@ -633,6 +691,42 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         pause: 'Pausar',
         mute: 'Silenciar',
         unmute: 'Ativar som',
+      },
+      detailsPage: {
+        backToCatalog: 'Voltar ao catálogo',
+        watchMovie: 'Assistir agora',
+        watchEpisodePrefix: 'Reproduzir',
+        seasonShort: 'T',
+        episodeShort: 'Ep.',
+        trailerAction: 'Assistir ao trailer',
+        closeTrailerAction: 'Fechar trailer',
+        includedLabel: 'Incluído na sua assinatura Kinoo',
+        likeTooltip: 'Gostei',
+        dislikeTooltip: 'Não curti',
+        shareTooltip: 'Compartilhar',
+        copiedNotice: 'Copiado!',
+        trailerTooltip: 'Trailer',
+        seasonLabel: 'Temporada',
+        episodesCountSuffix: 'episódios',
+        minutesShort: 'min',
+        tabs: {
+          episodes: 'Episódios',
+          related: 'Relacionados',
+          details: 'Detalhes',
+        },
+        castHeading: 'Elenco',
+        directorHeading: 'Direção',
+        creatorHeading: 'Criação',
+        genresHeading: 'Gêneros',
+        studiosHeading: 'Estúdios',
+        releaseHeading: 'Lançamento',
+        durationHeading: 'Duração',
+        ratingHeading: 'Classificação',
+        audioSubtitlesHeading: 'Áudio e vídeo',
+        audioSubtitlesValue: '4K UHD · HDR10 · Áudio Espacial · Legendas PT / EN / ES',
+        synopsisHeading: 'Sinopse',
+        noEpisodes: 'Nenhum episódio disponível para esta temporada no momento.',
+        noRelated: 'Nenhum título relacionado disponível no momento.',
       },
     },
   },
@@ -911,6 +1005,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       moreInfo: 'More Info',
       addToList: 'Add to My List',
       addedToList: 'In My List',
+      playTooltip: 'Play',
+      listTooltip: 'List',
+      inListTooltip: 'In list',
+      detailsTooltip: 'Details',
       prevFeaturedAria: 'Previous featured title',
       nextFeaturedAria: 'Next featured title',
       genresLabel: 'Filter by genre',
@@ -948,6 +1046,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         manageProfiles: 'Switch or edit profile',
         viewLanding: 'View landing page',
         signOut: 'Sign out',
+        accountHeading: 'Your account',
+        profilesHeading: 'Profiles',
+        myListLink: 'My List',
+        accountSettingsLink: 'Account & settings',
+        addNewProfileLink: 'Add new profile',
+        editProfilesLink: 'Edit profiles',
+        changeIconLink: 'Change icon',
       },
       player: {
         backToCatalog: 'Back to catalog',
@@ -957,6 +1062,42 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         pause: 'Pause',
         mute: 'Mute',
         unmute: 'Unmute',
+      },
+      detailsPage: {
+        backToCatalog: 'Back to catalog',
+        watchMovie: 'Play now',
+        watchEpisodePrefix: 'Play',
+        seasonShort: 'S',
+        episodeShort: 'Ep.',
+        trailerAction: 'Watch trailer',
+        closeTrailerAction: 'Close trailer',
+        includedLabel: 'Included with your Kinoo membership',
+        likeTooltip: 'Like',
+        dislikeTooltip: 'Not for me',
+        shareTooltip: 'Share',
+        copiedNotice: 'Copied!',
+        trailerTooltip: 'Trailer',
+        seasonLabel: 'Season',
+        episodesCountSuffix: 'episodes',
+        minutesShort: 'min',
+        tabs: {
+          episodes: 'Episodes',
+          related: 'Related',
+          details: 'Details',
+        },
+        castHeading: 'Cast',
+        directorHeading: 'Directors',
+        creatorHeading: 'Creators',
+        genresHeading: 'Genres',
+        studiosHeading: 'Studios',
+        releaseHeading: 'Release',
+        durationHeading: 'Runtime',
+        ratingHeading: 'Rating',
+        audioSubtitlesHeading: 'Audio & video',
+        audioSubtitlesValue: '4K UHD · HDR10 · Spatial Audio · Subtitles PT / EN / ES',
+        synopsisHeading: 'Synopsis',
+        noEpisodes: 'No episodes available for this season right now.',
+        noRelated: 'No related titles available right now.',
       },
     },
   },
@@ -1235,6 +1376,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       moreInfo: 'Más información',
       addToList: 'Agregar a Mi lista',
       addedToList: 'En Mi lista',
+      playTooltip: 'Reproducir',
+      listTooltip: 'Lista',
+      inListTooltip: 'En lista',
+      detailsTooltip: 'Detalles',
       prevFeaturedAria: 'Destacado anterior',
       nextFeaturedAria: 'Siguiente destacado',
       genresLabel: 'Filtrar por género',
@@ -1272,6 +1417,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         manageProfiles: 'Cambiar o editar perfil',
         viewLanding: 'Ver página inicial',
         signOut: 'Cerrar sesión',
+        accountHeading: 'Tu cuenta',
+        profilesHeading: 'Perfiles',
+        myListLink: 'Mi lista',
+        accountSettingsLink: 'Cuenta y configuración',
+        addNewProfileLink: 'Agregar nuevo perfil',
+        editProfilesLink: 'Editar perfiles',
+        changeIconLink: 'Cambiar ícono',
       },
       player: {
         backToCatalog: 'Volver al catálogo',
@@ -1281,6 +1433,42 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         pause: 'Pausar',
         mute: 'Silenciar',
         unmute: 'Activar sonido',
+      },
+      detailsPage: {
+        backToCatalog: 'Volver al catálogo',
+        watchMovie: 'Reproducir ahora',
+        watchEpisodePrefix: 'Reproducir',
+        seasonShort: 'T',
+        episodeShort: 'Ep.',
+        trailerAction: 'Ver tráiler',
+        closeTrailerAction: 'Cerrar tráiler',
+        includedLabel: 'Incluido en tu suscripción Kinoo',
+        likeTooltip: 'Me gusta',
+        dislikeTooltip: 'No me gusta',
+        shareTooltip: 'Compartir',
+        copiedNotice: '¡Copiado!',
+        trailerTooltip: 'Tráiler',
+        seasonLabel: 'Temporada',
+        episodesCountSuffix: 'episodios',
+        minutesShort: 'min',
+        tabs: {
+          episodes: 'Episodios',
+          related: 'Relacionados',
+          details: 'Detalles',
+        },
+        castHeading: 'Reparto',
+        directorHeading: 'Dirección',
+        creatorHeading: 'Creación',
+        genresHeading: 'Géneros',
+        studiosHeading: 'Estudios',
+        releaseHeading: 'Estreno',
+        durationHeading: 'Duración',
+        ratingHeading: 'Clasificación',
+        audioSubtitlesHeading: 'Audio y video',
+        audioSubtitlesValue: '4K UHD · HDR10 · Audio Espacial · Subtítulos PT / EN / ES',
+        synopsisHeading: 'Sinopsis',
+        noEpisodes: 'No hay episodios disponibles para esta temporada en este momento.',
+        noRelated: 'No hay títulos relacionados disponibles en este momento.',
       },
     },
   },

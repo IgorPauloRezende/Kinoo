@@ -1,8 +1,10 @@
 import {Check, ChevronDown, Languages} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
-import {LANGUAGE_OPTIONS, type Language} from '../i18n';
+import {LANGUAGE_OPTIONS, type Language, type Translations} from '../i18n';
+import type {AccountModalLaunch} from './AccountModal';
 import {ProfileAvatar} from './ProfileAvatar';
+import {ProfileHoverMenu} from './ProfileHoverMenu';
 
 interface HeaderControlsProps {
   language: Language;
@@ -16,6 +18,10 @@ interface HeaderControlsProps {
   activeDisplayName?: string;
   catalogLabel?: string;
   onOpenCatalog?: () => void;
+  profileMenuCopy?: Translations['catalog']['profileMenu'];
+  onOpenAccountLaunch?: (launch?: AccountModalLaunch) => void;
+  onOpenMyList?: () => void;
+  onSignOut?: () => void;
 }
 
 export function HeaderControls({
@@ -30,6 +36,10 @@ export function HeaderControls({
   activeDisplayName = '',
   catalogLabel,
   onOpenCatalog,
+  profileMenuCopy,
+  onOpenAccountLaunch,
+  onOpenMyList,
+  onSignOut,
 }: HeaderControlsProps) {
   const [langOpen, setLangOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -134,27 +144,41 @@ export function HeaderControls({
         </button>
       )}
 
-      {/* Netflix-style avatar trigger when signed in (no "Minha conta" text) or Sign In CTA */}
+      {/* Hover/Click two-column Profile Menu when signed in */}
       {isAuthenticated ? (
-        <button
-          type="button"
-          onClick={onOpenLogin}
-          aria-label={activeDisplayName ? `${accountLabel}: ${activeDisplayName}` : accountLabel}
-          title={activeDisplayName || accountLabel}
-          className="group inline-flex items-center gap-1.5 rounded-xl p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer shrink-0"
-        >
-          <ProfileAvatar
-            avatarUrl={activeAvatarUrl}
-            name={activeDisplayName}
-            sizeClass="h-9 w-9 sm:h-10 sm:w-10"
-            roundedClass="rounded-xl"
-            className="border border-white/20 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow] duration-200 group-hover:border-[#E50914] group-hover:shadow-[0_0_20px_rgba(229,9,20,0.35)]"
+        profileMenuCopy && onOpenAccountLaunch && onSignOut ? (
+          <ProfileHoverMenu
+            language={language}
+            onChangeLanguage={onChangeLanguage}
+            copy={profileMenuCopy}
+            activeAvatarUrl={activeAvatarUrl}
+            activeDisplayName={activeDisplayName}
+            onOpenAccount={onOpenAccountLaunch}
+            onOpenMyList={onOpenMyList}
+            onSignOut={onSignOut}
+            avatarSizeClass="h-9 w-9 sm:h-10 sm:w-10"
           />
-          <ChevronDown
-            className="h-3.5 w-3.5 text-white/75 transition-[transform,color] duration-200 group-hover:translate-y-0.5 group-hover:text-white"
-            strokeWidth={2.2}
-          />
-        </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            aria-label={activeDisplayName ? `${accountLabel}: ${activeDisplayName}` : accountLabel}
+            title={activeDisplayName || accountLabel}
+            className="group inline-flex items-center gap-1.5 rounded-full p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer shrink-0"
+          >
+            <ProfileAvatar
+              avatarUrl={activeAvatarUrl}
+              name={activeDisplayName}
+              sizeClass="h-9 w-9 sm:h-10 sm:w-10"
+              roundedClass="rounded-full"
+              className="border-2 border-white/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow] duration-200 group-hover:border-[#E50914] group-hover:shadow-[0_0_20px_rgba(229,9,20,0.35)]"
+            />
+            <ChevronDown
+              className="h-3.5 w-3.5 text-white/75 transition-[transform,color] duration-200 group-hover:translate-y-0.5 group-hover:text-white"
+              strokeWidth={2.2}
+            />
+          </button>
+        )
       ) : (
         <button
           type="button"
