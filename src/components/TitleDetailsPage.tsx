@@ -33,7 +33,7 @@ import {
   type CatalogNavSection,
   LandscapeTitleCard,
 } from './CatalogScreen';
-import {KinooWordmark} from './KinooWordmark';
+import {KinooMonogram, KinooWordmark} from './KinooWordmark';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 
 export type TitleReaction = 'like' | 'dislike' | null;
@@ -439,18 +439,20 @@ export function TitleDetailsPage({
           headerSolid ? 'px-4 sm:px-7 md:px-10' : 'px-0'
         }`}
       >
-        <div
-          className={`pointer-events-auto w-full transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
-            headerSolid
-              ? 'rounded-b-2xl border-x border-b border-white/[0.1] bg-[#14171c]/82 backdrop-blur-2xl shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
-              : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/85 via-black/45 to-transparent'
-          }`}
-        >
-        <div
-          className={`flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
-            headerSolid ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
-          }`}
-        >
+        <div className="pointer-events-auto relative w-full">
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
+              headerSolid
+                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#161c24]/[0.82] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
+                : 'rounded-none border-x border-b border-transparent bg-transparent'
+            }`}
+          />
+          <div
+            className={`relative z-10 flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
+              headerSolid ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
+            }`}
+          >
           <div className="flex items-center gap-5 lg:gap-7 shrink-0">
             <button
               type="button"
@@ -458,7 +460,7 @@ export function TitleDetailsPage({
               aria-label={homeAria}
               className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooWordmark className="h-5 w-auto sm:h-6" />
+              <KinooMonogram className="h-6 w-auto sm:h-7" />
             </button>
 
             <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
@@ -563,7 +565,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-2 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.9)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#181f28]/[0.84] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.78)]"
                   >
                     {isSearching ? (
                       <div className="space-y-2 p-2">
@@ -634,7 +636,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.07] bg-[#181f28]/[0.84] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.78)]"
                   >
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
                       {copy.categoriesHeading}
@@ -730,7 +732,7 @@ export function TitleDetailsPage({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/38 via-30% to-black/25"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/35 via-30% to-transparent"
               />
             </>
           )}

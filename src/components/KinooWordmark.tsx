@@ -100,3 +100,58 @@ export function KinooWordmark({className = ''}: {className?: string}) {
     </svg>
   );
 }
+
+export function KinooMonogram({className = ''}: {className?: string}) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const bodyGradId = `kinoo-k-body-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 48 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Kinoo"
+      className={className}
+    >
+      <defs>
+        <linearGradient
+          id={bodyGradId}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="8"
+          x2="0"
+          y2="54"
+        >
+          <stop offset="0%" stopColor="#FF2830" />
+          <stop offset="52%" stopColor="#E50914" />
+          <stop offset="100%" stopColor="#BA050E" />
+        </linearGradient>
+      </defs>
+
+      <g>
+        <rect
+          x="6"
+          y="9.5"
+          width="12"
+          height="44.5"
+          rx="6"
+          fill={`url(#${bodyGradId})`}
+        />
+        <path
+          d="M 40.5 15.5 L 15.5 36.5"
+          stroke={`url(#${bodyGradId})`}
+          strokeWidth="11.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 25.5 28.5 L 41.5 48.2"
+          stroke={`url(#${bodyGradId})`}
+          strokeWidth="11.5"
+          strokeLinecap="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
