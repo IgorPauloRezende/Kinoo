@@ -228,14 +228,39 @@ function extractInitialUrlAuthAction(): PendingAuthAction {
   return null;
 }
 
+const LANGUAGE_STORAGE_KEY = 'kinoo:language:v1';
+
+function readStoredLanguage(): Language {
+  if (typeof window === 'undefined') return 'pt';
+  try {
+    const raw = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (raw === 'pt' || raw === 'en' || raw === 'es') return raw;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'pt';
+}
+
 export function AuthProvider({children}: {children: ReactNode}) {
-  const [language, setLanguage] = useState<Language>('pt');
+  const [language, setLanguageState] = useState<Language>(() => readStoredLanguage());
+  const setLanguage = useCallback((lang: Language) => {
+    setLanguageState(lang);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
   const [supabaseSession, setSupabaseSession] = useState<Session | null>(null);
   const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
   const [moderatorUser, setModeratorUser] = useState<FirebaseUser | null>(null);
   const [memberAccount, setMemberAccount] = useState<MemberAccount | null>(null);
   const [backendStatus, setBackendStatus] = useState<AuthBackendStatus | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [supabaseReady, setSupabaseReady] = useState(() => !supabase);
+  const [firebaseReady, setFirebaseReady] = useState(false);
+  const authLoading = !(supabaseReady && firebaseReady);
   const [rememberMe, setRememberMeState] = useState<boolean>(() => getRememberMePreference());
   const [pendingAuthAction, setPendingAuthAction] = useState<PendingAuthAction>(() =>
     extractInitialUrlAuthAction(),
@@ -321,7 +346,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
     let active = true;
 
     if (!supabase) {
-      setAuthLoading(false);
+      setSupabaseReady(true);
       return;
     }
 
@@ -337,7 +362,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
         }
       })
       .finally(() => {
-        if (active) setAuthLoading(false);
+        if (active) setSupabaseReady(true);
       });
 
     const {
@@ -361,21 +386,29 @@ export function AuthProvider({children}: {children: ReactNode}) {
   }, [language, loadProtectedAccount]);
 
   useEffect(() => {
+    const safetyTimer = window.setTimeout(() => {
+      setFirebaseReady(true);
+    }, 3000);
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      window.clearTimeout(safetyTimer);
       if (!user) {
         syncedModeratorUidRef.current = null;
         setModeratorUser(null);
+        setFirebaseReady(true);
         return;
       }
 
       if (!isAuthorizedModerator(user)) {
         syncedModeratorUidRef.current = null;
         setModeratorUser(null);
+        setFirebaseReady(true);
         await firebaseSignOut(auth);
         return;
       }
 
       setModeratorUser(user);
+      setFirebaseReady(true);
       if (syncedModeratorUidRef.current !== user.uid) {
         syncedModeratorUidRef.current = user.uid;
         try {
@@ -386,7 +419,10 @@ export function AuthProvider({children}: {children: ReactNode}) {
       }
     });
 
-    return unsubscribe;
+    return () => {
+      window.clearTimeout(safetyTimer);
+      unsubscribe();
+    };
   }, []);
 
   const isEmailVerified = Boolean(
@@ -691,6 +727,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
       signOutAll,
       setModeratorAuthenticated,
       language,
+      setLanguage,
     ],
   );
 

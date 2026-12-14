@@ -250,9 +250,14 @@ export function TitleDetailsPage({
     };
   }, [searchQuery, language]);
 
+  const prevItemIdRef = useRef<string | null>(item.id);
+
   // Reset per-title state and load rich TMDB details + preload artwork
   useEffect(() => {
-    window.scrollTo({top: 0, behavior: 'smooth'});
+    if (prevItemIdRef.current !== item.id) {
+      prevItemIdRef.current = item.id;
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
     setLogoError(false);
     setShowInlineTrailer(false);
     setSelectedSeason(1);

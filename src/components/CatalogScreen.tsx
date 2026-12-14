@@ -598,13 +598,43 @@ export function CatalogScreen({
     return map;
   }, [continueWatching]);
 
-  // Sticky top bar scroll tracking
+  const scrollRestoredRef = useRef(false);
+
+  // Sticky top bar scroll tracking & refresh scroll preservation
   useEffect(() => {
-    const onScroll = () => setHeaderSolid(window.scrollY > 28);
+    const onScroll = () => {
+      setHeaderSolid(window.scrollY > 28);
+      if (scrollRestoredRef.current) {
+        try {
+          window.sessionStorage.setItem(
+            'kinoo:catalog-scroll:v1',
+            String(Math.round(window.scrollY)),
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, {passive: true});
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (isLoading || scrollRestoredRef.current) return;
+    scrollRestoredRef.current = true;
+    try {
+      const raw = window.sessionStorage.getItem('kinoo:catalog-scroll:v1');
+      const savedY = raw ? Number(raw) : 0;
+      if (Number.isFinite(savedY) && savedY > 0) {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({top: savedY, behavior: 'auto'});
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isLoading]);
 
   // Close empty search bar and categories menu on outside click / Escape
   useEffect(() => {

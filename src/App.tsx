@@ -9,7 +9,7 @@ import {
 } from './components/CatalogScreen';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
-import {KinooWordmark} from './components/KinooWordmark';
+import {KinooMonogram, KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
 import {LavaLampCanvas} from './components/LavaLampCanvas';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
@@ -122,6 +122,75 @@ function writeStoredReactions(
   }
 }
 
+const NAV_STATE_STORAGE_KEY = 'kinoo:nav-state:v1';
+
+interface StoredNavState {
+  section: CatalogNavSection;
+  genre: CatalogGenreFilter;
+  detailsTitle: TrendingItem | null;
+  browseLanding: boolean;
+}
+
+const VALID_NAV_SECTIONS: ReadonlySet<CatalogNavSection> = new Set([
+  'home',
+  'movies',
+  'series',
+  'trending',
+  'myList',
+]);
+
+const VALID_GENRES: ReadonlySet<CatalogGenreFilter> = new Set([
+  'all',
+  'action',
+  'drama',
+  'comedy',
+  'scifi',
+  'thriller',
+  'animation',
+]);
+
+function readStoredNavState(): StoredNavState {
+  const fallback: StoredNavState = {
+    section: 'home',
+    genre: 'all',
+    detailsTitle: null,
+    browseLanding: false,
+  };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<StoredNavState>;
+    const section =
+      parsed.section && VALID_NAV_SECTIONS.has(parsed.section) ? parsed.section : 'home';
+    const genre = parsed.genre && VALID_GENRES.has(parsed.genre) ? parsed.genre : 'all';
+    const detailsTitle =
+      parsed.detailsTitle &&
+      typeof parsed.detailsTitle === 'object' &&
+      typeof parsed.detailsTitle.id === 'string' &&
+      typeof parsed.detailsTitle.title === 'string'
+        ? parsed.detailsTitle
+        : null;
+    return {
+      section,
+      genre,
+      detailsTitle,
+      browseLanding: Boolean(parsed.browseLanding),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStoredNavState(state: StoredNavState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(NAV_STATE_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function App() {
   const {
     language,
@@ -151,12 +220,17 @@ export default function App() {
   const [loginNotice, setLoginNotice] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountLaunch, setAccountLaunch] = useState<AccountModalLaunch | null>(null);
+  const [initialNav] = useState<StoredNavState>(() => readStoredNavState());
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
-  const [detailsTitle, setDetailsTitle] = useState<TrendingItem | null>(null);
-  const [catalogSection, setCatalogSection] = useState<CatalogNavSection>('home');
-  const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>('all');
+  const [detailsTitle, setDetailsTitle] = useState<TrendingItem | null>(
+    () => initialNav.detailsTitle,
+  );
+  const [catalogSection, setCatalogSection] = useState<CatalogNavSection>(
+    () => initialNav.section,
+  );
+  const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>(() => initialNav.genre);
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
-  const [browseLanding, setBrowseLanding] = useState(false);
+  const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
 
   const profileStorageId = activeProfile?.id ?? 'primary';
   const [myList, setMyList] = useState<TrendingItem[]>([]);
@@ -173,11 +247,24 @@ export default function App() {
     Boolean(playerItem);
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) {
       setBrowseLanding(false);
       setDetailsTitle(null);
+      setCatalogSection('home');
+      setCatalogGenre('all');
     }
-  }, [isAuthenticated]);
+  }, [authLoading, isAuthenticated]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    writeStoredNavState({
+      section: catalogSection,
+      genre: catalogGenre,
+      detailsTitle,
+      browseLanding,
+    });
+  }, [authLoading, catalogSection, catalogGenre, detailsTitle, browseLanding]);
 
   useEffect(() => {
     setMyList(readStoredMyList(activeEmail, profileStorageId));
@@ -214,6 +301,11 @@ export default function App() {
   );
 
   const handleOpenDetailsPage = useCallback((item: TrendingItem) => {
+    try {
+      window.sessionStorage.removeItem('kinoo:catalog-scroll:v1');
+    } catch {
+      // Ignore storage errors
+    }
     setDetailsTitle(item);
     window.scrollTo({top: 0, behavior: 'smooth'});
   }, []);
@@ -225,6 +317,11 @@ export default function App() {
 
   const handleBackFromDetails = useCallback(
     (targetSection?: CatalogNavSection, targetGenre?: CatalogGenreFilter) => {
+      try {
+        window.sessionStorage.removeItem('kinoo:catalog-scroll:v1');
+      } catch {
+        // Ignore storage errors
+      }
       if (targetSection) {
         setCatalogSection(targetSection);
       }
@@ -324,7 +421,14 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-hidden bg-black text-white">
-        {showCatalogScreen ? (
+        {authLoading ? (
+          <div
+            aria-busy="true"
+            className="flex min-h-dvh w-full items-center justify-center bg-black"
+          >
+            <KinooMonogram className="h-12 w-auto animate-pulse" />
+          </div>
+        ) : showCatalogScreen ? (
           detailsTitle ? (
             <TitleDetailsPage
               item={detailsTitle}
