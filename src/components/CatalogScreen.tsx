@@ -919,9 +919,9 @@ export function CatalogScreen({
             : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-10 md:px-14">
+        <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 md:px-7">
           {/* Zone 1: Brand + Primary Navigation */}
-          <div className="flex items-center gap-6 lg:gap-9 shrink-0">
+          <div className="flex items-center gap-5 lg:gap-7 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -933,10 +933,10 @@ export function CatalogScreen({
               aria-label={homeAria}
               className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooWordmark className="h-6 w-auto sm:h-7" />
+              <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-6">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5">
               {navItems.map((nav) => {
                 const active = navSection === nav.id && !isSearchMode;
                 return (
