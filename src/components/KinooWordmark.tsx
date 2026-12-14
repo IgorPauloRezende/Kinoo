@@ -228,8 +228,8 @@ export function KinooScrollLogo({
             animate={{width: 'auto', opacity: 1}}
             exit={{width: 0, opacity: 0}}
             transition={{
-              width: {duration: 0.44, ease: [0.22, 1, 0.36, 1]},
-              opacity: {duration: 0.28, ease: [0.22, 1, 0.36, 1]},
+              width: {duration: 1.05, ease: [0.16, 1, 0.3, 1]},
+              opacity: {duration: 0.75, ease: [0.16, 1, 0.3, 1]},
             }}
             className="inline-flex items-center overflow-hidden"
           >
@@ -263,10 +263,10 @@ export function KinooScrollLogo({
 
               {/* i */}
               <motion.g
-                initial={{opacity: 0, x: -10}}
-                animate={{opacity: 1, x: 0}}
-                exit={{opacity: 0, x: -8}}
-                transition={{duration: 0.32, delay: 0.04, ease: [0.22, 1, 0.36, 1]}}
+                initial={{opacity: 0, x: -12, filter: 'blur(3px)'}}
+                animate={{opacity: 1, x: 0, filter: 'blur(0px)'}}
+                exit={{opacity: 0, x: -10, filter: 'blur(2px)'}}
+                transition={{duration: 0.72, delay: 0.12, ease: [0.16, 1, 0.3, 1]}}
               >
                 <rect
                   x="53"
@@ -281,10 +281,10 @@ export function KinooScrollLogo({
 
               {/* n */}
               <motion.g
-                initial={{opacity: 0, x: -14}}
-                animate={{opacity: 1, x: 0}}
-                exit={{opacity: 0, x: -10}}
-                transition={{duration: 0.36, delay: 0.09, ease: [0.22, 1, 0.36, 1]}}
+                initial={{opacity: 0, x: -16, filter: 'blur(4px)'}}
+                animate={{opacity: 1, x: 0, filter: 'blur(0px)'}}
+                exit={{opacity: 0, x: -12, filter: 'blur(2px)'}}
+                transition={{duration: 0.82, delay: 0.24, ease: [0.16, 1, 0.3, 1]}}
               >
                 <path
                   d="M 79.5 26 V 48.2"
@@ -303,10 +303,10 @@ export function KinooScrollLogo({
 
               {/* oo */}
               <motion.g
-                initial={{opacity: 0, x: -18}}
-                animate={{opacity: 1, x: 0}}
-                exit={{opacity: 0, x: -12}}
-                transition={{duration: 0.4, delay: 0.14, ease: [0.22, 1, 0.36, 1]}}
+                initial={{opacity: 0, x: -20, filter: 'blur(5px)'}}
+                animate={{opacity: 1, x: 0, filter: 'blur(0px)'}}
+                exit={{opacity: 0, x: -14, filter: 'blur(2px)'}}
+                transition={{duration: 0.92, delay: 0.38, ease: [0.16, 1, 0.3, 1]}}
               >
                 <path
                   fillRule="evenodd"
