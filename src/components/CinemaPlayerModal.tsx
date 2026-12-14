@@ -207,7 +207,7 @@ export function CinemaPlayerModal({
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0, scale: 0.9}}
                         transition={{duration: 0.2}}
-                        className="flex h-20 w-20 items-center justify-center rounded-full border border-[#E50914]/75 bg-black/75 text-white shadow-[0_0_40px_rgba(229,9,20,0.45)] backdrop-blur-md"
+                        className="flex h-20 w-20 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-[0_0_40px_rgba(0,0,0,0.8)] backdrop-blur-md"
                       >
                         <Play className="h-8 w-8 fill-current translate-x-0.5" />
                       </motion.span>
@@ -228,8 +228,8 @@ export function CinemaPlayerModal({
                 className="h-full w-full object-cover object-center"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#1e0205] to-black">
-                <Film className="h-14 w-14 text-[#E50914]/80" />
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#161820] to-black">
+                <Film className="h-14 w-14 text-white/60" />
               </div>
             )}
 
@@ -250,7 +250,7 @@ export function CinemaPlayerModal({
               type="button"
               onClick={onClose}
               aria-label={closeAria}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-[#E50914] hover:bg-black/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/50 hover:bg-black/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
               <span>{copy.backToCatalog}</span>
@@ -262,7 +262,7 @@ export function CinemaPlayerModal({
           {/* Bottom title & controls */}
           <div className="relative z-20 flex flex-col gap-5 px-5 pb-8 sm:px-10 sm:pb-10 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#ff4d55]">
+              <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-white/75">
                 {trailerKey || isLoading ? copy.nowPlaying : copy.trailerFallbackNotice}
               </p>
 
@@ -295,8 +295,8 @@ export function CinemaPlayerModal({
                             ·
                           </span>
                         )}
-                        {isVote && <Star className="h-3.5 w-3.5 fill-[#E50914] text-[#E50914]" />}
-                        <span className={part === rating ? 'font-semibold text-[#ff6b72]' : ''}>
+                        {isVote && <Star className="h-3.5 w-3.5 fill-white text-white" />}
+                        <span className={part === rating ? 'font-semibold text-white' : ''}>
                           {part}
                         </span>
                       </span>
@@ -318,7 +318,7 @@ export function CinemaPlayerModal({
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPaused ? copy.play : copy.pause}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/75 px-5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-[#E50914] hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/75 px-5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
                 >
                   {isPaused ? (
                     <Play className="h-4 w-4 fill-current" />
@@ -332,7 +332,7 @@ export function CinemaPlayerModal({
                   type="button"
                   onClick={toggleMute}
                   aria-label={isMuted ? copy.unmute : copy.mute}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-[#E50914] hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
                 >
                   {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 </button>

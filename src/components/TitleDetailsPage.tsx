@@ -483,10 +483,10 @@ export function TitleDetailsPage({
                 animate={{
                   width: searchOpen ? 236 : 38,
                   borderColor: searchOpen
-                    ? 'rgba(229, 9, 20, 0.72)'
+                    ? 'rgba(255, 255, 255, 0.32)'
                     : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
-                    ? 'rgba(5, 1, 1, 0.9)'
+                    ? 'rgba(18, 20, 26, 0.92)'
                     : 'rgba(0, 0, 0, 0)',
                 }}
                 transition={{
@@ -563,7 +563,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-2 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.92)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-2 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.9)]"
                   >
                     {isSearching ? (
                       <div className="space-y-2 p-2">
@@ -592,7 +592,7 @@ export function TitleDetailsPage({
                               src={hit.backdrop || hit.poster}
                               alt={hit.title}
                               referrerPolicy="no-referrer"
-                              className="h-10 w-16 shrink-0 rounded-md object-cover bg-[#180205]"
+                              className="h-10 w-16 shrink-0 rounded-md object-cover bg-[#14151a]"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs font-semibold text-white">
@@ -620,7 +620,7 @@ export function TitleDetailsPage({
                 onClick={() => setCategoriesOpen((prev) => !prev)}
                 aria-label={copy.categoriesAria}
                 aria-expanded={categoriesOpen}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                   categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -634,9 +634,9 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.92)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
                   >
-                    <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-white/45">
+                    <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
                       {copy.categoriesHeading}
                     </p>
                     <div className="space-y-0.5">
@@ -747,7 +747,7 @@ export function TitleDetailsPage({
             </button>
 
             <div className="mt-5 sm:mt-7 max-w-2xl">
-              <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#ff4d55]">
+              <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-white/75">
                 <KinooWordmark className="h-4 w-auto" />
                 <span aria-hidden="true" className="text-white/35">
                   ·
@@ -794,7 +794,7 @@ export function TitleDetailsPage({
                     aria-label={inList ? copy.addedToList : copy.addToList}
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       inList
-                        ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                        ? 'border-white bg-white text-black'
                         : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
@@ -802,7 +802,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {inList ? copy.inListTooltip : copy.listTooltip}
                   </span>
@@ -816,7 +816,7 @@ export function TitleDetailsPage({
                       aria-label={showInlineTrailer ? dp.closeTrailerAction : dp.trailerAction}
                       className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                         showInlineTrailer
-                          ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                          ? 'border-white bg-white text-black'
                           : 'border-white/25 bg-black/55 text-white hover:border-white'
                       }`}
                     >
@@ -824,7 +824,7 @@ export function TitleDetailsPage({
                     </button>
                     <span
                       role="tooltip"
-                      className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                     >
                       {dp.trailerTooltip}
                     </span>
@@ -839,7 +839,7 @@ export function TitleDetailsPage({
                     aria-pressed={reaction === 'like'}
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'like'
-                        ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                        ? 'border-white bg-white text-black'
                         : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
@@ -847,7 +847,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.likeTooltip}
                   </span>
@@ -861,7 +861,7 @@ export function TitleDetailsPage({
                     aria-pressed={reaction === 'dislike'}
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'dislike'
-                        ? 'border-white bg-white/20 text-white'
+                        ? 'border-white bg-white text-black'
                         : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
@@ -869,7 +869,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.dislikeTooltip}
                   </span>
@@ -886,7 +886,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className={`pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       copiedFeedback
                         ? 'opacity-100 translate-y-0'
                         : 'opacity-0 translate-y-0.5 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
@@ -902,7 +902,7 @@ export function TitleDetailsPage({
                 <button
                   type="button"
                   onClick={() => onPlayTitle(item)}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_32px_rgba(229,9,20,0.42)] transition-[transform,box-shadow] duration-200 hover:scale-[1.015] hover:shadow-[0_0_40px_rgba(229,9,20,0.65)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold tracking-wide text-black shadow-[0_8px_28px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.015] hover:bg-white/90 hover:shadow-[0_10px_34px_rgba(255,255,255,0.28)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4 fill-current shrink-0" />
                   <span>{primaryCtaLabel}</span>
@@ -935,7 +935,7 @@ export function TitleDetailsPage({
               )}
 
               <div className="mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#E50914]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
                 <span>{dp.includedLabel}</span>
               </div>
             </div>
@@ -944,7 +944,7 @@ export function TitleDetailsPage({
             <div className="flex flex-1 min-w-0 flex-col justify-end gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
                 {taglineText && (
-                  <p className="mb-2 text-xs sm:text-[13px] font-semibold text-[#ff6b72] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                  <p className="mb-2 text-xs sm:text-[13px] font-semibold text-white/75 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                     {taglineText}
                   </p>
                 )}
@@ -971,7 +971,7 @@ export function TitleDetailsPage({
                             <button
                               type="button"
                               onClick={() => onBackToCatalog('home', mappedFilter)}
-                              className="text-white underline decoration-white/35 underline-offset-4 transition-colors hover:text-[#ff6b72] hover:decoration-[#ff6b72] cursor-pointer"
+                              className="text-white underline decoration-white/35 underline-offset-4 transition-colors hover:decoration-white cursor-pointer"
                             >
                               {genreName}
                             </button>
@@ -994,9 +994,9 @@ export function TitleDetailsPage({
                             </span>
                           )}
                           {isScore && (
-                            <Star className="h-3.5 w-3.5 fill-[#E50914] text-[#E50914]" />
+                            <Star className="h-3.5 w-3.5 fill-white text-white" />
                           )}
-                          <span className={isRating ? 'font-semibold text-[#ff6b72]' : ''}>
+                          <span className={isRating ? 'font-semibold text-white' : ''}>
                             {part}
                           </span>
                         </span>
@@ -1067,7 +1067,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-h-72 overflow-y-auto rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-1.5 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.92)]"
+                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-1.5 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
                   >
                     {seasons.map((season) => {
                       const active = season.seasonNumber === selectedSeason;
@@ -1082,13 +1082,17 @@ export function TitleDetailsPage({
                           }}
                           className={`flex w-full items-center justify-between gap-4 rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#E50914]/25 font-semibold text-white'
+                              ? 'bg-white text-black font-semibold'
                               : 'text-white/80 hover:bg-white/10 hover:text-white'
                           }`}
                         >
                           <span className="truncate">{season.name}</span>
                           {season.episodeCount > 0 && (
-                            <span className="text-[11px] text-white/50 tabular-nums shrink-0">
+                            <span
+                              className={`text-[11px] tabular-nums shrink-0 ${
+                                active ? 'text-black/70' : 'text-white/50'
+                              }`}
+                            >
                               {season.episodeCount} {dp.episodesCountSuffix}
                             </span>
                           )}
@@ -1123,7 +1127,7 @@ export function TitleDetailsPage({
                   {selected && (
                     <motion.span
                       layoutId="details-tab-underline"
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E50914]"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-white"
                     />
                   )}
                 </button>
@@ -1145,7 +1149,7 @@ export function TitleDetailsPage({
                 </div>
               ) : episodes.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
-                  <Film className="mx-auto h-8 w-8 text-[#E50914]/80" />
+                  <Film className="mx-auto h-8 w-8 text-white/55" />
                   <p className="mt-3 text-sm text-white/70">{dp.noEpisodes}</p>
                 </div>
               ) : (
@@ -1158,9 +1162,9 @@ export function TitleDetailsPage({
                         key={ep.episodeNumber}
                         type="button"
                         onClick={() => onPlayTitle(item)}
-                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#14141b] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#14141b] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
-                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#140305] sm:w-56">
+                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#14151a] sm:w-56">
                           {ep.stillUrl ? (
                             <img
                               src={ep.stillUrl}
@@ -1171,15 +1175,15 @@ export function TitleDetailsPage({
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-[#180205]">
-                              <Film className="h-6 w-6 text-[#E50914]/75" />
+                            <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+                              <Film className="h-6 w-6 text-white/50" />
                             </div>
                           )}
                           <div
                             aria-hidden="true"
                             className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                           >
-                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E50914] text-white shadow-lg">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg">
                               <Play className="h-4 w-4 fill-current translate-x-0.5" />
                             </span>
                           </div>
@@ -1218,7 +1222,7 @@ export function TitleDetailsPage({
                 </div>
               ) : relatedItems.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
-                  <Film className="mx-auto h-8 w-8 text-[#E50914]/80" />
+                  <Film className="mx-auto h-8 w-8 text-white/55" />
                   <p className="mt-3 text-sm text-white/70">{dp.noRelated}</p>
                 </div>
               ) : (
@@ -1269,7 +1273,7 @@ export function TitleDetailsPage({
                                 <button
                                   type="button"
                                   onClick={() => onBackToCatalog('home', mappedFilter)}
-                                  className="text-white underline decoration-white/35 underline-offset-4 hover:text-[#ff6b72] cursor-pointer"
+                                  className="text-white underline decoration-white/35 underline-offset-4 hover:decoration-white cursor-pointer"
                                 >
                                   {genreName}
                                 </button>
@@ -1351,7 +1355,7 @@ export function TitleDetailsPage({
                         <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.ratingHeading}</dt>
                           <dd>
-                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[#E50914]/50 bg-[#E50914]/15 px-2 text-xs font-bold text-[#ff7076]">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/25 bg-white/10 px-2 text-xs font-bold text-white">
                               {ratingText}
                             </span>
                           </dd>

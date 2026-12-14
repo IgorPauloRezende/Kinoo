@@ -261,19 +261,19 @@ export function TitlePreviewModal({
             animate={{opacity: 1, scale: 1, y: 0}}
             exit={{opacity: 0, scale: 0.96, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-[#7c1216]/75 bg-[#080202] shadow-[0_28px_100px_rgba(229,9,20,0.28)]"
+            className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-white/[0.14] bg-[#0b0c10] shadow-[0_28px_90px_rgba(0,0,0,0.9)]"
           >
             <button
               type="button"
               onClick={onClose}
               aria-label={closeAria}
-              className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white/85 backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-[#E50914]/80 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white/85 backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-white/50 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
 
             {/* Full-bleed atmospheric backdrop or chrome-free cinema trailer */}
-            <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#120204]">
+            <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#0e1015]">
               {showTrailer && trailerKey ? (
                 <div className="relative h-full w-full overflow-hidden bg-black">
                   <iframe
@@ -297,7 +297,7 @@ export function TitlePreviewModal({
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#080202] via-[#080202]/45 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/45 to-transparent"
                   />
 
                   <button
@@ -313,7 +313,7 @@ export function TitlePreviewModal({
                           animate={{opacity: 1, scale: 1}}
                           exit={{opacity: 0, scale: 0.9}}
                           transition={{duration: 0.2}}
-                          className="flex h-14 w-14 items-center justify-center rounded-full border border-[#7c1216]/85 bg-black/75 text-white shadow-[0_0_30px_rgba(229,9,20,0.45)] backdrop-blur-md"
+                          className="flex h-14 w-14 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-[0_0_30px_rgba(0,0,0,0.75)] backdrop-blur-md"
                         >
                           <Play className="h-6 w-6 fill-current translate-x-0.5" />
                         </motion.span>
@@ -329,7 +329,7 @@ export function TitlePreviewModal({
                         toggleTrailerPlay();
                       }}
                       aria-label={isTrailerPaused ? controlLabels.play : controlLabels.pause}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
                     >
                       {isTrailerPaused ? (
                         <Play className="h-4 w-4 fill-current translate-x-0.5" />
@@ -345,7 +345,7 @@ export function TitlePreviewModal({
                         toggleTrailerMute();
                       }}
                       aria-label={isTrailerMuted ? controlLabels.unmute : controlLabels.mute}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-[#E50914] hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
                     >
                       {isTrailerMuted ? (
                         <VolumeX className="h-4 w-4" />
@@ -356,8 +356,8 @@ export function TitlePreviewModal({
                   </div>
                 </div>
               ) : imgError || !heroImage ? (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080202] p-6 text-center">
-                  <Film className="h-9 w-9 text-[#ff3b43]" />
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#161820] to-[#0b0c10] p-6 text-center">
+                  <Film className="h-9 w-9 text-white/60" />
                   {!isLoadingContent && (
                     <span className="font-display text-base font-bold text-white">{title}</span>
                   )}
@@ -382,11 +382,11 @@ export function TitlePreviewModal({
                   {/* Deep obsidian fade melting poster/backdrop seamlessly into the content zone */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080202] via-[#080202]/45 via-45% to-black/20"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0c10] via-[#0b0c10]/45 via-45% to-black/20"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_18%_96%,rgba(8,2,2,0.92)_0%,rgba(8,2,2,0.45)_50%,transparent_80%)]"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_18%_96%,rgba(11,12,16,0.92)_0%,rgba(11,12,16,0.45)_50%,transparent_80%)]"
                   />
                   <div
                     aria-hidden="true"
@@ -417,15 +417,15 @@ export function TitlePreviewModal({
                         {item.title}
                       </h2>
 
-                      <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#ff4d55] tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                      <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-white/75 tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                         Top {item.rank} Kinoo
                       </p>
 
-                      <div className="t-card-skeleton mt-2.5 h-16 sm:h-[88px] w-56 sm:w-80 rounded-2xl border border-[#7c1216]/35" />
+                      <div className="t-card-skeleton mt-2.5 h-16 sm:h-[88px] w-56 sm:w-80 rounded-2xl border border-white/10" />
 
                       <div className="mt-4 flex flex-wrap items-center gap-2">
                         <span className="t-card-skeleton h-6 w-14 rounded-md border border-white/10" />
-                        <span className="t-card-skeleton h-6 w-12 rounded-md border border-[#7c1216]/50" />
+                        <span className="t-card-skeleton h-6 w-12 rounded-md border border-white/15" />
                         <span className="t-card-skeleton h-6 w-20 rounded-md border border-white/10" />
                         <span className="t-card-skeleton h-6 w-24 rounded-md border border-white/10" />
                       </div>
@@ -439,7 +439,7 @@ export function TitlePreviewModal({
                       <div className="mt-3 t-card-skeleton h-3.5 w-60 rounded-md" />
 
                       <div className="mt-6 flex flex-wrap items-center gap-3">
-                        <div className="t-card-skeleton h-12 w-full sm:w-44 rounded-full border border-[#7c1216]/45" />
+                        <div className="t-card-skeleton h-12 w-full sm:w-44 rounded-full border border-white/15" />
                         <div className="t-card-skeleton h-12 w-full sm:w-36 rounded-full border border-white/10" />
                       </div>
                     </motion.div>
@@ -451,7 +451,7 @@ export function TitlePreviewModal({
                       animate="animate"
                       exit="exit"
                     >
-                      <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#ff4d55] tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                      <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-white/75 tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                         Top {item.rank} Kinoo
                       </p>
 
@@ -501,9 +501,9 @@ export function TitlePreviewModal({
                                     </span>
                                   )}
                                   {isVote && (
-                                    <Star className="h-3.5 w-3.5 fill-[#ff3b43] text-[#ff3b43]" />
+                                    <Star className="h-3.5 w-3.5 fill-white text-white" />
                                   )}
-                                  <span className={isRating ? 'font-semibold text-[#ff6b72]' : ''}>
+                                  <span className={isRating ? 'font-semibold text-white' : ''}>
                                     {part}
                                   </span>
                                 </span>
@@ -529,7 +529,7 @@ export function TitlePreviewModal({
                             onClose();
                             window.setTimeout(() => onWatch(), 180);
                           }}
-                          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-7 py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.36)] transition-all duration-200 hover:scale-[1.03] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.54)] active:scale-[0.98] cursor-pointer"
+                          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold tracking-wide text-black shadow-[0_8px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-[1.03] hover:bg-white/90 active:scale-[0.98] cursor-pointer"
                         >
                           <span>{watchCta}</span>
                           <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
@@ -548,7 +548,7 @@ export function TitlePreviewModal({
                                 return next;
                               });
                             }}
-                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#7c1216]/80 bg-white/[0.07] px-6 py-3.5 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914] hover:bg-white/[0.12] hover:text-white active:scale-[0.98] cursor-pointer"
+                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-6 py-3.5 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-white/45 hover:bg-white/[0.15] hover:text-white active:scale-[0.98] cursor-pointer"
                           >
                             <Play className="h-4 w-4 fill-current" />
                             <span>{showTrailer ? closeTrailerCta : trailerCta}</span>

@@ -170,7 +170,7 @@ export function LandscapeTitleCard({
         fluidWidth ? 'w-full' : 'w-[248px] sm:w-[296px] shrink-0'
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0203] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-[#E50914]/75 group-hover/card:shadow-[0_14px_34px_rgba(229,9,20,0.22)]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/45 group-hover/card:shadow-[0_14px_34px_rgba(0,0,0,0.75)]">
         <button
           type="button"
           onClick={() => onSelect(item)}
@@ -187,8 +187,8 @@ export function LandscapeTitleCard({
               className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out group-hover/card:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#180205]">
-              <Film className="h-7 w-7 text-[#E50914]" />
+            <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+              <Film className="h-7 w-7 text-white/50" />
             </div>
           )}
           <div
@@ -207,13 +207,13 @@ export function LandscapeTitleCard({
                 onPlay(item);
               }}
               aria-label={`${watchLabel}: ${item.title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914] text-white shadow-lg transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform duration-150 hover:scale-110 hover:bg-white/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
             >
               <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
             >
               {playTooltip}
             </span>
@@ -229,7 +229,7 @@ export function LandscapeTitleCard({
               aria-label={inList ? addedLabel : addLabel}
               className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                 inList
-                  ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                  ? 'border-white bg-white text-black'
                   : 'border-white/25 bg-black/75 text-white hover:border-white'
               }`}
             >
@@ -287,7 +287,7 @@ export function LandscapeTitleCard({
 
         {showProgress && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
-            <div className={`h-full bg-[#E50914] ${getProgressWidthClass(progress)}`} />
+            <div className={`h-full bg-white ${getProgressWidthClass(progress)}`} />
           </div>
         )}
       </div>
@@ -315,16 +315,16 @@ function CatalogRankedCard({
       type="button"
       onClick={() => onSelect(item)}
       aria-label={item.title}
-      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer ${
+      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl cursor-pointer ${
         isDoubleDigit
           ? 'w-[208px] sm:w-[244px] md:w-[258px] pl-10 sm:pl-11'
           : 'w-[194px] sm:w-[228px] md:w-[240px] pl-6'
       }`}
     >
-      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-[#E50914] group-hover/card:shadow-[0_14px_38px_rgba(229,9,20,0.28)]">
+      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0e0f14] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/50 group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
         {imgError || !(item.poster || item.backdrop) ? (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#250307] to-[#080102]">
-            <Film className="h-7 w-7 text-[#ff3b43]" />
+          <div className="flex h-full w-full items-center justify-center bg-[#14151a]">
+            <Film className="h-7 w-7 text-white/50" />
           </div>
         ) : (
           <img
@@ -465,7 +465,7 @@ function CatalogShelfRow({
             type="button"
             onClick={() => scrollByAmount('left')}
             aria-label={scrollLeftAria}
-            className="hidden md:flex absolute left-2 top-1/2 z-20 h-20 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/10 bg-black/75 text-white/85 opacity-0 backdrop-blur-md transition-[opacity,border-color,background-color,color] duration-200 group-hover/shelf:opacity-100 hover:border-[#E50914] hover:bg-black hover:text-white cursor-pointer"
+            className="hidden md:flex absolute left-2 top-1/2 z-20 h-20 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/10 bg-black/75 text-white/85 opacity-0 backdrop-blur-md transition-[opacity,border-color,background-color,color] duration-200 group-hover/shelf:opacity-100 hover:border-white/45 hover:bg-black hover:text-white cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -476,7 +476,7 @@ function CatalogShelfRow({
             type="button"
             onClick={() => scrollByAmount('right')}
             aria-label={scrollRightAria}
-            className="hidden md:flex absolute right-2 top-1/2 z-20 h-20 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/10 bg-black/75 text-white/85 opacity-0 backdrop-blur-md transition-[opacity,border-color,background-color,color] duration-200 group-hover/shelf:opacity-100 hover:border-[#E50914] hover:bg-black hover:text-white cursor-pointer"
+            className="hidden md:flex absolute right-2 top-1/2 z-20 h-20 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/10 bg-black/75 text-white/85 opacity-0 backdrop-blur-md transition-[opacity,border-color,background-color,color] duration-200 group-hover/shelf:opacity-100 hover:border-white/45 hover:bg-black hover:text-white cursor-pointer"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -1014,10 +1014,10 @@ export function CatalogScreen({
                 animate={{
                   width: searchOpen ? 244 : 38,
                   borderColor: searchOpen
-                    ? 'rgba(229, 9, 20, 0.72)'
+                    ? 'rgba(255, 255, 255, 0.32)'
                     : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
-                    ? 'rgba(5, 1, 1, 0.9)'
+                    ? 'rgba(18, 20, 26, 0.92)'
                     : 'rgba(0, 0, 0, 0)',
                 }}
                 transition={{
@@ -1113,9 +1113,9 @@ export function CatalogScreen({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.92)]"
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.12] bg-[#171b22]/90 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
                   >
-                    <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-white/45">
+                    <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
                       {copy.categoriesHeading}
                     </p>
                     <div className="space-y-0.5">
@@ -1135,12 +1135,12 @@ export function CatalogScreen({
                             }}
                             className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                               selected
-                                ? 'bg-[#E50914]/25 font-semibold text-white'
-                                : 'text-white/80 hover:bg-white/10 hover:text-white'
+                                ? 'bg-white text-black font-semibold'
+                                : 'text-white/85 hover:bg-white/10 hover:text-white'
                             }`}
                           >
                             <span>{genre.label}</span>
-                            {selected && <Check className="h-3.5 w-3.5 text-[#ff4d55]" />}
+                            {selected && <Check className="h-3.5 w-3.5 text-black" />}
                           </button>
                         );
                       })}
@@ -1160,15 +1160,15 @@ export function CatalogScreen({
                 window.scrollTo({top: 0, behavior: 'smooth'});
               }}
               aria-label={copy.myListShortcutAria}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                 navSection === 'myList' && !isSearchMode
-                  ? 'bg-[#E50914]/25 text-white'
+                  ? 'bg-white text-black'
                   : 'text-white/80 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Bookmark
                 className={`h-[18px] w-[18px] ${
-                  navSection === 'myList' && !isSearchMode ? 'fill-current text-[#ff4d55]' : ''
+                  navSection === 'myList' && !isSearchMode ? 'fill-current' : ''
                 }`}
                 strokeWidth={2}
               />
@@ -1239,7 +1239,7 @@ export function CatalogScreen({
             <div className="mb-6 flex items-center justify-between gap-4">
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 {copy.searchResultsPrefix}{' '}
-                <span className="text-[#ff4d55]">&ldquo;{searchQuery.trim()}&rdquo;</span>
+                <span className="text-white">&ldquo;{searchQuery.trim()}&rdquo;</span>
               </h1>
               <button
                 type="button"
@@ -1260,13 +1260,13 @@ export function CatalogScreen({
                 ))}
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#080203] px-6 py-16 text-center">
-                <Film className="h-9 w-9 text-[#E50914]/80" />
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0d0d11] px-6 py-16 text-center">
+                <Film className="h-9 w-9 text-white/55" />
                 <p className="mt-3 text-sm text-white/75">{copy.searchEmpty}</p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="mt-5 rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white hover:border-[#E50914] cursor-pointer"
+                  className="mt-5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-white/90 cursor-pointer"
                 >
                   {copy.clearFiltersButton}
                 </button>
@@ -1316,12 +1316,12 @@ export function CatalogScreen({
           </div>
         ) : hasError ? (
           <section className="mx-auto flex max-w-xl flex-col items-center justify-center px-6 pt-40 text-center">
-            <Film className="h-10 w-10 text-[#E50914]" />
+            <Film className="h-10 w-10 text-white/65" />
             <p className="mt-4 text-base text-white/80">{copy.catalogUnavailable}</p>
             <button
               type="button"
               onClick={() => setReloadTick((prev) => prev + 1)}
-              className="mt-6 rounded-full bg-[#E50914] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#ff1e27] cursor-pointer"
+              className="mt-6 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
             >
               {copy.retryLoad}
             </button>
@@ -1371,7 +1371,7 @@ export function CatalogScreen({
                       transition={{duration: 0.55, ease: [0.22, 1, 0.36, 1]}}
                       className="max-w-xl"
                     >
-                      <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#ff4d55] drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                      <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                         {copy.featuredEyebrow}
                       </p>
 
@@ -1410,11 +1410,11 @@ export function CatalogScreen({
                                   </span>
                                 )}
                                 {isVote && (
-                                  <Star className="h-3.5 w-3.5 fill-[#E50914] text-[#E50914]" />
+                                  <Star className="h-3.5 w-3.5 fill-white text-white" />
                                 )}
                                 <span
                                   className={
-                                    part === heroRating ? 'font-semibold text-[#ff6b72]' : ''
+                                    part === heroRating ? 'font-semibold text-white' : ''
                                   }
                                 >
                                   {part}
@@ -1435,7 +1435,7 @@ export function CatalogScreen({
                         <button
                           type="button"
                           onClick={() => onPlayTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-7 py-3 text-sm font-semibold tracking-wide text-white shadow-[0_0_28px_rgba(229,9,20,0.4)] transition-[transform,box-shadow] duration-200 hover:scale-[1.03] hover:shadow-[0_0_38px_rgba(229,9,20,0.6)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3 text-sm font-semibold tracking-wide text-black shadow-[0_6px_26px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.03] hover:bg-white/90 hover:shadow-[0_8px_34px_rgba(255,255,255,0.3)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                         >
                           <Play className="h-4 w-4 fill-current" />
                           <span>{copy.watchNow}</span>
@@ -1444,7 +1444,7 @@ export function CatalogScreen({
                         <button
                           type="button"
                           onClick={() => onSelectTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.1] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/45 hover:bg-white/[0.16] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.1] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/45 hover:bg-white/[0.16] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                         >
                           <Info className="h-4 w-4" />
                           <span>{copy.moreInfo}</span>
@@ -1455,9 +1455,9 @@ export function CatalogScreen({
                           onClick={() => onToggleMyList(activeFeatured)}
                           aria-label={featuredInList ? copy.addedToList : copy.addToList}
                           title={featuredInList ? copy.addedToList : copy.addToList}
-                          className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                          className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                             featuredInList
-                              ? 'border-[#E50914] bg-[#E50914]/25 text-white'
+                              ? 'border-white bg-white text-black'
                               : 'border-white/25 bg-black/55 text-white hover:border-white/60'
                           }`}
                         >
@@ -1484,7 +1484,7 @@ export function CatalogScreen({
                             aria-label={spot.title}
                             className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
                               isCurrent
-                                ? 'w-7 bg-[#E50914]'
+                                ? 'w-7 bg-white'
                                 : 'w-2.5 bg-white/30 hover:bg-white/60'
                             }`}
                           />
@@ -1528,7 +1528,7 @@ export function CatalogScreen({
                     >
                       <span>{genre.label}</span>
                       {selected && (
-                        <span className="absolute inset-x-0 -bottom-2.5 h-0.5 bg-[#E50914]" />
+                        <span className="absolute inset-x-0 -bottom-2.5 h-0.5 bg-white" />
                       )}
                     </button>
                   );
@@ -1551,7 +1551,7 @@ export function CatalogScreen({
                         setNavSection('home');
                         setActiveGenre('all');
                       }}
-                      className="mt-6 rounded-full bg-[#E50914] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#ff1e27] cursor-pointer"
+                      className="mt-6 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
                     >
                       {copy.exploreCatalogButton}
                     </button>
@@ -1586,7 +1586,7 @@ export function CatalogScreen({
                     <button
                       type="button"
                       onClick={() => setActiveGenre('all')}
-                      className="mt-4 rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white hover:border-[#E50914] cursor-pointer"
+                      className="mt-4 rounded-full bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-white/90 cursor-pointer"
                     >
                       {copy.clearFiltersButton}
                     </button>
