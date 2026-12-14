@@ -871,8 +871,8 @@ export function CatalogScreen({
 
   const navItems: ReadonlyArray<{id: CatalogNavSection; label: string}> = [
     {id: 'home', label: copy.nav.home},
-    {id: 'series', label: copy.nav.series},
     {id: 'movies', label: copy.nav.movies},
+    {id: 'series', label: copy.nav.series},
   ];
 
   const genreItems: ReadonlyArray<{id: CatalogGenreFilter; label: string}> = [
