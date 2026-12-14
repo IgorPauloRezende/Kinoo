@@ -4,8 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Film,
+  Grip,
   Info,
-  LayoutGrid,
   Play,
   Plus,
   Search,
@@ -931,15 +931,24 @@ export function CatalogScreen({
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-black text-white">
-      {/* Sticky 3-Zone Top Bar */}
+      {/* Sticky 3-Zone Top Bar (Prime Video floating frosted glass bar on scroll) */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
-          headerSolid || isSearchMode
-            ? 'border-b border-white/10 bg-[#050101]/90 backdrop-blur-xl'
-            : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+        className={`fixed inset-x-0 top-0 z-40 pointer-events-none transition-[padding] duration-300 ease-out ${
+          headerSolid || isSearchMode ? 'px-4 sm:px-7 md:px-10' : 'px-0'
         }`}
       >
-        <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 md:px-7">
+        <div
+          className={`pointer-events-auto w-full transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
+            headerSolid || isSearchMode
+              ? 'rounded-b-2xl border-x border-b border-white/[0.1] bg-[#14171c]/82 backdrop-blur-2xl shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
+              : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+          }`}
+        >
+        <div
+          className={`flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
+            headerSolid || isSearchMode ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
+          }`}
+        >
           {/* Zone 1: Brand + Primary Navigation */}
           <div className="flex items-center gap-5 lg:gap-7 shrink-0">
             <button
@@ -956,7 +965,7 @@ export function CatalogScreen({
               <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-0.5 text-[13px] font-medium">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
               {navItems.map((nav) => {
                 const active = navSection === nav.id && !isSearchMode;
                 return (
@@ -969,26 +978,26 @@ export function CatalogScreen({
                       setSearchQuery('');
                       window.scrollTo({top: 0, behavior: 'smooth'});
                     }}
-                    className={`relative cursor-pointer px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] ${
+                    className={`relative cursor-pointer px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                       active
                         ? 'text-white'
-                        : 'text-[#A1A1A6] hover:text-white hover:bg-white/[0.06]'
+                        : 'text-white/80 hover:text-white hover:bg-white/[0.08]'
                     }`}
                   >
                     <span className="relative z-10">{nav.label}</span>
                     {active && (
                       <motion.div
-                        layoutId="catalog-nav-lamp"
+                        layoutId="catalog-nav-prime-active"
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-0 w-full rounded-full bg-white/[0.11]"
+                        className="pointer-events-none absolute inset-0 z-0 rounded-lg border border-white/[0.18] bg-gradient-to-b from-white/[0.22] via-white/[0.13] to-white/[0.08] shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
                         initial={false}
-                        transition={{type: 'spring', stiffness: 300, damping: 30}}
+                        transition={{type: 'spring', stiffness: 360, damping: 32}}
                       >
-                        <div className="absolute -top-[7px] left-1/2 -translate-x-1/2 h-[2.5px] w-7 rounded-t-full bg-[#E50914]">
-                          <div className="absolute -top-1.5 -left-2 h-5 w-11 rounded-full bg-[#E50914]/35 blur-md" />
-                          <div className="absolute -top-0.5 left-0 h-5 w-7 rounded-full bg-[#E50914]/40 blur-md" />
-                          <div className="absolute top-0 left-1.5 h-3.5 w-4 rounded-full bg-[#FF3B43]/50 blur-sm" />
-                        </div>
+                        <span className="absolute inset-0 overflow-hidden rounded-lg">
+                          <span className="absolute inset-0 bg-[radial-gradient(ellipse_68%_60%_at_50%_0%,rgba(255,255,255,0.52)_0%,rgba(255,255,255,0.16)_44%,transparent_76%)]" />
+                        </span>
+                        <span className="absolute -top-[1px] left-1/2 h-[2px] w-9 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white to-transparent opacity-95 blur-[0.5px]" />
+                        <span className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rounded-full bg-white/30 blur-md" />
                       </motion.div>
                     )}
                   </button>
@@ -1006,7 +1015,7 @@ export function CatalogScreen({
                   width: searchOpen ? 244 : 38,
                   borderColor: searchOpen
                     ? 'rgba(229, 9, 20, 0.72)'
-                    : 'rgba(255, 255, 255, 0.08)',
+                    : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
                     ? 'rgba(5, 1, 1, 0.9)'
                     : 'rgba(0, 0, 0, 0)',
@@ -1016,7 +1025,9 @@ export function CatalogScreen({
                   borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
                   backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className="flex h-[38px] items-center overflow-hidden rounded-full border backdrop-blur-md"
+                className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
+                  searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
+                }`}
               >
                 <button
                   type="button"
@@ -1092,7 +1103,7 @@ export function CatalogScreen({
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2} />
+                <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
               </button>
 
               <AnimatePresence>
@@ -1182,7 +1193,7 @@ export function CatalogScreen({
         </div>
 
         {/* Mobile sub-nav strip */}
-        <div className="no-scrollbar flex md:hidden items-center gap-1 overflow-x-auto border-t border-white/10 px-4 py-2 text-xs font-medium">
+        <div className="no-scrollbar flex md:hidden items-center gap-1 overflow-x-auto border-t border-white/10 px-4 py-2 text-xs font-semibold">
           {navItems.map((nav) => {
             const active = navSection === nav.id && !isSearchMode;
             return (
@@ -1195,29 +1206,29 @@ export function CatalogScreen({
                   setSearchQuery('');
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
-                className={`relative cursor-pointer px-3 py-1 rounded-full transition-colors whitespace-nowrap select-none shrink-0 ${
-                  active ? 'text-white' : 'text-[#A1A1A6] hover:text-white hover:bg-white/[0.06]'
+                className={`relative cursor-pointer px-3.5 py-1 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 ${
+                  active ? 'text-white' : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <span className="relative z-10">{nav.label}</span>
                 {active && (
                   <motion.div
-                    layoutId="catalog-nav-mobile-lamp"
+                    layoutId="catalog-nav-mobile-prime-active"
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-0 w-full rounded-full bg-white/[0.11]"
+                    className="pointer-events-none absolute inset-0 z-0 rounded-lg border border-white/[0.18] bg-gradient-to-b from-white/[0.22] via-white/[0.13] to-white/[0.08]"
                     initial={false}
-                    transition={{type: 'spring', stiffness: 300, damping: 30}}
+                    transition={{type: 'spring', stiffness: 360, damping: 32}}
                   >
-                    <div className="absolute -top-[5px] left-1/2 -translate-x-1/2 h-[2px] w-6 rounded-t-full bg-[#E50914]">
-                      <div className="absolute -top-1 -left-1.5 h-4 w-9 rounded-full bg-[#E50914]/35 blur-md" />
-                      <div className="absolute -top-0.5 left-0 h-4 w-6 rounded-full bg-[#E50914]/40 blur-md" />
-                      <div className="absolute top-0 left-1 h-3 w-3.5 rounded-full bg-[#FF3B43]/50 blur-sm" />
-                    </div>
+                    <span className="absolute inset-0 overflow-hidden rounded-lg">
+                      <span className="absolute inset-0 bg-[radial-gradient(ellipse_68%_60%_at_50%_0%,rgba(255,255,255,0.5)_0%,rgba(255,255,255,0.14)_44%,transparent_76%)]" />
+                    </span>
+                    <span className="absolute -top-[1px] left-1/2 h-[1.5px] w-7 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white to-transparent opacity-95" />
                   </motion.div>
                 )}
               </button>
             );
           })}
+        </div>
         </div>
       </header>
 

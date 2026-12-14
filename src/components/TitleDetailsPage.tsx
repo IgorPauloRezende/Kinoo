@@ -7,7 +7,7 @@ import {
   ChevronDown,
   Clapperboard,
   Film,
-  LayoutGrid,
+  Grip,
   Play,
   Plus,
   Search,
@@ -433,15 +433,24 @@ export function TitleDetailsPage({
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#050507] text-white">
-      {/* Shared Sticky 3-Zone Top Bar */}
+      {/* Shared Sticky 3-Zone Top Bar (Prime Video floating frosted glass bar on scroll) */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
-          headerSolid
-            ? 'border-b border-white/10 bg-[#050101]/90 backdrop-blur-xl'
-            : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+        className={`fixed inset-x-0 top-0 z-40 pointer-events-none transition-[padding] duration-300 ease-out ${
+          headerSolid ? 'px-4 sm:px-7 md:px-10' : 'px-0'
         }`}
       >
-        <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 md:px-7">
+        <div
+          className={`pointer-events-auto w-full transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
+            headerSolid
+              ? 'rounded-b-2xl border-x border-b border-white/[0.1] bg-[#14171c]/82 backdrop-blur-2xl shadow-[0_14px_38px_rgba(0,0,0,0.72)]'
+              : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+          }`}
+        >
+        <div
+          className={`flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
+            headerSolid ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
+          }`}
+        >
           <div className="flex items-center gap-5 lg:gap-7 shrink-0">
             <button
               type="button"
@@ -452,13 +461,13 @@ export function TitleDetailsPage({
               <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-0.5 text-[13px] font-medium">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
               {navItems.map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="relative cursor-pointer px-3.5 py-1.5 rounded-full text-[#A1A1A6] transition-colors hover:bg-white/[0.06] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                  className="relative cursor-pointer px-4 py-1.5 rounded-lg text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 >
                   {nav.label}
                 </button>
@@ -475,7 +484,7 @@ export function TitleDetailsPage({
                   width: searchOpen ? 236 : 38,
                   borderColor: searchOpen
                     ? 'rgba(229, 9, 20, 0.72)'
-                    : 'rgba(255, 255, 255, 0.08)',
+                    : 'rgba(255, 255, 255, 0)',
                   backgroundColor: searchOpen
                     ? 'rgba(5, 1, 1, 0.9)'
                     : 'rgba(0, 0, 0, 0)',
@@ -485,7 +494,9 @@ export function TitleDetailsPage({
                   borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
                   backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className="flex h-[38px] items-center overflow-hidden rounded-full border backdrop-blur-md"
+                className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
+                  searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
+                }`}
               >
                 <button
                   type="button"
@@ -613,7 +624,7 @@ export function TitleDetailsPage({
                   categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2} />
+                <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
               </button>
 
               <AnimatePresence>
@@ -670,6 +681,7 @@ export function TitleDetailsPage({
               onSignOut={onSignOut}
             />
           </div>
+        </div>
         </div>
       </header>
 
