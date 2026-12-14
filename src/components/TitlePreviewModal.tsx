@@ -472,37 +472,45 @@ export function TitlePreviewModal({
                         </div>
                       )}
 
-                      <div className="mt-3.5 flex flex-wrap items-center gap-2 tabular-nums">
-                        {year && (
-                          <span className="rounded-md border border-white/12 bg-white/[0.09] px-2.5 py-1 text-xs font-medium text-white/85 backdrop-blur-sm">
-                            {year}
-                          </span>
-                        )}
-                        {rating && (
-                          <span className="rounded-md border border-[#7c1216]/75 bg-[#2a0408]/80 px-2.5 py-1 text-xs font-semibold text-[#ff7076] backdrop-blur-sm">
-                            {rating}
-                          </span>
-                        )}
-                        {duration && (
-                          <span className="rounded-md border border-white/12 bg-white/[0.09] px-2.5 py-1 text-xs font-medium text-white/85 backdrop-blur-sm">
-                            {duration}
-                          </span>
-                        )}
-                        {typeof voteAverage === 'number' && voteAverage > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-white/12 bg-white/[0.09] px-2.5 py-1 text-xs font-medium text-white/90 backdrop-blur-sm">
-                            <Star className="h-3 w-3 fill-[#ff3b43] text-[#ff3b43]" />
-                            <span>{voteAverage.toFixed(1)}</span>
-                          </span>
-                        )}
-                        {genreTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-md border border-white/12 bg-white/[0.09] px-2.5 py-1 text-xs font-medium text-white/85 backdrop-blur-sm"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                      {(year || rating || duration || (typeof voteAverage === 'number' && voteAverage > 0) || genreTags.length > 0) && (
+                        <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] font-medium text-white/80 tabular-nums">
+                          {[
+                            year,
+                            rating,
+                            duration,
+                            typeof voteAverage === 'number' && voteAverage > 0
+                              ? voteAverage.toFixed(1)
+                              : '',
+                            ...genreTags,
+                          ]
+                            .filter(Boolean)
+                            .map((part, idx) => {
+                              const isVote =
+                                typeof voteAverage === 'number' &&
+                                voteAverage > 0 &&
+                                part === voteAverage.toFixed(1);
+                              const isRating = part === rating && Boolean(rating);
+                              return (
+                                <span
+                                  key={`${part}-${idx}`}
+                                  className="inline-flex items-center gap-1.5"
+                                >
+                                  {idx > 0 && (
+                                    <span aria-hidden="true" className="text-white/35">
+                                      ·
+                                    </span>
+                                  )}
+                                  {isVote && (
+                                    <Star className="h-3.5 w-3.5 fill-[#ff3b43] text-[#ff3b43]" />
+                                  )}
+                                  <span className={isRating ? 'font-semibold text-[#ff6b72]' : ''}>
+                                    {part}
+                                  </span>
+                                </span>
+                              );
+                            })}
+                        </div>
+                      )}
 
                       <p className="mt-4 max-w-xl text-sm sm:text-[15px] leading-relaxed text-white/80">
                         {synopsis}

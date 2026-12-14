@@ -309,10 +309,14 @@ export interface Translations {
       mute: string;
       unmute: string;
     };
+    categoriesAria: string;
+    categoriesHeading: string;
+    myListShortcutAria: string;
     detailsPage: {
       backToCatalog: string;
       watchMovie: string;
       watchEpisodePrefix: string;
+      resumePrefix: string;
       seasonShort: string;
       episodeShort: string;
       trailerAction: string;
@@ -331,17 +335,25 @@ export interface Translations {
         related: string;
         details: string;
       };
+      creatorsCastCardHeading: string;
+      classificationCardHeading: string;
+      languagesCardHeading: string;
       castHeading: string;
       directorHeading: string;
       creatorHeading: string;
+      producersHeading: string;
       genresHeading: string;
       studiosHeading: string;
       releaseHeading: string;
       durationHeading: string;
+      episodesTotalHeading: string;
       ratingHeading: string;
-      audioSubtitlesHeading: string;
-      audioSubtitlesValue: string;
+      statusHeading: string;
+      originHeading: string;
+      originalLanguageHeading: string;
+      spokenLanguagesHeading: string;
       synopsisHeading: string;
+      backToTopAria: string;
       noEpisodes: string;
       noRelated: string;
     };
@@ -599,7 +611,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       footerQuestions: 'Dúvidas? Ligue para',
       footerPhone: '+55 11 94111-96973',
       footerCountry: 'Kinoo Brasil',
-      footerNote: 'Kinoo Entretenimento · Streaming sem limites em alta definição e 4K HDR.',
+      footerNote: 'Kinoo Entretenimento · Filmes, séries e destaques do cinema em streaming.',
       footerLinks: [
         {label: 'Perguntas frequentes', action: 'faq'},
         {label: 'Central de Ajuda', action: 'info', infoText: 'Atendimento 24h pelo +55 11 94111-96973 ou suporte@kinoo.tv.'},
@@ -692,10 +704,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         mute: 'Silenciar',
         unmute: 'Ativar som',
       },
+      categoriesAria: 'Explorar categorias',
+      categoriesHeading: 'Categorias',
+      myListShortcutAria: 'Ir para Minha Lista',
       detailsPage: {
         backToCatalog: 'Voltar ao catálogo',
         watchMovie: 'Assistir agora',
         watchEpisodePrefix: 'Reproduzir',
+        resumePrefix: 'Retomar',
         seasonShort: 'T',
         episodeShort: 'Ep.',
         trailerAction: 'Assistir ao trailer',
@@ -714,17 +730,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Relacionados',
           details: 'Detalhes',
         },
+        creatorsCastCardHeading: 'Criadores e elenco',
+        classificationCardHeading: 'Classificação e exibição',
+        languagesCardHeading: 'Idiomas e origem',
         castHeading: 'Elenco',
         directorHeading: 'Direção',
         creatorHeading: 'Criação',
+        producersHeading: 'Produtores',
         genresHeading: 'Gêneros',
         studiosHeading: 'Estúdios',
         releaseHeading: 'Lançamento',
         durationHeading: 'Duração',
-        ratingHeading: 'Classificação',
-        audioSubtitlesHeading: 'Áudio e vídeo',
-        audioSubtitlesValue: '4K UHD · HDR10 · Áudio Espacial · Legendas PT / EN / ES',
+        episodesTotalHeading: 'Episódios',
+        ratingHeading: 'Classificação indicativa',
+        statusHeading: 'Situação',
+        originHeading: 'País de origem',
+        originalLanguageHeading: 'Idioma original',
+        spokenLanguagesHeading: 'Idiomas disponíveis',
         synopsisHeading: 'Sinopse',
+        backToTopAria: 'Voltar ao topo',
         noEpisodes: 'Nenhum episódio disponível para esta temporada no momento.',
         noRelated: 'Nenhum título relacionado disponível no momento.',
       },
@@ -970,7 +994,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       footerQuestions: 'Questions? Call',
       footerPhone: '+55 11 94111-96973',
       footerCountry: 'Kinoo Brazil',
-      footerNote: 'Kinoo Entertainment · Unlimited streaming in HD and 4K HDR.',
+      footerNote: 'Kinoo Entertainment · Films, series, and curated cinema streaming.',
       footerLinks: [
         {label: 'FAQ', action: 'faq'},
         {label: 'Help Center', action: 'info', infoText: '24/7 support at +55 11 94111-96973 or support@kinoo.tv.'},
@@ -1063,10 +1087,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         mute: 'Mute',
         unmute: 'Unmute',
       },
+      categoriesAria: 'Browse categories',
+      categoriesHeading: 'Categories',
+      myListShortcutAria: 'Go to My List',
       detailsPage: {
         backToCatalog: 'Back to catalog',
         watchMovie: 'Play now',
         watchEpisodePrefix: 'Play',
+        resumePrefix: 'Resume',
         seasonShort: 'S',
         episodeShort: 'Ep.',
         trailerAction: 'Watch trailer',
@@ -1085,17 +1113,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Related',
           details: 'Details',
         },
+        creatorsCastCardHeading: 'Creators & cast',
+        classificationCardHeading: 'Rating & release',
+        languagesCardHeading: 'Languages & origin',
         castHeading: 'Cast',
         directorHeading: 'Directors',
         creatorHeading: 'Creators',
+        producersHeading: 'Producers',
         genresHeading: 'Genres',
         studiosHeading: 'Studios',
         releaseHeading: 'Release',
         durationHeading: 'Runtime',
-        ratingHeading: 'Rating',
-        audioSubtitlesHeading: 'Audio & video',
-        audioSubtitlesValue: '4K UHD · HDR10 · Spatial Audio · Subtitles PT / EN / ES',
+        episodesTotalHeading: 'Episodes',
+        ratingHeading: 'Age rating',
+        statusHeading: 'Status',
+        originHeading: 'Country of origin',
+        originalLanguageHeading: 'Original language',
+        spokenLanguagesHeading: 'Spoken languages',
         synopsisHeading: 'Synopsis',
+        backToTopAria: 'Back to top',
         noEpisodes: 'No episodes available for this season right now.',
         noRelated: 'No related titles available right now.',
       },
@@ -1341,7 +1377,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       footerQuestions: '¿Preguntas? Llama al',
       footerPhone: '+55 11 94111-96973',
       footerCountry: 'Kinoo Brasil',
-      footerNote: 'Kinoo Entretenimiento · Streaming ilimitado en HD y 4K HDR.',
+      footerNote: 'Kinoo Entretenimiento · Películas, series y estrenos de cine en streaming.',
       footerLinks: [
         {label: 'Preguntas frecuentes', action: 'faq'},
         {label: 'Centro de ayuda', action: 'info', infoText: 'Atención 24/7 en +55 11 94111-96973 o soporte@kinoo.tv.'},
@@ -1434,10 +1470,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         mute: 'Silenciar',
         unmute: 'Activar sonido',
       },
+      categoriesAria: 'Explorar categorías',
+      categoriesHeading: 'Categorías',
+      myListShortcutAria: 'Ir a Mi lista',
       detailsPage: {
         backToCatalog: 'Volver al catálogo',
         watchMovie: 'Reproducir ahora',
         watchEpisodePrefix: 'Reproducir',
+        resumePrefix: 'Reanudar',
         seasonShort: 'T',
         episodeShort: 'Ep.',
         trailerAction: 'Ver tráiler',
@@ -1456,17 +1496,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Relacionados',
           details: 'Detalles',
         },
+        creatorsCastCardHeading: 'Creadores y reparto',
+        classificationCardHeading: 'Clasificación y estreno',
+        languagesCardHeading: 'Idiomas y origen',
         castHeading: 'Reparto',
         directorHeading: 'Dirección',
         creatorHeading: 'Creación',
+        producersHeading: 'Productores',
         genresHeading: 'Géneros',
         studiosHeading: 'Estudios',
         releaseHeading: 'Estreno',
         durationHeading: 'Duración',
-        ratingHeading: 'Clasificación',
-        audioSubtitlesHeading: 'Audio y video',
-        audioSubtitlesValue: '4K UHD · HDR10 · Audio Espacial · Subtítulos PT / EN / ES',
+        episodesTotalHeading: 'Episodios',
+        ratingHeading: 'Clasificación por edad',
+        statusHeading: 'Estado',
+        originHeading: 'País de origen',
+        originalLanguageHeading: 'Idioma original',
+        spokenLanguagesHeading: 'Idiomas hablados',
         synopsisHeading: 'Sinopsis',
+        backToTopAria: 'Volver arriba',
         noEpisodes: 'No hay episodios disponibles para esta temporada en este momento.',
         noRelated: 'No hay títulos relacionados disponibles en este momento.',
       },

@@ -39,8 +39,14 @@ export interface TmdbDetailsPayload {
   trailerKey?: string;
   cast?: string[];
   directors?: string[];
+  producers?: string[];
   studios?: string[];
   originalLanguage?: string;
+  spokenLanguages?: string[];
+  countries?: string[];
+  status?: string;
+  releaseDate?: string;
+  numberOfEpisodes?: number;
   seasons?: TmdbSeasonSummary[];
   recommendations?: TrendingItem[];
 }

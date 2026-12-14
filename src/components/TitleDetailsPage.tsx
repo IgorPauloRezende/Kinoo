@@ -1,12 +1,16 @@
 import {
   ArrowLeft,
+  ArrowUp,
+  Bookmark,
   Check,
   CheckCircle2,
   ChevronDown,
   Clapperboard,
   Film,
+  LayoutGrid,
   Play,
   Plus,
+  Search,
   Share2,
   Star,
   ThumbsDown,
@@ -19,11 +23,16 @@ import type {Language, Translations, TrendingItem} from '../i18n';
 import {
   fetchTmdbDetails,
   fetchTmdbSeason,
+  searchTmdbCatalog,
   type TmdbDetailsPayload,
   type TmdbEpisodeItem,
 } from '../lib/tmdbClient';
 import type {AccountModalLaunch} from './AccountModal';
-import {type CatalogNavSection, LandscapeTitleCard} from './CatalogScreen';
+import {
+  type CatalogGenreFilter,
+  type CatalogNavSection,
+  LandscapeTitleCard,
+} from './CatalogScreen';
 import {KinooWordmark} from './KinooWordmark';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 
@@ -39,12 +48,13 @@ interface TitleDetailsPageProps {
   activeAvatarUrl: string | null;
   activeDisplayName: string;
   myList: TrendingItem[];
+  continueProgress?: number;
   reaction: TitleReaction;
   onSetReaction: (item: TrendingItem, reaction: TitleReaction) => void;
   onToggleMyList: (item: TrendingItem) => void;
   onPlayTitle: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
-  onBackToCatalog: (targetSection?: CatalogNavSection) => void;
+  onBackToCatalog: (targetSection?: CatalogNavSection, targetGenre?: CatalogGenreFilter) => void;
   onOpenAccount: (launch?: AccountModalLaunch) => void;
   onViewLanding: () => void;
   onSignOut: () => void;
@@ -84,6 +94,36 @@ function formatEpisodeDuration(minutes: number | undefined, minSuffix: string): 
   return `${minutes} ${minSuffix}`;
 }
 
+function mapGenreNameToFilter(genreName: string): CatalogGenreFilter {
+  const norm = genreName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (norm.includes('acao') || norm.includes('action') || norm.includes('accion') || norm.includes('aventura')) {
+    return 'action';
+  }
+  if (norm.includes('drama')) return 'drama';
+  if (norm.includes('comedia') || norm.includes('comedy')) return 'comedy';
+  if (norm.includes('ficcao') || norm.includes('sci-fi') || norm.includes('ciencia') || norm.includes('fantasia') || norm.includes('fantasy')) {
+    return 'scifi';
+  }
+  if (norm.includes('suspense') || norm.includes('thriller') || norm.includes('misterio') || norm.includes('crime') || norm.includes('terror')) {
+    return 'thriller';
+  }
+  if (norm.includes('animacao') || norm.includes('animation') || norm.includes('animacion') || norm.includes('familia') || norm.includes('family')) {
+    return 'animation';
+  }
+  return 'all';
+}
+
+function getProgressBarWidthClass(progress: number): string {
+  if (progress >= 82) return 'w-4/5';
+  if (progress >= 65) return 'w-2/3';
+  if (progress >= 45) return 'w-1/2';
+  if (progress >= 28) return 'w-1/3';
+  return 'w-1/4';
+}
+
 export function TitleDetailsPage({
   item,
   language,
@@ -93,6 +133,7 @@ export function TitleDetailsPage({
   activeAvatarUrl,
   activeDisplayName,
   myList,
+  continueProgress = 0,
   reaction,
   onSetReaction,
   onToggleMyList,
@@ -120,7 +161,17 @@ export function TitleDetailsPage({
   const [copiedFeedback, setCopiedFeedback] = useState(false);
   const [headerSolid, setHeaderSolid] = useState(false);
 
+  // Header quick actions state (Search, Categories grid)
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<TrendingItem[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+
   const seasonMenuRef = useRef<HTMLDivElement | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const categoriesRef = useRef<HTMLDivElement | null>(null);
 
   const myListIds = useMemo(() => new Set(myList.map((entry) => entry.id)), [myList]);
   const inList = myListIds.has(item.id);
@@ -139,11 +190,24 @@ export function TitleDetailsPage({
       if (e.key === 'Escape') {
         setSeasonMenuOpen(false);
         setShowInlineTrailer(false);
+        setCategoriesOpen(false);
+        if (!searchQuery.trim()) setSearchOpen(false);
       }
     };
     const onOutside = (e: MouseEvent) => {
       if (seasonMenuRef.current && !seasonMenuRef.current.contains(e.target as Node)) {
         setSeasonMenuOpen(false);
+      }
+      if (categoriesRef.current && !categoriesRef.current.contains(e.target as Node)) {
+        setCategoriesOpen(false);
+      }
+      if (
+        searchOpen &&
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        if (!searchQuery.trim()) setSearchOpen(false);
+        setSearchResults([]);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -152,7 +216,39 @@ export function TitleDetailsPage({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mousedown', onOutside);
     };
-  }, []);
+  }, [searchOpen, searchQuery]);
+
+  // Live header search on Details page
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsSearching(true);
+    const timer = window.setTimeout(() => {
+      searchTmdbCatalog(trimmed, language, controller.signal)
+        .then((results) => {
+          if (!controller.signal.aborted) {
+            setSearchResults((results ?? []).slice(0, 6));
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setSearchResults([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsSearching(false);
+        });
+    }, 240);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, language]);
 
   // Reset per-title state and load rich TMDB details + preload artwork
   useEffect(() => {
@@ -161,6 +257,10 @@ export function TitleDetailsPage({
     setShowInlineTrailer(false);
     setSelectedSeason(1);
     setSeasonMenuOpen(false);
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults([]);
+    setCategoriesOpen(false);
     setActiveTab(item.mediaType === 'tv' ? 'episodes' : 'related');
     setEpisodes([]);
 
@@ -251,7 +351,13 @@ export function TitleDetailsPage({
   const trailerKey = details?.trailerKey;
   const castList = details?.cast ?? [];
   const directorsList = details?.directors ?? [];
+  const producersList = details?.producers ?? [];
   const studiosList = details?.studios ?? [];
+  const spokenLanguages = details?.spokenLanguages ?? [];
+  const countriesList = details?.countries ?? [];
+  const statusText = details?.status;
+  const numberOfEpisodes = details?.numberOfEpisodes;
+
   const seasons = useMemo(() => {
     if (!isSeries) return [];
     if (details?.seasons && details.seasons.length > 0) return details.seasons;
@@ -289,18 +395,29 @@ export function TitleDetailsPage({
     {id: 'myList', label: copy.nav.myList},
   ];
 
+  const genreMenuItems: ReadonlyArray<{id: CatalogGenreFilter; label: string}> = [
+    {id: 'all', label: copy.genres.all},
+    {id: 'action', label: copy.genres.action},
+    {id: 'drama', label: copy.genres.drama},
+    {id: 'comedy', label: copy.genres.comedy},
+    {id: 'scifi', label: copy.genres.scifi},
+    {id: 'thriller', label: copy.genres.thriller},
+    {id: 'animation', label: copy.genres.animation},
+  ];
+
   const metadataParts = [
-    ...genreParts.slice(0, 2),
     typeof voteValue === 'number' && voteValue > 0 ? `TMDB ${voteValue.toFixed(1)}/10` : '',
     yearText,
     durationText,
     ratingText,
-    '4K HDR',
   ].filter(Boolean);
 
+  const primaryActionVerb = continueProgress > 0 ? dp.resumePrefix : dp.watchEpisodePrefix;
   const primaryCtaLabel = isSeries
-    ? `${dp.watchEpisodePrefix} ${dp.seasonShort}${selectedSeason}, ${dp.episodeShort} 1`
-    : dp.watchMovie;
+    ? `${primaryActionVerb} ${dp.seasonShort}${selectedSeason}, ${dp.episodeShort} 1`
+    : continueProgress > 0
+      ? dp.resumePrefix
+      : dp.watchMovie;
 
   const tabs: ReadonlyArray<{id: DetailsTab; label: string}> = isSeries
     ? [
@@ -313,8 +430,11 @@ export function TitleDetailsPage({
         {id: 'details', label: dp.tabs.details},
       ];
 
+  const originParam =
+    typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-black text-white">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#050507] text-white">
       {/* Shared Sticky 3-Zone Top Bar */}
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
@@ -323,11 +443,11 @@ export function TitleDetailsPage({
             : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
         }`}
       >
-        <div className="flex h-14 w-full items-center justify-between gap-6 px-4 sm:px-6 md:px-7">
+        <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6 md:px-7">
           <div className="flex items-center gap-5 lg:gap-7 shrink-0">
             <button
               type="button"
-              onClick={() => onBackToCatalog('home')}
+              onClick={() => onBackToCatalog('home', 'all')}
               aria-label={homeAria}
               className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
@@ -339,7 +459,7 @@ export function TitleDetailsPage({
                 <button
                   key={nav.id}
                   type="button"
-                  onClick={() => onBackToCatalog(nav.id)}
+                  onClick={() => onBackToCatalog(nav.id, 'all')}
                   className="py-1 text-[13.5px] font-medium text-white/70 transition-colors duration-200 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
                 >
                   {nav.label}
@@ -348,7 +468,198 @@ export function TitleDetailsPage({
             </nav>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Live Quick Search on Details */}
+            <div ref={searchContainerRef} className="relative flex items-center">
+              <motion.div
+                initial={false}
+                animate={{
+                  width: searchOpen ? 236 : 38,
+                  borderColor: searchOpen
+                    ? 'rgba(229, 9, 20, 0.72)'
+                    : 'rgba(255, 255, 255, 0.08)',
+                  backgroundColor: searchOpen
+                    ? 'rgba(5, 1, 1, 0.9)'
+                    : 'rgba(0, 0, 0, 0)',
+                }}
+                transition={{
+                  width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
+                  borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                  backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                }}
+                className="flex h-[38px] items-center overflow-hidden rounded-full border backdrop-blur-md"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!searchOpen) {
+                      setSearchOpen(true);
+                      setCategoriesOpen(false);
+                      window.setTimeout(() => searchInputRef.current?.focus(), 220);
+                    } else {
+                      searchInputRef.current?.focus();
+                    }
+                  }}
+                  aria-label={copy.searchOpenAria}
+                  aria-expanded={searchOpen}
+                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                >
+                  <Search className="h-[18px] w-[18px]" />
+                </button>
+
+                <motion.div
+                  initial={false}
+                  animate={{opacity: searchOpen ? 1 : 0}}
+                  transition={{
+                    duration: searchOpen ? 0.44 : 0.22,
+                    delay: searchOpen ? 0.16 : 0,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
+                    searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                  }`}
+                >
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={copy.searchPlaceholder}
+                    tabIndex={searchOpen ? 0 : -1}
+                    className="w-full min-w-0 bg-transparent text-xs sm:text-[13px] text-white placeholder:text-white/45 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    tabIndex={searchOpen ? 0 : -1}
+                    onClick={() => {
+                      if (searchQuery) {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      } else {
+                        setSearchOpen(false);
+                      }
+                    }}
+                    aria-label={copy.clearSearchAria}
+                    className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </motion.div>
+              </motion.div>
+
+              <AnimatePresence>
+                {searchOpen && searchQuery.trim().length > 0 && (
+                  <motion.div
+                    initial={{opacity: 0, y: -6, scale: 0.98}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: -4, scale: 0.98}}
+                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-2 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.92)]"
+                  >
+                    {isSearching ? (
+                      <div className="space-y-2 p-2">
+                        {Array.from({length: 3}).map((_, idx) => (
+                          <div key={idx} className="t-card-skeleton h-12 rounded-xl" />
+                        ))}
+                      </div>
+                    ) : searchResults.length === 0 ? (
+                      <p className="px-3 py-4 text-center text-xs text-white/60">
+                        {copy.searchEmpty}
+                      </p>
+                    ) : (
+                      <div className="space-y-1">
+                        {searchResults.map((hit) => (
+                          <button
+                            key={hit.id}
+                            type="button"
+                            onClick={() => {
+                              setSearchOpen(false);
+                              setSearchQuery('');
+                              onSelectTitle(hit);
+                            }}
+                            className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
+                          >
+                            <img
+                              src={hit.backdrop || hit.poster}
+                              alt={hit.title}
+                              referrerPolicy="no-referrer"
+                              className="h-10 w-16 shrink-0 rounded-md object-cover bg-[#180205]"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-semibold text-white">
+                                {hit.title}
+                              </p>
+                              <p className="truncate text-[11px] text-white/55 tabular-nums">
+                                {[hit.year, hit.genre.split('·')[0]?.trim()]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Categories 9-dot Grid Shortcut */}
+            <div ref={categoriesRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setCategoriesOpen((prev) => !prev)}
+                aria-label={copy.categoriesAria}
+                aria-expanded={categoriesOpen}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                  categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2} />
+              </button>
+
+              <AnimatePresence>
+                {categoriesOpen && (
+                  <motion.div
+                    initial={{opacity: 0, y: -6, scale: 0.97}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: -4, scale: 0.98}}
+                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.92)]"
+                  >
+                    <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-white/45">
+                      {copy.categoriesHeading}
+                    </p>
+                    <div className="space-y-0.5">
+                      {genreMenuItems.map((genre) => (
+                        <button
+                          key={genre.id}
+                          type="button"
+                          onClick={() => {
+                            setCategoriesOpen(false);
+                            onBackToCatalog('home', genre.id);
+                          }}
+                          className="flex w-full items-center rounded-xl px-2.5 py-2 text-left text-[13px] text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                        >
+                          {genre.label}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Bookmark / My List Shortcut */}
+            <button
+              type="button"
+              onClick={() => onBackToCatalog('myList', 'all')}
+              aria-label={copy.myListShortcutAria}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+            >
+              <Bookmark className="h-[18px] w-[18px]" strokeWidth={2} />
+            </button>
+
             <ProfileHoverMenu
               language={language}
               onChangeLanguage={onChangeLanguage}
@@ -356,7 +667,7 @@ export function TitleDetailsPage({
               activeAvatarUrl={activeAvatarUrl}
               activeDisplayName={activeDisplayName}
               onOpenAccount={onOpenAccount}
-              onOpenMyList={() => onBackToCatalog('myList')}
+              onOpenMyList={() => onBackToCatalog('myList', 'all')}
               onViewLanding={onViewLanding}
               onSignOut={onSignOut}
             />
@@ -366,11 +677,11 @@ export function TitleDetailsPage({
 
       {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
       <main>
-        <section className="relative flex min-h-[78vh] w-full flex-col justify-between overflow-hidden bg-black pt-24 pb-10 sm:pt-28 sm:pb-14">
+        <section className="relative flex min-h-[82vh] w-full flex-col justify-between overflow-hidden bg-[#050507] pt-20 pb-10 sm:pt-24 sm:pb-14">
           {showInlineTrailer && trailerKey ? (
             <div className="absolute inset-0 z-10 bg-black">
               <iframe
-                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1`}
+                src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1${originParam}`}
                 title={`${titleText} — ${dp.trailerTooltip}`}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
@@ -393,39 +704,39 @@ export function TitleDetailsPage({
                   src={backdropUrl}
                   alt={titleText}
                   referrerPolicy="no-referrer"
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_20%]"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[58%_18%]"
                 />
               ) : (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-black"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-[#050507]"
                 />
               )}
 
-              {/* Contrast Scrims */}
+              {/* Directional Scrims preserving bright atmospheric photography on the right */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/82 via-42% to-black/20"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050507] via-[#050507]/68 via-38% to-transparent"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/55 via-45% to-black/45"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/38 via-30% to-black/25"
               />
             </>
           )}
 
-          {/* Top-Left Title Artwork & Back Navigation */}
-          <div className="relative z-20 mx-auto w-full max-w-[1600px] px-5 sm:px-10 md:px-14">
+          {/* Top-Left Back Navigation & Title Artwork */}
+          <div className="relative z-20 w-full px-4 sm:px-6 md:px-10 lg:px-12">
             <button
               type="button"
               onClick={() => onBackToCatalog()}
-              className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-medium text-white/75 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-white/70 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>{dp.backToCatalog}</span>
             </button>
 
-            <div className="mt-6 sm:mt-8 max-w-2xl">
+            <div className="mt-5 sm:mt-7 max-w-2xl">
               <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-[#ff4d55]">
                 <KinooWordmark className="h-4 w-auto" />
                 <span aria-hidden="true" className="text-white/35">
@@ -437,7 +748,7 @@ export function TitleDetailsPage({
               {titleLogoUrl ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="mt-4">
+                  <div className="mt-3.5">
                     <img
                       src={titleLogoUrl}
                       alt={titleText}
@@ -450,20 +761,20 @@ export function TitleDetailsPage({
               ) : detailsLoading ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="t-card-skeleton mt-4 h-20 sm:h-28 w-64 sm:w-80 rounded-xl border border-white/10" />
+                  <div className="t-card-skeleton mt-3.5 h-20 sm:h-28 w-64 sm:w-80 rounded-xl border border-white/10" />
                 </>
               ) : (
-                <h1 className="mt-4 font-display text-[clamp(2rem,4vw,3.35rem)] font-extrabold leading-[1.06] tracking-tight text-white [text-wrap:balance] drop-shadow-[0_6px_26px_rgba(0,0,0,0.9)]">
+                <h1 className="mt-3.5 font-display text-[clamp(2.1rem,4.2vw,3.5rem)] font-extrabold leading-[1.06] tracking-tight text-white [text-wrap:balance] drop-shadow-[0_6px_26px_rgba(0,0,0,0.9)]">
                   {titleText}
                 </h1>
               )}
             </div>
           </div>
 
-          {/* Bottom Split: Left Action Column + Center-Right Narrative & Credits */}
-          <div className="relative z-20 mx-auto mt-14 sm:mt-20 flex w-full max-w-[1600px] flex-col gap-10 px-5 sm:px-10 md:px-14 lg:flex-row lg:items-end lg:gap-12">
-            {/* Left Action Stack (Prime Video structure in Kinoo crimson/obsidian) */}
-            <div className="w-full lg:w-[320px] shrink-0">
+          {/* Bottom Split: Left Action Column + Center Narrative & Right Credits */}
+          <div className="relative z-20 mt-14 sm:mt-24 flex w-full flex-col gap-10 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
+            {/* Left Action Stack (Prime Video layout in Kinoo Crimson & Glass) */}
+            <div className="w-full lg:w-[316px] shrink-0">
               {/* Circular Icon Toolbar with Hover Tooltips Underneath */}
               <div className="flex items-center gap-2.5">
                 <div className="relative group/btn">
@@ -474,7 +785,7 @@ export function TitleDetailsPage({
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       inList
                         ? 'border-[#E50914] bg-[#E50914]/25 text-white'
-                        : 'border-white/25 bg-black/65 text-white hover:border-white'
+                        : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
                     {inList ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
@@ -496,7 +807,7 @@ export function TitleDetailsPage({
                       className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                         showInlineTrailer
                           ? 'border-[#E50914] bg-[#E50914]/25 text-white'
-                          : 'border-white/25 bg-black/65 text-white hover:border-white'
+                          : 'border-white/25 bg-black/55 text-white hover:border-white'
                       }`}
                     >
                       <Clapperboard className="h-4 w-4" />
@@ -519,7 +830,7 @@ export function TitleDetailsPage({
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'like'
                         ? 'border-[#E50914] bg-[#E50914]/25 text-white'
-                        : 'border-white/25 bg-black/65 text-white hover:border-white'
+                        : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
                     <ThumbsUp className="h-4 w-4" />
@@ -541,7 +852,7 @@ export function TitleDetailsPage({
                     className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'dislike'
                         ? 'border-white bg-white/20 text-white'
-                        : 'border-white/25 bg-black/65 text-white hover:border-white'
+                        : 'border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
                     <ThumbsDown className="h-4 w-4" />
@@ -559,7 +870,7 @@ export function TitleDetailsPage({
                     type="button"
                     onClick={handleShare}
                     aria-label={dp.shareTooltip}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/65 text-white backdrop-blur-md transition-[transform,border-color] duration-150 hover:scale-105 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-[transform,border-color] duration-150 hover:scale-105 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   >
                     <Share2 className="h-4 w-4" />
                   </button>
@@ -576,25 +887,40 @@ export function TitleDetailsPage({
                 </div>
               </div>
 
-              {/* Primary Play CTA */}
-              <button
-                type="button"
-                onClick={() => onPlayTitle(item)}
-                className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_32px_rgba(229,9,20,0.42)] transition-[transform,box-shadow] duration-200 hover:scale-[1.015] hover:shadow-[0_0_40px_rgba(229,9,20,0.65)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
-              >
-                <Play className="h-4 w-4 fill-current shrink-0" />
-                <span>{primaryCtaLabel}</span>
-              </button>
+              {/* High-Contrast Primary Play / Resume CTA + Optional Resume Bar */}
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => onPlayTitle(item)}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_32px_rgba(229,9,20,0.42)] transition-[transform,box-shadow] duration-200 hover:scale-[1.015] hover:shadow-[0_0_40px_rgba(229,9,20,0.65)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="h-4 w-4 fill-current shrink-0" />
+                  <span>{primaryCtaLabel}</span>
+                </button>
 
-              {/* Secondary Text Action & Subscription Confirmation */}
+                {continueProgress > 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/20"
+                  >
+                    <div
+                      className={`h-full rounded-full bg-white ${getProgressBarWidthClass(
+                        continueProgress,
+                      )}`}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Stacked Secondary Actions */}
               {trailerKey && (
                 <button
                   type="button"
                   onClick={() => setShowInlineTrailer((prev) => !prev)}
-                  className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-left text-xs sm:text-[13px] font-semibold text-white/90 transition-colors duration-150 hover:border-[#E50914]/70 hover:bg-white/[0.11] cursor-pointer whitespace-nowrap"
+                  className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-xs sm:text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
                 >
                   <span>{showInlineTrailer ? dp.closeTrailerAction : dp.trailerAction}</span>
-                  <Clapperboard className="h-4 w-4 text-white/65 shrink-0" />
+                  <Clapperboard className="h-4 w-4 text-white/75 shrink-0" />
                 </button>
               )}
 
@@ -604,7 +930,7 @@ export function TitleDetailsPage({
               </div>
             </div>
 
-            {/* Right Synopsis + Unboxed Metadata + Credits Summary */}
+            {/* Center Narrative + Interactive Genres & Right Credits Summary */}
             <div className="flex flex-1 min-w-0 flex-col justify-end gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
                 {taglineText && (
@@ -614,20 +940,46 @@ export function TitleDetailsPage({
                 )}
 
                 {synopsisText && (
-                  <p className="text-sm sm:text-[15.5px] leading-relaxed text-white/88 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+                  <p className="text-sm sm:text-[15.5px] leading-relaxed text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
                     {synopsisText}
                   </p>
                 )}
 
-                {metadataParts.length > 0 && (
-                  <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] font-medium text-white/75 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                {(genreParts.length > 0 || metadataParts.length > 0) && (
+                  <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-[13px] font-medium text-white/80 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                    {genreParts.slice(0, 3).map((genreName, idx) => {
+                      const mappedFilter = mapGenreNameToFilter(genreName);
+                      const isInteractive = mappedFilter !== 'all';
+                      return (
+                        <span key={`${genreName}-${idx}`} className="inline-flex items-center gap-2.5">
+                          {idx > 0 && (
+                            <span aria-hidden="true" className="text-white/35">
+                              ·
+                            </span>
+                          )}
+                          {isInteractive ? (
+                            <button
+                              type="button"
+                              onClick={() => onBackToCatalog('home', mappedFilter)}
+                              className="text-white underline decoration-white/35 underline-offset-4 transition-colors hover:text-[#ff6b72] hover:decoration-[#ff6b72] cursor-pointer"
+                            >
+                              {genreName}
+                            </button>
+                          ) : (
+                            <span>{genreName}</span>
+                          )}
+                        </span>
+                      );
+                    })}
+
                     {metadataParts.map((part, idx) => {
+                      const showDot = genreParts.length > 0 || idx > 0;
                       const isRating = part === ratingText && Boolean(ratingText);
                       const isScore = part.startsWith('TMDB ');
                       return (
                         <span key={`${part}-${idx}`} className="inline-flex items-center gap-1.5">
-                          {idx > 0 && (
-                            <span aria-hidden="true" className="text-white/35">
+                          {showDot && (
+                            <span aria-hidden="true" className="text-white/35 mr-1">
                               ·
                             </span>
                           )}
@@ -644,21 +996,35 @@ export function TitleDetailsPage({
                 )}
               </div>
 
-              {(castList.length > 0 || directorsList.length > 0) && (
-                <div className="shrink-0 space-y-2 text-xs sm:text-[13px] text-white/65 lg:max-w-[270px]">
+              {(castList.length > 0 || directorsList.length > 0 || ratingText) && (
+                <div className="shrink-0 space-y-2 text-xs sm:text-[13px] text-white/75 lg:max-w-[270px] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                   {castList.length > 0 && (
                     <p className="leading-relaxed">
-                      <span className="font-semibold text-white/90">{dp.castHeading}: </span>
+                      <span className="font-semibold text-white">{dp.castHeading}: </span>
                       <span>{castList.slice(0, 4).join(', ')}</span>
                     </p>
                   )}
                   {directorsList.length > 0 && (
                     <p className="leading-relaxed">
-                      <span className="font-semibold text-white/90">
+                      <span className="font-semibold text-white">
                         {isSeries ? dp.creatorHeading : dp.directorHeading}:{' '}
                       </span>
                       <span>{directorsList.slice(0, 2).join(', ')}</span>
                     </p>
+                  )}
+                  {(ratingText || details?.originalLanguage) && (
+                    <div className="flex items-center gap-2 pt-1 text-[11px] font-bold tracking-wide text-white/90 tabular-nums">
+                      {ratingText && (
+                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/25 bg-white/10 px-1.5 text-white">
+                          {ratingText}
+                        </span>
+                      )}
+                      {details?.originalLanguage && (
+                        <span className="inline-flex h-6 items-center justify-center rounded border border-white/20 bg-black/50 px-2 text-white/80">
+                          {details.originalLanguage}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
@@ -667,18 +1033,16 @@ export function TitleDetailsPage({
         </section>
 
         {/* Bottom Season Dropdown & Tabbed Content (Episodes · Related · Details) */}
-        <section className="mx-auto max-w-[1600px] px-5 pt-4 pb-20 sm:px-10 md:px-14">
+        <section className="relative w-full px-4 pt-5 pb-20 sm:px-6 md:px-10 lg:px-12">
           {isSeries && seasons.length > 0 && (
             <div ref={seasonMenuRef} className="relative mb-5 inline-block">
               <button
                 type="button"
                 onClick={() => setSeasonMenuOpen((prev) => !prev)}
                 aria-expanded={seasonMenuOpen}
-                className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-[#0d0304] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-[#E50914]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
               >
-                <span>
-                  {activeSeasonMeta?.name || `${dp.seasonLabel} ${selectedSeason}`}
-                </span>
+                <span>{activeSeasonMeta?.name || `${dp.seasonLabel} ${selectedSeason}`}</span>
                 <ChevronDown
                   className={`h-4 w-4 text-white/75 transition-transform duration-200 ${
                     seasonMenuOpen ? 'rotate-180' : ''
@@ -758,10 +1122,10 @@ export function TitleDetailsPage({
           </div>
 
           {/* Tab Panel Content */}
-          <div className="mt-8">
+          <div className="mt-7">
             {activeTab === 'episodes' && isSeries ? (
               episodesLoading ? (
-                <div className="space-y-4">
+                <div className="space-y-3.5">
                   {Array.from({length: 4}).map((_, idx) => (
                     <div
                       key={idx}
@@ -770,12 +1134,12 @@ export function TitleDetailsPage({
                   ))}
                 </div>
               ) : episodes.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-[#080203] px-6 py-14 text-center">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
                   <Film className="mx-auto h-8 w-8 text-[#E50914]/80" />
                   <p className="mt-3 text-sm text-white/70">{dp.noEpisodes}</p>
                 </div>
               ) : (
-                <div className="space-y-3.5">
+                <div className="space-y-3">
                   {episodes.map((ep) => {
                     const epDuration = formatEpisodeDuration(ep.runtime, dp.minutesShort);
                     const epMeta = [epDuration, ep.airDate?.slice(0, 4) ?? ''].filter(Boolean);
@@ -784,7 +1148,7 @@ export function TitleDetailsPage({
                         key={ep.episodeNumber}
                         type="button"
                         onClick={() => onPlayTitle(item)}
-                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#080203] p-3.5 text-left transition-colors duration-200 hover:border-[#E50914]/70 hover:bg-[#110305] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#14141b] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
                       >
                         <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#140305] sm:w-56">
                           {ep.stillUrl ? (
@@ -843,7 +1207,7 @@ export function TitleDetailsPage({
                   ))}
                 </div>
               ) : relatedItems.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-[#080203] px-6 py-14 text-center">
+                <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
                   <Film className="mx-auto h-8 w-8 text-[#E50914]/80" />
                   <p className="mt-3 text-sm text-white/70">{dp.noRelated}</p>
                 </div>
@@ -871,107 +1235,194 @@ export function TitleDetailsPage({
                 </div>
               )
             ) : (
-              <div className="grid grid-cols-1 gap-8 border-t border-white/10 pt-6 md:grid-cols-2">
-                <div className="space-y-6">
-                  {synopsisText && (
-                    <div>
-                      <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                        {dp.synopsisHeading}
-                      </h3>
-                      <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-white/85">
+              /* Prime Video-inspired 2-Column Bento Cards for Details */
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+                {/* Left Column: Summary Card + Creators & Cast Card */}
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                      {titleText}
+                    </h3>
+
+                    {(genreParts.length > 0 || metadataParts.length > 0) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] font-medium text-white/75 tabular-nums">
+                        {genreParts.map((genreName, idx) => {
+                          const mappedFilter = mapGenreNameToFilter(genreName);
+                          return (
+                            <span key={`${genreName}-det-${idx}`} className="inline-flex items-center gap-2">
+                              {idx > 0 && (
+                                <span aria-hidden="true" className="text-white/35">
+                                  ·
+                                </span>
+                              )}
+                              {mappedFilter !== 'all' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onBackToCatalog('home', mappedFilter)}
+                                  className="text-white underline decoration-white/35 underline-offset-4 hover:text-[#ff6b72] cursor-pointer"
+                                >
+                                  {genreName}
+                                </button>
+                              ) : (
+                                <span>{genreName}</span>
+                              )}
+                            </span>
+                          );
+                        })}
+
+                        {metadataParts.map((part, idx) => (
+                          <span key={`${part}-det-${idx}`} className="inline-flex items-center gap-2">
+                            {(genreParts.length > 0 || idx > 0) && (
+                              <span aria-hidden="true" className="text-white/35">
+                                ·
+                              </span>
+                            )}
+                            <span>{part}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {synopsisText && (
+                      <p className="mt-4 text-sm leading-relaxed text-white/80">
                         {synopsisText}
                       </p>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
-                  {genreParts.length > 0 && (
-                    <div className="border-t border-white/10 pt-5">
-                      <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                        {dp.genresHeading}
-                      </h3>
-                      <p className="mt-2 text-sm text-white/85">{genreParts.join(' · ')}</p>
-                    </div>
-                  )}
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
+                    <h3 className="font-display text-base font-bold text-white">
+                      {dp.creatorsCastCardHeading}
+                    </h3>
 
-                  {(yearText || durationText || ratingText) && (
-                    <div className="grid grid-cols-2 gap-6 border-t border-white/10 pt-5 sm:grid-cols-3">
-                      {yearText && (
-                        <div>
-                          <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                            {dp.releaseHeading}
-                          </h3>
-                          <p className="mt-1.5 text-sm font-medium text-white tabular-nums">
-                            {yearText}
-                          </p>
+                    <dl className="mt-4 space-y-3.5 text-sm">
+                      {directorsList.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">
+                            {isSeries ? dp.creatorHeading : dp.directorHeading}
+                          </dt>
+                          <dd className="text-white/90">{directorsList.join(', ')}</dd>
                         </div>
                       )}
-                      {durationText && (
-                        <div>
-                          <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                            {dp.durationHeading}
-                          </h3>
-                          <p className="mt-1.5 text-sm font-medium text-white tabular-nums">
-                            {durationText}
-                          </p>
+
+                      {producersList.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.producersHeading}</dt>
+                          <dd className="text-white/90">{producersList.join(', ')}</dd>
                         </div>
                       )}
-                      {ratingText && (
-                        <div>
-                          <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                            {dp.ratingHeading}
-                          </h3>
-                          <p className="mt-1.5 text-sm font-semibold text-[#ff6b72] tabular-nums">
-                            {ratingText}
-                          </p>
+
+                      {castList.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.castHeading}</dt>
+                          <dd className="text-white/90">{castList.join(', ')}</dd>
                         </div>
                       )}
-                    </div>
-                  )}
+
+                      {studiosList.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.studiosHeading}</dt>
+                          <dd className="text-white/75">{studiosList.join(', ')}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
                 </div>
 
-                <div className="space-y-6">
-                  {castList.length > 0 && (
-                    <div>
-                      <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                        {dp.castHeading}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-white/85">
-                        {castList.join(', ')}
-                      </p>
-                    </div>
-                  )}
-
-                  {directorsList.length > 0 && (
-                    <div className="border-t border-white/10 pt-5">
-                      <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                        {isSeries ? dp.creatorHeading : dp.directorHeading}
-                      </h3>
-                      <p className="mt-2 text-sm text-white/85">{directorsList.join(', ')}</p>
-                    </div>
-                  )}
-
-                  {studiosList.length > 0 && (
-                    <div className="border-t border-white/10 pt-5">
-                      <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                        {dp.studiosHeading}
-                      </h3>
-                      <p className="mt-2 text-sm text-white/85">{studiosList.join(', ')}</p>
-                    </div>
-                  )}
-
-                  <div className="border-t border-white/10 pt-5">
-                    <h3 className="text-xs font-semibold tracking-wide text-white/55">
-                      {dp.audioSubtitlesHeading}
+                {/* Right Column: Classification Card + Languages Card */}
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
+                    <h3 className="font-display text-base font-bold text-white">
+                      {dp.classificationCardHeading}
                     </h3>
-                    <p className="mt-2 text-sm text-white/85">
-                      {details?.originalLanguage
-                        ? `${details.originalLanguage} · ${dp.audioSubtitlesValue}`
-                        : dp.audioSubtitlesValue}
-                    </p>
+
+                    <dl className="mt-4 space-y-3.5 text-sm tabular-nums">
+                      {ratingText && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.ratingHeading}</dt>
+                          <dd>
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-[#E50914]/50 bg-[#E50914]/15 px-2 text-xs font-bold text-[#ff7076]">
+                              {ratingText}
+                            </span>
+                          </dd>
+                        </div>
+                      )}
+
+                      {(details?.releaseDate || yearText) && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.releaseHeading}</dt>
+                          <dd className="text-white/90">{details?.releaseDate || yearText}</dd>
+                        </div>
+                      )}
+
+                      {durationText && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.durationHeading}</dt>
+                          <dd className="text-white/90">{durationText}</dd>
+                        </div>
+                      )}
+
+                      {isSeries && numberOfEpisodes && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.episodesTotalHeading}</dt>
+                          <dd className="text-white/90">
+                            {numberOfEpisodes} {dp.episodesCountSuffix}
+                          </dd>
+                        </div>
+                      )}
+
+                      {statusText && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.statusHeading}</dt>
+                          <dd className="text-white/90">{statusText}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
+                    <h3 className="font-display text-base font-bold text-white">
+                      {dp.languagesCardHeading}
+                    </h3>
+
+                    <dl className="mt-4 space-y-3.5 text-sm">
+                      {details?.originalLanguage && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.originalLanguageHeading}</dt>
+                          <dd className="text-white/90">{details.originalLanguage}</dd>
+                        </div>
+                      )}
+
+                      {spokenLanguages.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.spokenLanguagesHeading}</dt>
+                          <dd className="text-white/85">{spokenLanguages.join(', ')}</dd>
+                        </div>
+                      )}
+
+                      {countriesList.length > 0 && (
+                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                          <dt className="font-semibold text-white/55">{dp.originHeading}</dt>
+                          <dd className="text-white/85">{countriesList.join(', ')}</dd>
+                        </div>
+                      )}
+                    </dl>
                   </div>
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Bottom-Right Back to Top Button (Prime Video pattern) */}
+          <div className="mt-10 flex justify-end">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
+              aria-label={dp.backToTopAria}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/80 backdrop-blur-md transition-[border-color,background-color,color,transform] duration-150 hover:border-white/40 hover:bg-white/[0.15] hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
           </div>
         </section>
       </main>

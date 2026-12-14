@@ -1,9 +1,11 @@
 import {
+  Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
   Film,
   Info,
+  LayoutGrid,
   Play,
   Plus,
   Search,
@@ -51,6 +53,8 @@ interface CatalogScreenProps {
   continueWatching: ContinueWatchingEntry[];
   navSection?: CatalogNavSection;
   onChangeNavSection?: (section: CatalogNavSection) => void;
+  genreFilter?: CatalogGenreFilter;
+  onChangeGenreFilter?: (genre: CatalogGenreFilter) => void;
   onToggleMyList: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
   onPlayTitle: (item: TrendingItem) => void;
@@ -535,6 +539,8 @@ export function CatalogScreen({
   continueWatching,
   navSection: controlledNavSection,
   onChangeNavSection,
+  genreFilter: controlledGenre,
+  onChangeGenreFilter,
   onToggleMyList,
   onSelectTitle,
   onPlayTitle,
@@ -551,7 +557,15 @@ export function CatalogScreen({
     },
     [onChangeNavSection],
   );
-  const [activeGenre, setActiveGenre] = useState<CatalogGenreFilter>('all');
+  const [internalGenre, setInternalGenre] = useState<CatalogGenreFilter>('all');
+  const activeGenre = controlledGenre ?? internalGenre;
+  const setActiveGenre = useCallback(
+    (next: CatalogGenreFilter) => {
+      setInternalGenre(next);
+      onChangeGenreFilter?.(next);
+    },
+    [onChangeGenreFilter],
+  );
   const [shelves, setShelves] = useState<TmdbCatalogShelf[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -566,11 +580,13 @@ export function CatalogScreen({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TrendingItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const [headerSolid, setHeaderSolid] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const categoriesRef = useRef<HTMLDivElement | null>(null);
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
 
   const myListIds = useMemo(() => new Set(myList.map((item) => item.id)), [myList]);
@@ -590,11 +606,14 @@ export function CatalogScreen({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close empty search bar on outside click / Escape
+  // Close empty search bar and categories menu on outside click / Escape
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && searchOpen && !searchQuery.trim()) {
-        setSearchOpen(false);
+      if (e.key === 'Escape') {
+        if (searchOpen && !searchQuery.trim()) {
+          setSearchOpen(false);
+        }
+        setCategoriesOpen(false);
       }
     };
     const onOutside = (e: MouseEvent) => {
@@ -605,6 +624,9 @@ export function CatalogScreen({
         !searchContainerRef.current.contains(e.target as Node)
       ) {
         setSearchOpen(false);
+      }
+      if (categoriesRef.current && !categoriesRef.current.contains(e.target as Node)) {
+        setCategoriesOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -965,19 +987,19 @@ export function CatalogScreen({
             </nav>
           </div>
 
-          {/* Zone 3: Fluid Expanding Search + Profile */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          {/* Zone 3: Fluid Expanding Search, Categories, My List & Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div ref={searchContainerRef} className="relative flex items-center">
               <motion.div
                 initial={false}
                 animate={{
-                  width: searchOpen ? 256 : 38,
+                  width: searchOpen ? 244 : 38,
                   borderColor: searchOpen
                     ? 'rgba(229, 9, 20, 0.72)'
-                    : 'rgba(255, 255, 255, 0.16)',
+                    : 'rgba(255, 255, 255, 0.08)',
                   backgroundColor: searchOpen
-                    ? 'rgba(5, 1, 1, 0.88)'
-                    : 'rgba(0, 0, 0, 0.55)',
+                    ? 'rgba(5, 1, 1, 0.9)'
+                    : 'rgba(0, 0, 0, 0)',
                 }}
                 transition={{
                   width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
@@ -991,6 +1013,7 @@ export function CatalogScreen({
                   onClick={() => {
                     if (!searchOpen) {
                       setSearchOpen(true);
+                      setCategoriesOpen(false);
                       window.setTimeout(() => searchInputRef.current?.focus(), 220);
                     } else {
                       searchInputRef.current?.focus();
@@ -1000,7 +1023,7 @@ export function CatalogScreen({
                   aria-expanded={searchOpen}
                   className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
                 >
-                  <Search className="h-4 w-4" />
+                  <Search className="h-[18px] w-[18px]" />
                 </button>
 
                 <motion.div
@@ -1045,6 +1068,90 @@ export function CatalogScreen({
                 </motion.div>
               </motion.div>
             </div>
+
+            {/* Categories 9-dot Grid Shortcut (Prime Video pattern) */}
+            <div ref={categoriesRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setCategoriesOpen((prev) => !prev)}
+                aria-label={copy.categoriesAria}
+                aria-expanded={categoriesOpen}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                  categoriesOpen || activeGenre !== 'all'
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={2} />
+              </button>
+
+              <AnimatePresence>
+                {categoriesOpen && (
+                  <motion.div
+                    initial={{opacity: 0, y: -6, scale: 0.97}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: -4, scale: 0.98}}
+                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-[#7c1216]/75 bg-[#090203]/95 p-3 backdrop-blur-2xl shadow-[0_22px_54px_rgba(0,0,0,0.92)]"
+                  >
+                    <p className="px-2 pb-2 text-xs font-semibold tracking-wide text-white/45">
+                      {copy.categoriesHeading}
+                    </p>
+                    <div className="space-y-0.5">
+                      {genreItems.map((genre) => {
+                        const selected = activeGenre === genre.id;
+                        return (
+                          <button
+                            key={genre.id}
+                            type="button"
+                            onClick={() => {
+                              if (navSection === 'myList') {
+                                setNavSection('home');
+                              }
+                              setActiveGenre(genre.id);
+                              setSearchQuery('');
+                              setCategoriesOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                              selected
+                                ? 'bg-[#E50914]/25 font-semibold text-white'
+                                : 'text-white/80 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <span>{genre.label}</span>
+                            {selected && <Check className="h-3.5 w-3.5 text-[#ff4d55]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Bookmark / My List Shortcut (Prime Video pattern) */}
+            <button
+              type="button"
+              onClick={() => {
+                setNavSection('myList');
+                setSearchQuery('');
+                setCategoriesOpen(false);
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}
+              aria-label={copy.myListShortcutAria}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                navSection === 'myList' && !isSearchMode
+                  ? 'bg-[#E50914]/25 text-white'
+                  : 'text-white/80 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Bookmark
+                className={`h-[18px] w-[18px] ${
+                  navSection === 'myList' && !isSearchMode ? 'fill-current text-[#ff4d55]' : ''
+                }`}
+                strokeWidth={2}
+              />
+            </button>
 
             <ProfileHoverMenu
               language={language}

@@ -2,6 +2,7 @@ import {MotionConfig} from 'motion/react';
 import {useCallback, useEffect, useState} from 'react';
 import {AccountModal, type AccountModalLaunch} from './components/AccountModal';
 import {
+  type CatalogGenreFilter,
   type CatalogNavSection,
   CatalogScreen,
   type ContinueWatchingEntry,
@@ -153,6 +154,7 @@ export default function App() {
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
   const [detailsTitle, setDetailsTitle] = useState<TrendingItem | null>(null);
   const [catalogSection, setCatalogSection] = useState<CatalogNavSection>('home');
+  const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>('all');
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
   const [browseLanding, setBrowseLanding] = useState(false);
 
@@ -221,13 +223,19 @@ export default function App() {
     setAccountOpen(true);
   }, []);
 
-  const handleBackFromDetails = useCallback((targetSection?: CatalogNavSection) => {
-    if (targetSection) {
-      setCatalogSection(targetSection);
-    }
-    setDetailsTitle(null);
-    window.scrollTo({top: 0, behavior: 'smooth'});
-  }, []);
+  const handleBackFromDetails = useCallback(
+    (targetSection?: CatalogNavSection, targetGenre?: CatalogGenreFilter) => {
+      if (targetSection) {
+        setCatalogSection(targetSection);
+      }
+      if (targetGenre !== undefined) {
+        setCatalogGenre(targetGenre);
+      }
+      setDetailsTitle(null);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [],
+  );
 
   const handlePlayTitle = useCallback(
     (item: TrendingItem) => {
@@ -327,6 +335,9 @@ export default function App() {
               activeAvatarUrl={activeAvatarUrl}
               activeDisplayName={activeDisplayName || activeEmail || ''}
               myList={myList}
+              continueProgress={
+                continueWatching.find((entry) => entry.item.id === detailsTitle.id)?.progress ?? 0
+              }
               reaction={reactions[detailsTitle.id] ?? null}
               onSetReaction={handleSetReaction}
               onToggleMyList={handleToggleMyList}
@@ -356,6 +367,8 @@ export default function App() {
               continueWatching={continueWatching}
               navSection={catalogSection}
               onChangeNavSection={setCatalogSection}
+              genreFilter={catalogGenre}
+              onChangeGenreFilter={setCatalogGenre}
               onToggleMyList={handleToggleMyList}
               onSelectTitle={handleOpenDetailsPage}
               onPlayTitle={handlePlayTitle}

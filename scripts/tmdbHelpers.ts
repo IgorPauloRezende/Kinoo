@@ -166,8 +166,14 @@ export interface TmdbTitleDetails {
   trailerKey?: string;
   cast: string[];
   directors?: string[];
+  producers?: string[];
   studios?: string[];
   originalLanguage?: string;
+  spokenLanguages?: string[];
+  countries?: string[];
+  status?: string;
+  releaseDate?: string;
+  numberOfEpisodes?: number;
   seasons?: TmdbSeasonSummary[];
   recommendations?: TmdbMappedItem[];
 }
@@ -397,10 +403,10 @@ function mapRawItem(
 
   const fallbackSynopsis =
     lang === 'en'
-      ? 'Available to stream in high definition and 4K HDR on Kinoo.'
+      ? 'Title available in the Kinoo catalog.'
       : lang === 'es'
-        ? 'Disponible para ver en alta definición y 4K HDR en Kinoo.'
-        : 'Disponível para assistir em alta definição e 4K HDR na Kinoo.';
+        ? 'Título disponible en el catálogo de Kinoo.'
+        : 'Título disponível no catálogo da Kinoo.';
 
   return {
     id: `${mediaType}-${item.id}`,
@@ -654,7 +660,11 @@ export async function fetchTitleDetails(
     first_air_date?: string;
     runtime?: number;
     number_of_seasons?: number;
+    number_of_episodes?: number;
     original_language?: string;
+    status?: string;
+    spoken_languages?: Array<{english_name?: string; name?: string; iso_639_1?: string}>;
+    production_countries?: Array<{name?: string; iso_3166_1?: string}>;
     genres?: Array<{id: number; name: string}>;
     vote_average?: number;
     tagline?: string;
@@ -738,6 +748,15 @@ export async function fetchTitleDetails(
     new Set(rawDirectors.filter((name): name is string => Boolean(name))),
   ).slice(0, 4);
 
+  const producers = Array.from(
+    new Set(
+      (details.credits?.crew ?? [])
+        .filter((member) => member.job === 'Producer' || member.job === 'Executive Producer')
+        .map((member) => member.name?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ).slice(0, 6);
+
   const studios = Array.from(
     new Set(
       (details.production_companies ?? [])
@@ -745,6 +764,55 @@ export async function fetchTitleDetails(
         .filter((name): name is string => Boolean(name)),
     ),
   ).slice(0, 4);
+
+  const spokenLanguages = Array.from(
+    new Set(
+      (details.spoken_languages ?? [])
+        .map((entry) => entry.name?.trim() || entry.english_name?.trim() || entry.iso_639_1?.toUpperCase())
+        .filter((val): val is string => Boolean(val)),
+    ),
+  );
+
+  const countries = Array.from(
+    new Set(
+      (details.production_countries ?? [])
+        .map((entry) => entry.name?.trim() || entry.iso_3166_1?.toUpperCase())
+        .filter((val): val is string => Boolean(val)),
+    ),
+  );
+
+  const statusMap: Record<TmdbLang, Record<string, string>> = {
+    pt: {
+      'Returning Series': 'Em exibição',
+      Ended: 'Finalizada',
+      Canceled: 'Cancelada',
+      Released: 'Lançado',
+      'In Production': 'Em produção',
+      'Post Production': 'Pós-produção',
+      Planned: 'Planejado',
+    },
+    en: {
+      'Returning Series': 'Returning Series',
+      Ended: 'Ended',
+      Canceled: 'Canceled',
+      Released: 'Released',
+      'In Production': 'In Production',
+      'Post Production': 'Post Production',
+      Planned: 'Planned',
+    },
+    es: {
+      'Returning Series': 'En emisión',
+      Ended: 'Finalizada',
+      Canceled: 'Cancelada',
+      Released: 'Estrenada',
+      'In Production': 'En producción',
+      'Post Production': 'Posproducción',
+      Planned: 'Planeada',
+    },
+  };
+  const localizedStatus = details.status
+    ? (statusMap[lang][details.status] ?? details.status)
+    : undefined;
 
   const seasons: TmdbSeasonSummary[] =
     mediaType === 'tv'
@@ -817,8 +885,17 @@ export async function fetchTitleDetails(
     trailerKey,
     cast,
     directors,
+    producers,
     studios,
     originalLanguage: details.original_language?.toUpperCase(),
+    spokenLanguages,
+    countries,
+    status: localizedStatus,
+    releaseDate: dateStr || undefined,
+    numberOfEpisodes:
+      typeof details.number_of_episodes === 'number' && details.number_of_episodes > 0
+        ? details.number_of_episodes
+        : undefined,
     seasons,
     recommendations,
   };
