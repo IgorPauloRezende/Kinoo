@@ -449,7 +449,7 @@ function CatalogShelfRow({
 
   return (
     <section className="group/shelf relative">
-      <div className="mb-3.5 flex items-baseline justify-between px-5 sm:px-10 md:px-14">
+      <div className="mb-3.5 flex items-baseline justify-between px-4 sm:px-6 md:px-7">
         <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
           {title}
         </h2>
@@ -481,7 +481,7 @@ function CatalogShelfRow({
         <div
           ref={railRef}
           onScroll={syncScrollButtons}
-          className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto overflow-y-hidden px-5 py-3 sm:px-10 md:px-14"
+          className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto overflow-y-hidden px-4 py-3 sm:px-6 md:px-7"
         >
           {items.map((item, idx) => {
             const inList = myListIds.has(item.id);
@@ -1091,7 +1091,7 @@ export function CatalogScreen({
       {/* Main Catalog Stage */}
       <main className="pb-20">
         {isSearchMode ? (
-          <section className="mx-auto max-w-[1600px] px-5 pt-28 sm:px-10 sm:pt-32 md:px-14">
+          <section className="w-full px-4 pt-28 sm:px-6 sm:pt-32 md:px-7">
             <div className="mb-6 flex items-center justify-between gap-4">
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
                 {copy.searchResultsPrefix}{' '}
@@ -1154,7 +1154,7 @@ export function CatalogScreen({
         ) : isLoading ? (
           <div>
             <div className="t-card-skeleton h-[72vh] min-h-[480px] w-full" />
-            <div className="mt-8 space-y-8 px-5 sm:px-10 md:px-14">
+            <div className="mt-8 space-y-8 px-4 sm:px-6 md:px-7">
               {Array.from({length: 3}).map((_, rowIdx) => (
                 <div key={rowIdx} className="space-y-3">
                   <div className="t-card-skeleton h-6 w-48 rounded-md" />
@@ -1217,7 +1217,7 @@ export function CatalogScreen({
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/40 via-40% to-black/35"
                 />
 
-                <div className="relative z-10 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-6 px-5 sm:px-10 md:px-14">
+                <div className="relative z-10 flex w-full items-end justify-between gap-6 px-4 sm:px-6 md:px-7">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={activeFeatured.id}
@@ -1354,7 +1354,7 @@ export function CatalogScreen({
 
             {/* Genre Filter Bar */}
             <div
-              className={`mx-auto max-w-[1600px] px-5 sm:px-10 md:px-14 ${
+              className={`w-full px-4 sm:px-6 md:px-7 ${
                 navSection === 'myList' || !activeFeatured ? 'pt-28 sm:pt-32' : '-mt-3'
               } relative z-20`}
             >
@@ -1413,7 +1413,7 @@ export function CatalogScreen({
                     </button>
                   </div>
                 ) : (
-                  <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 px-5 sm:grid-cols-2 sm:px-10 lg:grid-cols-3 xl:grid-cols-4 md:px-14">
+                  <div className="grid w-full grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
                     {filteredMyListRow.map((item) => (
                       <LandscapeTitleCard
                         key={item.id}
@@ -1448,7 +1448,7 @@ export function CatalogScreen({
                     </button>
                   </div>
                 ) : (
-                  <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 px-5 sm:grid-cols-2 sm:px-10 lg:grid-cols-3 xl:grid-cols-4 md:px-14">
+                  <div className="grid w-full grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
                     {activeGenreGridItems.map((item) => (
                       <LandscapeTitleCard
                         key={item.id}
