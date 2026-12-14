@@ -391,8 +391,6 @@ export function TitleDetailsPage({
     {id: 'home', label: copy.nav.home},
     {id: 'series', label: copy.nav.series},
     {id: 'movies', label: copy.nav.movies},
-    {id: 'trending', label: copy.nav.trending},
-    {id: 'myList', label: copy.nav.myList},
   ];
 
   const genreMenuItems: ReadonlyArray<{id: CatalogGenreFilter; label: string}> = [
@@ -454,13 +452,13 @@ export function TitleDetailsPage({
               <KinooWordmark className="h-5 w-auto sm:h-6" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 lg:gap-2">
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-0.5 text-[13px] font-medium">
               {navItems.map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="flex h-8 items-center justify-center rounded-full px-3 lg:px-4 text-[13.5px] font-medium text-white/70 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                  className="relative cursor-pointer px-3.5 py-1.5 rounded-full text-[#A1A1A6] transition-colors hover:bg-white/[0.06] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
                 >
                   {nav.label}
                 </button>
