@@ -193,7 +193,7 @@ export function LandscapeTitleCard({
           )}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 via-55% to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 via-45% to-transparent"
           />
         </button>
 
@@ -237,7 +237,7 @@ export function LandscapeTitleCard({
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
             >
               {inList ? inListTooltip : listTooltip}
             </span>
@@ -257,14 +257,14 @@ export function LandscapeTitleCard({
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute right-0 top-full mt-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-[#090203] shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+              className="pointer-events-none absolute right-0 top-full mt-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
             >
               {detailsTooltip}
             </span>
           </div>
         </div>
 
-        {/* Title artwork image only (no visible title text) + unboxed metadata */}
+        {/* Title artwork image only */}
         <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10">
           <h3 className="sr-only">{item.title}</h3>
           {logoUrl && (
@@ -278,11 +278,6 @@ export function LandscapeTitleCard({
               className="max-h-9 sm:max-h-10 max-w-[74%] w-auto object-contain object-left select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]"
             />
           )}
-          <p className="mt-1 line-clamp-1 text-[11px] font-medium text-white/75 tabular-nums">
-            {[item.year, item.rating, item.genre.split('·')[0]?.trim() ?? '']
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
         </div>
 
         {showProgress && (
