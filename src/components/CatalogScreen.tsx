@@ -27,7 +27,9 @@ import {
   fetchTmdbCatalog,
   fetchTmdbDetails,
   fetchTmdbImageConfiguration,
+  fetchTmdbMovieCategory,
   fetchTmdbSeriesCategory,
+  fetchTmdbSpecialCategory,
   searchTmdbCatalog,
   type TmdbCatalogShelf,
   type TmdbDetailsPayload,
@@ -513,11 +515,21 @@ function CatalogShelfRow({
         return fetchTmdbSeriesCategory(category.seriesCategoryId, language, targetPage, signal);
       }
 
+      if (category.dataSource === 'tmdb_movie_category' && category.movieCategoryId) {
+        return fetchTmdbMovieCategory(category.movieCategoryId, language, targetPage, signal);
+      }
+
+      if (category.dataSource === 'tmdb_special_category' && category.specialCategoryId) {
+        return fetchTmdbSpecialCategory(category.specialCategoryId, language, targetPage, signal);
+      }
+
       return {configured: true, items: [], page: targetPage, hasMore: false};
     },
     [
       category.dataSource,
       category.seriesCategoryId,
+      category.movieCategoryId,
+      category.specialCategoryId,
       category.anchorItem?.tmdbId,
       category.anchorItem?.mediaType,
       language,
@@ -662,10 +674,13 @@ function CatalogShelfRow({
 
   return (
     <section ref={sectionRef} className="group/shelf relative">
-      <div className="mb-3.5 flex items-baseline justify-between px-4 sm:px-6 md:px-7">
+      <div className="mb-3.5 px-4 sm:px-6 md:px-7">
         <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
           {category.title}
         </h2>
+        {category.subtitle && (
+          <p className="mt-0.5 text-xs text-white/55">{category.subtitle}</p>
+        )}
       </div>
 
       <div className="relative">

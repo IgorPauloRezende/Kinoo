@@ -106,8 +106,8 @@ interface TmdbSnapshotPayload {
 }
 
 const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_TMDB_PROXY_URL ||
+  import.meta.env?.VITE_API_BASE_URL ||
+  import.meta.env?.VITE_TMDB_PROXY_URL ||
   ''
 )
   .trim()
@@ -134,6 +134,8 @@ const seasonClientCache = new Map<string, ClientCacheEntry<TmdbSeasonPayload>>()
 const personalizedClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
 const becauseWatchedClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
 const seriesCategoryClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
+const movieCategoryClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
+const specialCategoryClientCache = new Map<string, ClientCacheEntry<SpecialCategoryPayload>>();
 
 const inFlightRequests = new Map<string, Promise<unknown>>();
 
@@ -769,4 +771,139 @@ export async function fetchTmdbSeriesCategory(
     signal,
   );
 }
+
+export const MOVIE_CATEGORY_ORDER = [
+  'movies_action',
+  'movies_best',
+  'movies_fantasy',
+  'movies_comedy',
+  'movies_thriller',
+  'movies_kids_family',
+  'movies_action_adventure',
+  'movies_thriller_mystery',
+  'movies_horror',
+  'movies_drama',
+  'movies_historical',
+  'movies_romance',
+  'movies_scifi',
+  'movies_recently_added',
+  'movies_young_adult',
+  'movies_war_military',
+  'movies_sports',
+  'movies_western',
+  'movies_anime',
+  'movies_national',
+  'movies_top_imdb',
+] as const;
+
+export type MovieCategoryId = (typeof MOVIE_CATEGORY_ORDER)[number];
+
+export async function fetchTmdbMovieCategory(
+  categoryId: MovieCategoryId,
+  lang: Language,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<PaginatedCatalogShelfPayload> {
+  ensureClientImageConfigWarm();
+  const cacheKey = `movie-category:${categoryId}:${lang}:${page}`;
+  const cached = getClientCached(movieCategoryClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({
+        lang,
+        page: String(page),
+      });
+
+      const data = await fetchJsonEndpoint<PaginatedCatalogShelfPayload>(
+        `/api/tmdb/movie-category/${encodeURIComponent(categoryId)}?${qs.toString()}`,
+        signal,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.items)) {
+        const normalized: PaginatedCatalogShelfPayload = {
+          configured: data.configured,
+          items: data.items,
+          page: typeof data.page === 'number' ? data.page : page,
+          hasMore: Boolean(data.hasMore),
+        };
+        setClientCached(movieCategoryClientCache, cacheKey, normalized, 10 * 60 * 1000, 180);
+        return normalized;
+      }
+
+      return {configured: true, items: [], page, hasMore: false};
+    },
+    signal,
+  );
+}
+
+export const SPECIAL_FUNCTIONAL_CATEGORY_ORDER = [
+  'special_best_mixed',
+  'special_prime_yearend',
+  'special_top10_brazil',
+  'special_originals_exclusives',
+  'special_trending_now',
+  'special_yearend_favorites',
+  'special_realities_docs',
+  'special_documentaries',
+  'special_black_voices',
+  'special_james_bond',
+  'special_superheroes_villains',
+] as const;
+
+export type SpecialFunctionalCategoryId = (typeof SPECIAL_FUNCTIONAL_CATEGORY_ORDER)[number];
+
+export interface SpecialCategoryPayload extends PaginatedCatalogShelfPayload {
+  functional?: boolean;
+  sourceAttribution?: string;
+  weekLabel?: string;
+}
+
+export async function fetchTmdbSpecialCategory(
+  categoryId: SpecialFunctionalCategoryId,
+  lang: Language,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<SpecialCategoryPayload> {
+  ensureClientImageConfigWarm();
+  const cacheKey = `special-category:${categoryId}:${lang}:${page}`;
+  const cached = getClientCached(specialCategoryClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({
+        lang,
+        page: String(page),
+      });
+
+      const data = await fetchJsonEndpoint<SpecialCategoryPayload>(
+        `/api/tmdb/special-category/${encodeURIComponent(categoryId)}?${qs.toString()}`,
+        signal,
+      );
+
+      if (data && data.configured !== false && data.functional !== false && Array.isArray(data.items)) {
+        const normalized: SpecialCategoryPayload = {
+          configured: data.configured,
+          functional: data.functional,
+          sourceAttribution: data.sourceAttribution,
+          weekLabel: data.weekLabel,
+          items: data.items,
+          page: typeof data.page === 'number' ? data.page : page,
+          hasMore: Boolean(data.hasMore),
+        };
+        setClientCached(specialCategoryClientCache, cacheKey, normalized, 10 * 60 * 1000, 120);
+        return normalized;
+      }
+
+      return {configured: true, functional: false, items: [], page, hasMore: false};
+    },
+    signal,
+  );
+}
+
+
 

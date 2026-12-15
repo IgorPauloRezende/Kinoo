@@ -309,6 +309,58 @@ export interface Translations {
       series_scifi: string;
       series_brazilian: string;
       series_binge: string;
+      movies_action: string;
+      movies_best: string;
+      movies_fantasy: string;
+      movies_comedy: string;
+      movies_thriller: string;
+      movies_kids_family: string;
+      movies_action_adventure: string;
+      movies_thriller_mystery: string;
+      movies_horror: string;
+      movies_drama: string;
+      movies_historical: string;
+      movies_romance: string;
+      movies_scifi: string;
+      movies_recently_added: string;
+      movies_young_adult: string;
+      movies_war_military: string;
+      movies_sports: string;
+      movies_western: string;
+      movies_anime: string;
+      movies_national: string;
+      movies_top_imdb: string;
+      special_best_mixed: string;
+      special_prime_yearend: string;
+      special_top10_brazil: string;
+      special_originals_exclusives: string;
+      special_trending_now: string;
+      special_yearend_favorites: string;
+      special_realities_docs: string;
+      special_documentaries: string;
+      special_black_voices: string;
+      special_james_bond: string;
+      special_superheroes_villains: string;
+      special_live_events: string;
+      special_live_now: string;
+      special_top10_subscriptions: string;
+      special_playkids_learning: string;
+      buy_series_mystery_thriller: string;
+      buy_series_documentary: string;
+      buy_series_comedy: string;
+      buy_series_action_adventure: string;
+      buy_series_kids_family: string;
+      buy_series_scifi: string;
+      buy_series_war_military: string;
+      buy_movies_drama: string;
+      buy_movies_thriller_mystery: string;
+      buy_movies_action_adventure: string;
+      buy_movies_comedy: string;
+    };
+    shelfAttributions: {
+      special_prime_yearend: string;
+      special_top10_brazil: string;
+      special_originals_exclusives: string;
     };
     emptyShelfNotice: string;
     myListEmptyTitle: string;
@@ -732,6 +784,58 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         series_scifi: 'Séries de ficção científica',
         series_brazilian: 'Séries brasileiras',
         series_binge: 'Séries para maratonar',
+        movies_action: 'Filmes de ação',
+        movies_best: 'Melhores filmes',
+        movies_fantasy: 'Filmes de fantasia',
+        movies_comedy: 'Filmes de comédia',
+        movies_thriller: 'Filmes de suspense',
+        movies_kids_family: 'Filmes infantis e para toda a família',
+        movies_action_adventure: 'Filmes de ação e aventura',
+        movies_thriller_mystery: 'Filmes de suspense e mistério',
+        movies_horror: 'Filmes de terror',
+        movies_drama: 'Filmes de drama',
+        movies_historical: 'Filmes com conteúdo histórico',
+        movies_romance: 'Filmes românticos',
+        movies_scifi: 'Filmes de ficção científica',
+        movies_recently_added: 'Filmes adicionados recentemente',
+        movies_young_adult: 'Filmes para jovens adultos',
+        movies_war_military: 'Filmes de guerra e com temática militar',
+        movies_sports: 'Filmes sobre esportes',
+        movies_western: 'Filmes de faroeste',
+        movies_anime: 'Filmes de anime',
+        movies_national: 'Filmes nacionais',
+        movies_top_imdb: 'Filmes com as melhores notas no IMDb',
+        special_best_mixed: 'Melhores filmes e séries',
+        special_prime_yearend: 'Descubra a coleção de final do ano do Prime Video',
+        special_top10_brazil: 'Top 10 no Brasil',
+        special_originals_exclusives: 'Originais e exclusivos em destaque',
+        special_trending_now: 'Em alta no momento',
+        special_yearend_favorites: 'Favoritos de final de ano',
+        special_realities_docs: 'Realities e Documentários',
+        special_documentaries: 'Documentários',
+        special_black_voices: 'Vozes negras',
+        special_james_bond: 'James Bond 007',
+        special_superheroes_villains: 'Super heróis e vilões',
+        special_live_events: 'Eventos ao vivo e próximos eventos',
+        special_live_now: 'Ao vivo',
+        special_top10_subscriptions: 'Top 10 com assinaturas',
+        special_playkids_learning: 'PlayKids Learning: Adicionados recentemente',
+        buy_series_mystery_thriller: 'Comprar: Séries de mistério e suspense',
+        buy_series_documentary: 'Comprar: Séries documentais',
+        buy_series_comedy: 'Comprar: Séries de comédia',
+        buy_series_action_adventure: 'Comprar: Séries de ação e aventura',
+        buy_series_kids_family: 'Comprar: Séries infantis e para a família',
+        buy_series_scifi: 'Comprar: Séries de ficção científica',
+        buy_series_war_military: 'Comprar: Séries militares e de guerra',
+        buy_movies_drama: 'Comprar: Filmes de drama',
+        buy_movies_thriller_mystery: 'Comprar: Filmes de suspense e mistério',
+        buy_movies_action_adventure: 'Comprar: Filmes de ação e aventura',
+        buy_movies_comedy: 'Comprar: Filmes de comédia',
+      },
+      shelfAttributions: {
+        special_prime_yearend: 'Disponibilidade pública via TMDB / JustWatch Brasil · Sem vínculo oficial com o Kinoo',
+        special_top10_brazil: 'Ranking oficial público no Brasil (Netflix Tudum)',
+        special_originals_exclusives: 'Originais verificados de plataformas externas de streaming',
       },
       emptyShelfNotice: 'Nenhum título disponível nesta fileira no momento.',
       myListEmptyTitle: 'Sua lista ainda está vazia',
@@ -1143,6 +1247,58 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         series_scifi: 'Sci-Fi Series',
         series_brazilian: 'Brazilian Series',
         series_binge: 'Binge-Worthy Series',
+        movies_action: 'Action Movies',
+        movies_best: 'Top Rated Movies',
+        movies_fantasy: 'Fantasy Movies',
+        movies_comedy: 'Comedy Movies',
+        movies_thriller: 'Thriller Movies',
+        movies_kids_family: 'Kids & Family Movies',
+        movies_action_adventure: 'Action & Adventure Movies',
+        movies_thriller_mystery: 'Thriller & Mystery Movies',
+        movies_horror: 'Horror Movies',
+        movies_drama: 'Drama Movies',
+        movies_historical: 'Historical Movies',
+        movies_romance: 'Romance Movies',
+        movies_scifi: 'Sci-Fi Movies',
+        movies_recently_added: 'Recently Added Movies',
+        movies_young_adult: 'Young Adult Movies',
+        movies_war_military: 'War & Military Movies',
+        movies_sports: 'Sports Movies',
+        movies_western: 'Western Movies',
+        movies_anime: 'Anime Movies',
+        movies_national: 'Brazilian Cinema',
+        movies_top_imdb: 'Top IMDb-Rated Movies',
+        special_best_mixed: 'Top Rated Movies & Series',
+        special_prime_yearend: 'Discover Prime Video Year-End Collection',
+        special_top10_brazil: 'Top 10 in Brazil',
+        special_originals_exclusives: 'Featured Originals & Exclusives',
+        special_trending_now: 'Trending Right Now',
+        special_yearend_favorites: 'Year-End Favorites',
+        special_realities_docs: 'Reality & Documentaries',
+        special_documentaries: 'Documentaries',
+        special_black_voices: 'Black Voices',
+        special_james_bond: 'James Bond 007',
+        special_superheroes_villains: 'Superheroes & Villains',
+        special_live_events: 'Live Events & Upcoming',
+        special_live_now: 'Live Now',
+        special_top10_subscriptions: 'Top 10 with Subscriptions',
+        special_playkids_learning: 'PlayKids Learning: Recently Added',
+        buy_series_mystery_thriller: 'Buy: Mystery & Thriller Series',
+        buy_series_documentary: 'Buy: Documentary Series',
+        buy_series_comedy: 'Buy: Comedy Series',
+        buy_series_action_adventure: 'Buy: Action & Adventure Series',
+        buy_series_kids_family: 'Buy: Kids & Family Series',
+        buy_series_scifi: 'Buy: Sci-Fi Series',
+        buy_series_war_military: 'Buy: War & Military Series',
+        buy_movies_drama: 'Buy: Drama Movies',
+        buy_movies_thriller_mystery: 'Buy: Thriller & Mystery Movies',
+        buy_movies_action_adventure: 'Buy: Action & Adventure Movies',
+        buy_movies_comedy: 'Buy: Comedy Movies',
+      },
+      shelfAttributions: {
+        special_prime_yearend: 'Public availability via TMDB / JustWatch Brazil · Not an official Kinoo partnership',
+        special_top10_brazil: 'Official public Brazil chart (Netflix Tudum)',
+        special_originals_exclusives: 'Verified originals from external streaming platforms',
       },
       emptyShelfNotice: 'No titles available in this shelf right now.',
       myListEmptyTitle: 'Your list is still empty',
@@ -1554,6 +1710,58 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         series_scifi: 'Series de ciencia ficción',
         series_brazilian: 'Series brasileñas',
         series_binge: 'Series para maratonear',
+        movies_action: 'Películas de acción',
+        movies_best: 'Mejores películas',
+        movies_fantasy: 'Películas de fantasía',
+        movies_comedy: 'Películas de comedia',
+        movies_thriller: 'Películas de suspenso',
+        movies_kids_family: 'Películas infantiles y familiares',
+        movies_action_adventure: 'Películas de acción y aventura',
+        movies_thriller_mystery: 'Películas de suspenso y misterio',
+        movies_horror: 'Películas de terror',
+        movies_drama: 'Películas de drama',
+        movies_historical: 'Películas históricas',
+        movies_romance: 'Películas románticas',
+        movies_scifi: 'Películas de ciencia ficción',
+        movies_recently_added: 'Películas agregadas recientemente',
+        movies_young_adult: 'Películas para jóvenes adultos',
+        movies_war_military: 'Películas de guerra y temática militar',
+        movies_sports: 'Películas de deportes',
+        movies_western: 'Películas del oeste',
+        movies_anime: 'Películas de anime',
+        movies_national: 'Cine brasileño',
+        movies_top_imdb: 'Películas mejor valoradas en IMDb',
+        special_best_mixed: 'Mejores películas y series',
+        special_prime_yearend: 'Descubre la colección de fin de año de Prime Video',
+        special_top10_brazil: 'Top 10 en Brasil',
+        special_originals_exclusives: 'Originales y exclusivos destacados',
+        special_trending_now: 'En tendencia ahora',
+        special_yearend_favorites: 'Favoritos de fin de año',
+        special_realities_docs: 'Realities y Documentales',
+        special_documentaries: 'Documentales',
+        special_black_voices: 'Voces negras',
+        special_james_bond: 'James Bond 007',
+        special_superheroes_villains: 'Superhéroes y villanos',
+        special_live_events: 'Eventos en vivo y próximos eventos',
+        special_live_now: 'En vivo',
+        special_top10_subscriptions: 'Top 10 con suscripciones',
+        special_playkids_learning: 'PlayKids Learning: Agregados recientemente',
+        buy_series_mystery_thriller: 'Comprar: Series de misterio y suspenso',
+        buy_series_documentary: 'Comprar: Series documentales',
+        buy_series_comedy: 'Comprar: Series de comedia',
+        buy_series_action_adventure: 'Comprar: Series de acción y aventura',
+        buy_series_kids_family: 'Comprar: Series infantiles y familiares',
+        buy_series_scifi: 'Comprar: Series de ciencia ficción',
+        buy_series_war_military: 'Comprar: Series militares y de guerra',
+        buy_movies_drama: 'Comprar: Películas de drama',
+        buy_movies_thriller_mystery: 'Comprar: Películas de suspenso y misterio',
+        buy_movies_action_adventure: 'Comprar: Películas de acción y aventura',
+        buy_movies_comedy: 'Comprar: Películas de comedia',
+      },
+      shelfAttributions: {
+        special_prime_yearend: 'Disponibilidad pública vía TMDB / JustWatch Brasil · Sin vínculo oficial con Kinoo',
+        special_top10_brazil: 'Ranking oficial público en Brasil (Netflix Tudum)',
+        special_originals_exclusives: 'Originales verificados de plataformas externas de streaming',
       },
       emptyShelfNotice: 'No hay títulos disponibles en esta fila por ahora.',
       myListEmptyTitle: 'Tu lista aún está vacía',

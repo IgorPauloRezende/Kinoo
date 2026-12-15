@@ -26,6 +26,17 @@ import {
   fetchSeriesCategoryItems,
   isSeriesCategoryId,
 } from './scripts/seriesCatalog.ts';
+import {
+  fetchMovieCategoryItems,
+  isMovieCategoryId,
+} from './scripts/movieCatalog.ts';
+import {
+  EXTERNAL_CATEGORY_SPECS,
+  fetchSpecialCategoryItems,
+  getExternalCategorySpec,
+  isSpecialFunctionalId,
+  type SpecialCategoryResult,
+} from './scripts/specialCatalog.ts';
 import {DEFAULT_TMDB_IMAGE_CONFIG} from './src/lib/tmdbImages.ts';
 import {createAuthRouter} from './server/authRoutes.ts';
 import {apiCorsMiddleware} from './server/cors.ts';
@@ -118,6 +129,8 @@ async function startServer() {
   const personalizedCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
   const becauseWatchedCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
   const seriesCategoryCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
+  const movieCategoryCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
+  const specialCategoryCache = new Map<string, CacheEntry<SpecialCategoryResult>>();
 
   const catalogInFlight = new Map<string, Promise<TmdbCatalogShelf[]>>();
   const trendingInFlight = new Map<string, Promise<TmdbMappedItem[]>>();
@@ -127,6 +140,8 @@ async function startServer() {
   const personalizedInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const becauseWatchedInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const seriesCategoryInFlight = new Map<string, Promise<PaginatedShelfResult>>();
+  const movieCategoryInFlight = new Map<string, Promise<PaginatedShelfResult>>();
+  const specialCategoryInFlight = new Map<string, Promise<SpecialCategoryResult>>();
 
   app.get('/api/tmdb/configuration', async (_req: Request, res: Response) => {
     const apiKey = getApiKey();
@@ -531,6 +546,144 @@ async function startServer() {
       res.status(502).json({
         configured: true,
         error: 'TMDB_SERIES_CATEGORY_FAILED',
+        items: [],
+        page,
+        hasMore: false,
+      });
+    }
+  });
+
+  app.get('/api/tmdb/movie-category/:categoryId', async (req: Request, res: Response) => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({configured: false, items: [], page: 1, hasMore: false});
+      return;
+    }
+
+    const rawCategoryId = typeof req.params.categoryId === 'string' ? req.params.categoryId.trim() : '';
+    if (!isMovieCategoryId(rawCategoryId)) {
+      res.status(400).json({error: 'INVALID_MOVIE_CATEGORY', items: [], page: 1, hasMore: false});
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const rawPage = Number(req.query.page ?? 1);
+    const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 3 ? rawPage : 1;
+    const cacheKey = `${rawCategoryId}:${lang}:${page}`;
+
+    const cached = getCachedValue(movieCategoryCache, cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(cached);
+      return;
+    }
+
+    try {
+      const payload = await coalesceInFlight(movieCategoryInFlight, cacheKey, async () => {
+        const result = await fetchMovieCategoryItems(apiKey, rawCategoryId, lang, page);
+        const ttl = rawCategoryId === 'movies_top_imdb' ? 30 * 60 * 1000 : 15 * 60 * 1000;
+        setBoundedCache(movieCategoryCache, cacheKey, result, ttl, 200);
+        return result;
+      });
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(payload);
+    } catch (err) {
+      console.error(
+        `TMDB movie category (${rawCategoryId}) failed:`,
+        err instanceof Error ? err.message : 'unknown',
+      );
+      res.status(502).json({
+        configured: true,
+        error: 'TMDB_MOVIE_CATEGORY_FAILED',
+        items: [],
+        page,
+        hasMore: false,
+      });
+    }
+  });
+
+  app.get('/api/tmdb/external-capabilities', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.json({
+      categories: EXTERNAL_CATEGORY_SPECS,
+    });
+  });
+
+  app.get('/api/tmdb/special-category/:categoryId', async (req: Request, res: Response) => {
+    const rawCategoryId = typeof req.params.categoryId === 'string' ? req.params.categoryId.trim() : '';
+
+    const externalSpec = getExternalCategorySpec(rawCategoryId);
+    if (externalSpec) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.json({
+        configured: false,
+        functional: false,
+        dependencyType: externalSpec.dependencyType,
+        requiredIntegration: externalSpec.requiredIntegration,
+        items: [],
+        page: 1,
+        hasMore: false,
+      });
+      return;
+    }
+
+    if (!isSpecialFunctionalId(rawCategoryId)) {
+      res.status(400).json({
+        error: 'INVALID_SPECIAL_CATEGORY',
+        configured: false,
+        functional: false,
+        items: [],
+        page: 1,
+        hasMore: false,
+      });
+      return;
+    }
+
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({
+        configured: false,
+        functional: false,
+        items: [],
+        page: 1,
+        hasMore: false,
+      });
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const rawPage = Number(req.query.page ?? 1);
+    const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 3 ? rawPage : 1;
+    const cacheKey = `${rawCategoryId}:${lang}:${page}`;
+
+    const cached = getCachedValue(specialCategoryCache, cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(cached);
+      return;
+    }
+
+    try {
+      const payload = await coalesceInFlight(specialCategoryInFlight, cacheKey, async () => {
+        const result = await fetchSpecialCategoryItems(apiKey, rawCategoryId, lang, page);
+        const ttl =
+          rawCategoryId === 'special_top10_brazil' || rawCategoryId === 'special_james_bond'
+            ? 30 * 60 * 1000
+            : 15 * 60 * 1000;
+        setBoundedCache(specialCategoryCache, cacheKey, result, ttl, 160);
+        return result;
+      });
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(payload);
+    } catch (err) {
+      console.error(
+        `TMDB special category (${rawCategoryId}) failed:`,
+        err instanceof Error ? err.message : 'unknown',
+      );
+      res.status(502).json({
+        configured: true,
+        functional: false,
+        error: 'TMDB_SPECIAL_CATEGORY_FAILED',
         items: [],
         page,
         hasMore: false,

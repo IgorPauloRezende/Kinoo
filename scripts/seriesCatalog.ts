@@ -1,4 +1,9 @@
-import {gunzipSync} from 'node:zlib';
+import {
+  fetchTmdbImdbId,
+  getImdbRatingsMap,
+  isoDateDaysAgo,
+  resolveKeywordPool,
+} from './catalogShared.ts';
 import {
   enrichItemsWithTitleLogos,
   fetchTmdbImageConfiguration,
@@ -38,97 +43,6 @@ export type SeriesCategoryId = (typeof SERIES_CATEGORY_IDS)[number];
 
 export function isSeriesCategoryId(value: string): value is SeriesCategoryId {
   return (SERIES_CATEGORY_IDS as readonly string[]).includes(value);
-}
-
-const KEYWORD_TTL_MS = 24 * 60 * 60 * 1000;
-const keywordCache = new Map<string, {ids: number[]; expiresAt: number}>();
-const keywordInFlight = new Map<string, Promise<number[]>>();
-
-async function resolveKeywordId(apiKey: string, query: string): Promise<number[]> {
-  const norm = query.trim().toLowerCase();
-  const cached = keywordCache.get(norm);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.ids;
-  }
-
-  const pending = keywordInFlight.get(norm);
-  if (pending) return pending;
-
-  const req = (async () => {
-    try {
-      const data = await fetchTmdbJson<{results?: Array<{id?: number; name?: string}>}>(
-        '/search/keyword',
-        {query: norm, page: '1'},
-        apiKey,
-      );
-      const rawEntries = (data.results ?? []).filter(
-        (entry): entry is {id: number; name?: string} => typeof entry.id === 'number' && entry.id > 0,
-      );
-      const exact = rawEntries.filter((entry) => (entry.name || '').trim().toLowerCase() === norm);
-      const escaped = norm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const wordBoundary = new RegExp(`\\b${escaped}\\b`, 'i');
-      const matched =
-        exact.length > 0
-          ? exact
-          : rawEntries.filter((entry) => wordBoundary.test((entry.name || '').trim()));
-      const ids = matched.slice(0, 2).map((entry) => entry.id);
-
-      keywordCache.set(norm, {ids, expiresAt: Date.now() + KEYWORD_TTL_MS});
-      return ids;
-    } catch {
-      return [];
-    } finally {
-      keywordInFlight.delete(norm);
-    }
-  })();
-
-  keywordInFlight.set(norm, req);
-  return req;
-}
-
-async function resolveKeywordPool(apiKey: string, queries: string[]): Promise<number[]> {
-  const results = await Promise.all(queries.map((q) => resolveKeywordId(apiKey, q)));
-  return Array.from(new Set(results.flat()));
-}
-
-const EXTERNAL_ID_TTL_MS = 24 * 60 * 60 * 1000;
-const tvExternalIdCache = new Map<number, {imdbId: string | null; expiresAt: number}>();
-const tvExternalIdInFlight = new Map<number, Promise<string | null>>();
-
-async function fetchTvImdbId(apiKey: string, tvId: number): Promise<string | null> {
-  const cached = tvExternalIdCache.get(tvId);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.imdbId;
-  }
-  const existing = tvExternalIdInFlight.get(tvId);
-  if (existing) return existing;
-
-  const req = (async () => {
-    try {
-      const data = await fetchTmdbJson<{imdb_id?: string | null}>(
-        `/tv/${tvId}/external_ids`,
-        {},
-        apiKey,
-      );
-      const imdbId =
-        typeof data.imdb_id === 'string' && /^tt\d{5,}$/.test(data.imdb_id.trim())
-          ? data.imdb_id.trim()
-          : null;
-      if (tvExternalIdCache.size >= 1000) {
-        const oldest = tvExternalIdCache.keys().next().value;
-        if (oldest !== undefined) tvExternalIdCache.delete(oldest);
-      }
-      tvExternalIdCache.set(tvId, {imdbId, expiresAt: Date.now() + EXTERNAL_ID_TTL_MS});
-      return imdbId;
-    } catch {
-      return null;
-    } finally {
-      tvExternalIdInFlight.delete(tvId);
-    }
-  })();
-
-  tvExternalIdInFlight.set(tvId, req);
-  return req;
 }
 
 interface TvSeasonStats {
@@ -185,101 +99,6 @@ async function fetchTvSeasonStats(apiKey: string, tvId: number): Promise<TvSeaso
   return req;
 }
 
-interface ImdbRatingRecord {
-  rating: number;
-  votes: number;
-}
-
-const IMDB_DATASET_TTL_MS = 12 * 60 * 60 * 1000;
-const IMDB_DATASET_URL = 'https://datasets.imdbws.com/title.ratings.tsv.gz';
-const IMDB_MIN_INDEXED_VOTES = 10000;
-let imdbRatingsCache: {map: Map<string, ImdbRatingRecord>; expiresAt: number} | null = null;
-let imdbRatingsInFlight: Promise<Map<string, ImdbRatingRecord>> | null = null;
-
-async function getImdbRatingsMap(): Promise<Map<string, ImdbRatingRecord>> {
-  if (imdbRatingsCache && imdbRatingsCache.expiresAt > Date.now()) {
-    return imdbRatingsCache.map;
-  }
-  if (imdbRatingsInFlight) return imdbRatingsInFlight;
-
-  imdbRatingsInFlight = (async () => {
-    const map = new Map<string, ImdbRatingRecord>();
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 12000);
-      try {
-        const response = await fetch(IMDB_DATASET_URL, {signal: controller.signal});
-        if (response.ok) {
-          const compressed = Buffer.from(await response.arrayBuffer());
-          const tsv = gunzipSync(compressed).toString('utf8');
-          const lines = tsv.split('\n');
-          for (let i = 1; i < lines.length; i++) {
-            const line = lines[i];
-            if (!line) continue;
-            const tab1 = line.indexOf('\t');
-            if (tab1 <= 0) continue;
-            const tab2 = line.indexOf('\t', tab1 + 1);
-            if (tab2 <= tab1) continue;
-
-            const votes = Number(line.slice(tab2 + 1));
-            if (!Number.isFinite(votes) || votes < IMDB_MIN_INDEXED_VOTES) continue;
-
-            const rating = Number(line.slice(tab1 + 1, tab2));
-            if (!Number.isFinite(rating) || rating <= 0) continue;
-
-            const tconst = line.slice(0, tab1);
-            map.set(tconst, {rating, votes});
-          }
-        }
-      } finally {
-        clearTimeout(timeout);
-      }
-
-      if (map.size > 0) {
-        imdbRatingsCache = {map, expiresAt: Date.now() + IMDB_DATASET_TTL_MS};
-        return map;
-      }
-    } catch {
-      // Fallback below via secondary public IMDb catalog feed
-    }
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 7000);
-      try {
-        const res = await fetch('https://v3-cinemeta.strem.io/catalog/series/imdbRating.json', {
-          signal: controller.signal,
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            metas?: Array<{imdb_id?: string; imdbRating?: string}>;
-          };
-          for (const meta of data.metas ?? []) {
-            const id = meta.imdb_id?.trim();
-            const rating = Number(meta.imdbRating);
-            if (id && /^tt\d{5,}$/.test(id) && Number.isFinite(rating) && rating > 0) {
-              map.set(id, {rating, votes: 25000});
-            }
-          }
-        }
-      } finally {
-        clearTimeout(timeout);
-      }
-    } catch {
-      // Return empty map if both IMDb sources are offline; never substitute TMDB scores
-    } finally {
-      imdbRatingsInFlight = null;
-    }
-
-    if (map.size > 0) {
-      imdbRatingsCache = {map, expiresAt: Date.now() + 60 * 60 * 1000};
-    }
-    return map;
-  })();
-
-  return imdbRatingsInFlight;
-}
-
 function dedupeAndMapTvItems(
   rawList: TmdbRawItem[],
   lang: TmdbLang,
@@ -306,11 +125,6 @@ async function discoverTvRaw(
   return data.results ?? [];
 }
 
-function isoDateDaysAgo(daysAgo: number): string {
-  const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-  return d.toISOString().slice(0, 10);
-}
-
 async function fetchTopImdbSeries(
   apiKey: string,
   lang: TmdbLang,
@@ -319,7 +133,7 @@ async function fetchTopImdbSeries(
 ): Promise<PaginatedShelfResult> {
   const pageSize = 14;
   const apiLang = LANG_MAP[lang];
-  const ratingsMap = await getImdbRatingsMap();
+  const ratingsMap = await getImdbRatingsMap('series');
 
   if (ratingsMap.size === 0) {
     // External IMDb dataset unavailable: never present TMDB scores as IMDb
@@ -365,7 +179,7 @@ async function fetchTopImdbSeries(
     const batch = pool.slice(i, i + 14);
     const enrichedBatch = await Promise.all(
       batch.map(async ({mapped}) => {
-        const imdbId = await fetchTvImdbId(apiKey, mapped.tmdbId);
+        const imdbId = await fetchTmdbImdbId(apiKey, 'tv', mapped.tmdbId);
         if (!imdbId) return null;
         const imdb = ratingsMap.get(imdbId);
         if (!imdb || imdb.rating < 8.0 || imdb.votes < 25000) return null;

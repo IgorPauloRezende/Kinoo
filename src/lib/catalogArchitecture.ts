@@ -1,8 +1,12 @@
 import type {Language, Translations, TrendingItem} from '../i18n';
 import {
+  MOVIE_CATEGORY_ORDER,
   SERIES_CATEGORY_ORDER,
+  SPECIAL_FUNCTIONAL_CATEGORY_ORDER,
+  type MovieCategoryId,
   type RecommendationAnchorPayload,
   type SeriesCategoryId,
+  type SpecialFunctionalCategoryId,
   type TmdbCatalogShelf,
 } from './tmdbClient';
 import {
@@ -29,7 +33,9 @@ export type ShelfDataSource =
   | 'tmdb_personalized_movies'
   | 'tmdb_personalized_series'
   | 'tmdb_because_watched'
-  | 'tmdb_series_category';
+  | 'tmdb_series_category'
+  | 'tmdb_movie_category'
+  | 'tmdb_special_category';
 
 export type ShelfLoadingStrategy = 'immediate' | 'eager' | 'lazy_viewport';
 export type ShelfEmptyBehavior = 'hide' | 'show_empty';
@@ -37,6 +43,7 @@ export type ShelfEmptyBehavior = 'hide' | 'show_empty';
 export interface CatalogCategoryDefinition {
   id: string;
   title: string;
+  subtitle?: string;
   mediaType: 'all' | 'movie' | 'tv';
   dataSource: ShelfDataSource;
   kind: 'continue' | 'ranked' | 'landscape';
@@ -55,6 +62,8 @@ export interface CatalogCategoryDefinition {
   initialItems: TrendingItem[];
   anchorItem?: TrendingItem;
   seriesCategoryId?: SeriesCategoryId;
+  movieCategoryId?: MovieCategoryId;
+  specialCategoryId?: SpecialFunctionalCategoryId;
 }
 
 export interface PersonalizationSignals {
@@ -380,5 +389,106 @@ export function buildCatalogCategoryDefinitions(params: {
     });
   }
 
+  // 8. Specialized Movie Categories (27–47) powered by real TMDB & IMDb data queries
+  if ((navSection === 'home' || navSection === 'movies') && activeGenre === 'all') {
+    MOVIE_CATEGORY_ORDER.forEach((movieCategoryId, idx) => {
+      categories.push({
+        id: movieCategoryId,
+        title: copy.shelves[movieCategoryId],
+        mediaType: 'movie',
+        dataSource: 'tmdb_movie_category',
+        movieCategoryId,
+        kind: 'landscape',
+        filters: {navSection, genre: activeGenre},
+        loadingStrategy: navSection === 'movies' && idx < 2 ? 'eager' : 'lazy_viewport',
+        pagination: {enabled: true, pageSize: 14, maxPages: 3},
+        emptyBehavior: 'hide',
+        cacheKey: `movie_cat:${movieCategoryId}:${language}`,
+        initialItems: [],
+      });
+    });
+  }
+
+  // 9. Verified Special Collections & Editorial Spotlights (48–50, 52, 54–55, 57–61)
+  if (navSection === 'home' && activeGenre === 'all') {
+    SPECIAL_FUNCTIONAL_CATEGORY_ORDER.forEach((specialCategoryId) => {
+      const subtitle =
+        specialCategoryId === 'special_prime_yearend'
+          ? copy.shelfAttributions.special_prime_yearend
+          : specialCategoryId === 'special_top10_brazil'
+            ? copy.shelfAttributions.special_top10_brazil
+            : specialCategoryId === 'special_originals_exclusives'
+              ? copy.shelfAttributions.special_originals_exclusives
+              : undefined;
+
+      const isRanked = specialCategoryId === 'special_top10_brazil';
+
+      categories.push({
+        id: specialCategoryId,
+        title: copy.shelves[specialCategoryId],
+        subtitle,
+        mediaType: specialCategoryId === 'special_originals_exclusives' ? 'tv' : 'all',
+        dataSource: 'tmdb_special_category',
+        specialCategoryId,
+        kind: isRanked ? 'ranked' : 'landscape',
+        filters: {navSection, genre: activeGenre},
+        loadingStrategy: 'lazy_viewport',
+        pagination: {
+          enabled: !isRanked,
+          pageSize: isRanked ? 10 : 14,
+          maxPages: isRanked ? 1 : 3,
+        },
+        emptyBehavior: 'hide',
+        cacheKey: `special_cat:${specialCategoryId}:${language}`,
+        initialItems: [],
+      });
+    });
+  }
+
   return {categories, signals};
 }
+
+export interface UnintegratedCatalogCategory {
+  id:
+    | 'special_live_events'
+    | 'special_live_now'
+    | 'special_top10_subscriptions'
+    | 'special_playkids_learning'
+    | 'buy_series_mystery_thriller'
+    | 'buy_series_documentary'
+    | 'buy_series_comedy'
+    | 'buy_series_action_adventure'
+    | 'buy_series_kids_family'
+    | 'buy_series_scifi'
+    | 'buy_series_war_military'
+    | 'buy_movies_drama'
+    | 'buy_movies_thriller_mystery'
+    | 'buy_movies_action_adventure'
+    | 'buy_movies_comedy';
+  dependencyType:
+    | 'live_events_epg'
+    | 'live_stream_feed'
+    | 'addon_subscription_channels'
+    | 'licensed_partner_feed'
+    | 'transactional_storefront';
+  functional: false;
+}
+
+export const EXTERNAL_UNAVAILABLE_CATALOG_CATEGORIES: ReadonlyArray<UnintegratedCatalogCategory> = [
+  {id: 'special_live_events', dependencyType: 'live_events_epg', functional: false},
+  {id: 'special_live_now', dependencyType: 'live_stream_feed', functional: false},
+  {id: 'special_top10_subscriptions', dependencyType: 'addon_subscription_channels', functional: false},
+  {id: 'special_playkids_learning', dependencyType: 'licensed_partner_feed', functional: false},
+  {id: 'buy_series_mystery_thriller', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_documentary', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_comedy', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_action_adventure', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_kids_family', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_scifi', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_series_war_military', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_movies_drama', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_movies_thriller_mystery', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_movies_action_adventure', dependencyType: 'transactional_storefront', functional: false},
+  {id: 'buy_movies_comedy', dependencyType: 'transactional_storefront', functional: false},
+];
+
