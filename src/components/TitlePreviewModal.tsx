@@ -1,8 +1,13 @@
 import {ChevronRight, Film, Pause, Play, Star, Volume2, VolumeX, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import type {Language, TrendingItem} from '../i18n';
 import {fetchTmdbDetails, type TmdbDetailsPayload} from '../lib/tmdbClient';
+import {
+  buildTmdbFallbackCandidates,
+  buildTmdbSrcSet,
+  preloadImageUrl,
+} from '../lib/tmdbImages';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 
 interface TitlePreviewModalProps {
@@ -41,36 +46,6 @@ const TRAILER_CONTROL_LABELS: Record<
   },
 };
 
-function preloadImage(url: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.referrerPolicy = 'no-referrer';
-    let settled = false;
-
-    const finish = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      resolve(ok);
-    };
-
-    const timer = window.setTimeout(() => finish(false), 4500);
-
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img
-          .decode()
-          .then(() => finish(true))
-          .catch(() => finish(true));
-      } else {
-        finish(true);
-      }
-    };
-    img.onerror = () => finish(false);
-    img.src = url;
-  });
-}
-
 export function TitlePreviewModal({
   item,
   language,
@@ -82,7 +57,7 @@ export function TitlePreviewModal({
   castLabel,
   closeAria,
 }: TitlePreviewModalProps) {
-  const [imgError, setImgError] = useState(false);
+  const [heroImageIdx, setHeroImageIdx] = useState(0);
   const [logoError, setLogoError] = useState(false);
   const [details, setDetails] = useState<TmdbDetailsPayload | null>(null);
   const [resolvedKey, setResolvedKey] = useState<string | null>(null);
@@ -96,7 +71,7 @@ export function TitlePreviewModal({
   const isLoadingContent = Boolean(requestKey && resolvedKey !== requestKey);
 
   useEffect(() => {
-    setImgError(false);
+    setHeroImageIdx(0);
     setLogoError(false);
     setDetails(null);
     setShowTrailer(false);
@@ -119,8 +94,11 @@ export function TitlePreviewModal({
           return;
         }
 
+        if (data.backdrop) {
+          void preloadImageUrl(data.backdrop);
+        }
         if (data.titleLogo) {
-          const loaded = await preloadImage(data.titleLogo);
+          const loaded = await preloadImageUrl(data.titleLogo);
           if (cancelled) return;
           if (!loaded) {
             setLogoError(true);
@@ -221,10 +199,44 @@ export function TitlePreviewModal({
   const genreString = details?.genre ?? item?.genre ?? '';
   const synopsis = details?.synopsis ?? item?.synopsis ?? '';
   const voteAverage = details?.voteAverage ?? item?.voteAverage;
-  const heroImage = details?.backdrop ?? item?.backdrop ?? details?.poster ?? item?.poster ?? '';
+  const heroPrimary =
+    details?.backdrop ??
+    item?.backdrop ??
+    details?.posterOriginal ??
+    details?.poster ??
+    item?.poster ??
+    '';
+  const heroCategory = details?.backdrop || item?.backdrop ? 'backdrop' : 'poster';
+  const heroCandidates = useMemo(
+    () =>
+      buildTmdbFallbackCandidates(heroPrimary, heroCategory, [
+        details?.backdropCard,
+        item?.backdropCard,
+        details?.poster,
+        item?.poster,
+      ]),
+    [
+      heroPrimary,
+      heroCategory,
+      details?.backdropCard,
+      item?.backdropCard,
+      details?.poster,
+      item?.poster,
+    ],
+  );
+  const heroImage = heroCandidates[heroImageIdx] ?? '';
+  const heroSrcSet = useMemo(
+    () =>
+      heroImage && heroImageIdx === 0
+        ? buildTmdbSrcSet(heroImage, heroCategory, {includeOriginal: true})
+        : undefined,
+    [heroImage, heroImageIdx, heroCategory],
+  );
   const trailerKey = details?.trailerKey;
   const cast = details?.cast ?? [];
-  const logoUrl = !logoError ? (details?.titleLogo ?? item?.titleLogo ?? '') : '';
+  const logoUrl = !logoError
+    ? (details?.titleLogo ?? item?.titleLogoHigh ?? item?.titleLogo ?? '')
+    : '';
   const controlLabels = TRAILER_CONTROL_LABELS[language];
 
   const originParam =
@@ -355,7 +367,7 @@ export function TitlePreviewModal({
                     </button>
                   </div>
                 </div>
-              ) : imgError || !heroImage ? (
+              ) : !heroImage ? (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#161618] to-[#0b0b0c] p-6 text-center">
                   <Film className="h-9 w-9 text-white/60" />
                   {!isLoadingContent && (
@@ -366,10 +378,14 @@ export function TitlePreviewModal({
                 <motion.img
                   key={`${item.id}-${heroImage}`}
                   src={heroImage}
+                  srcSet={heroSrcSet}
+                  sizes={heroSrcSet ? '(max-width: 680px) 100vw, 680px' : undefined}
                   alt={title}
+                  loading="eager"
                   decoding="async"
+                  fetchPriority="high"
                   referrerPolicy="no-referrer"
-                  onError={() => setImgError(true)}
+                  onError={() => setHeroImageIdx((prev) => prev + 1)}
                   initial={{scale: 1.07, opacity: 0.85}}
                   animate={{scale: 1.01, opacity: 1}}
                   transition={{duration: 0.65, ease: [0.16, 1, 0.3, 1]}}

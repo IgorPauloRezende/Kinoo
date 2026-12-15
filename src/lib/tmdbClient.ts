@@ -1,9 +1,16 @@
 import type {Language, TrendingItem} from '../i18n';
+import {
+  DEFAULT_TMDB_IMAGE_CONFIG,
+  setClientTmdbImageConfig,
+  type TmdbImageConfig,
+} from './tmdbImages';
 
 export interface TmdbSeasonSummary {
   seasonNumber: number;
   name: string;
   episodeCount: number;
+  posterUrl?: string;
+  airDate?: string;
 }
 
 export interface TmdbEpisodeItem {
@@ -12,6 +19,7 @@ export interface TmdbEpisodeItem {
   overview: string;
   runtime?: number;
   stillUrl?: string;
+  stillThumbUrl?: string;
   airDate?: string;
 }
 
@@ -20,7 +28,14 @@ export interface TmdbSeasonPayload {
   seasonNumber: number;
   name?: string;
   overview?: string;
+  posterUrl?: string;
   episodes: TmdbEpisodeItem[];
+}
+
+export interface TmdbCastProfile {
+  name: string;
+  character?: string;
+  profileUrl?: string;
 }
 
 export interface TmdbDetailsPayload {
@@ -33,11 +48,16 @@ export interface TmdbDetailsPayload {
   duration?: string;
   genre?: string;
   voteAverage?: number;
+  genreIds?: number[];
+  runtimeMinutes?: number;
   backdrop?: string;
+  backdropCard?: string;
   poster?: string;
+  posterOriginal?: string;
   titleLogo?: string;
   trailerKey?: string;
   cast?: string[];
+  castProfiles?: TmdbCastProfile[];
   directors?: string[];
   producers?: string[];
   studios?: string[];
@@ -51,8 +71,33 @@ export interface TmdbDetailsPayload {
   recommendations?: TrendingItem[];
 }
 
+export interface RecommendationAnchorPayload {
+  tmdbId: number;
+  mediaType: 'movie' | 'tv';
+  weight: number;
+  genreIds?: number[];
+}
+
+export interface PersonalizedRecommendationsRequest {
+  targetType: 'movie' | 'tv';
+  anchors: RecommendationAnchorPayload[];
+  preferredGenreIds?: number[];
+  excludeIds?: string[];
+  dislikedIds?: string[];
+  lang: Language;
+  page?: number;
+}
+
+export interface PaginatedCatalogShelfPayload {
+  configured?: boolean;
+  items: TrendingItem[];
+  page: number;
+  hasMore: boolean;
+}
+
 interface TmdbSnapshotPayload {
   generatedAt?: string;
+  configuration?: TmdbImageConfig;
   trending?: Partial<
     Record<Language, Partial<Record<'all' | 'movie' | 'tv', TrendingItem[]>>>
   >;
@@ -71,6 +116,92 @@ const API_BASE = (
 let confirmedStaticHost = false;
 let snapshotCache: TmdbSnapshotPayload | null = null;
 let snapshotInFlight: Promise<TmdbSnapshotPayload | null> | null = null;
+
+interface ClientCacheEntry<T> {
+  expiresAt: number;
+  value: T;
+}
+
+const clientConfigCache: {expiresAt: number; value: TmdbImageConfig | null} = {
+  expiresAt: 0,
+  value: null,
+};
+const trendingClientCache = new Map<string, ClientCacheEntry<TrendingItem[]>>();
+const catalogClientCache = new Map<string, ClientCacheEntry<TmdbCatalogShelf[]>>();
+const searchClientCache = new Map<string, ClientCacheEntry<TrendingItem[]>>();
+const detailsClientCache = new Map<string, ClientCacheEntry<TmdbDetailsPayload>>();
+const seasonClientCache = new Map<string, ClientCacheEntry<TmdbSeasonPayload>>();
+const personalizedClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
+const becauseWatchedClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
+const seriesCategoryClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
+
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function getClientCached<T>(cache: Map<string, ClientCacheEntry<T>>, key: string): T | undefined {
+  const entry = cache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+function setClientCached<T>(
+  cache: Map<string, ClientCacheEntry<T>>,
+  key: string,
+  value: T,
+  ttlMs: number,
+  maxEntries = 120,
+): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= maxEntries) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) {
+      cache.delete(oldestKey);
+    }
+  }
+  cache.set(key, {expiresAt: Date.now() + ttlMs, value});
+}
+
+function waitOrAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, {once: true});
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (err) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
+function coalesceClientRequest<T>(
+  key: string,
+  factory: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  let shared = inFlightRequests.get(key) as Promise<T> | undefined;
+  if (!shared) {
+    shared = factory().finally(() => {
+      inFlightRequests.delete(key);
+    });
+    inFlightRequests.set(key, shared);
+  }
+  return waitOrAbort(shared, signal);
+}
 
 function buildApiUrl(path: string): string {
   return API_BASE ? `${API_BASE}${path}` : path;
@@ -113,6 +244,9 @@ async function loadStaticSnapshot(): Promise<TmdbSnapshotPayload | null> {
         const data = (await res.json()) as TmdbSnapshotPayload;
         if (data && typeof data === 'object') {
           snapshotCache = data;
+          if (data.configuration) {
+            setClientTmdbImageConfig(data.configuration);
+          }
           return data;
         }
         return null;
@@ -173,24 +307,80 @@ async function fetchJsonEndpoint<T>(
   }
 }
 
+export async function fetchTmdbImageConfiguration(signal?: AbortSignal): Promise<TmdbImageConfig> {
+  if (clientConfigCache.value && clientConfigCache.expiresAt > Date.now()) {
+    return clientConfigCache.value;
+  }
+
+  return coalesceClientRequest(
+    'tmdb:configuration',
+    async () => {
+      const data = await fetchJsonEndpoint<{
+        configured?: boolean;
+        configuration?: TmdbImageConfig;
+      }>('/api/tmdb/configuration');
+
+      if (data?.configuration?.secureBaseUrl) {
+        setClientTmdbImageConfig(data.configuration);
+        clientConfigCache.value = data.configuration;
+        clientConfigCache.expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+        return data.configuration;
+      }
+
+      const snapshot = await loadStaticSnapshot();
+      if (snapshot?.configuration?.secureBaseUrl) {
+        setClientTmdbImageConfig(snapshot.configuration);
+        clientConfigCache.value = snapshot.configuration;
+        clientConfigCache.expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+        return snapshot.configuration;
+      }
+
+      clientConfigCache.value = DEFAULT_TMDB_IMAGE_CONFIG;
+      clientConfigCache.expiresAt = Date.now() + 5 * 60 * 1000;
+      return DEFAULT_TMDB_IMAGE_CONFIG;
+    },
+    signal,
+  );
+}
+
+function ensureClientImageConfigWarm(): void {
+  if (!clientConfigCache.value || clientConfigCache.expiresAt <= Date.now()) {
+    void fetchTmdbImageConfiguration().catch(() => {});
+  }
+}
+
 export async function fetchTmdbTrending(
   lang: Language,
   mediaScope: 'all' | 'movie' | 'tv',
   signal?: AbortSignal,
 ): Promise<TrendingItem[] | null> {
-  const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-    `/api/tmdb/trending?lang=${lang}&type=${mediaScope}`,
+  ensureClientImageConfigWarm();
+  const cacheKey = `trending:${lang}:${mediaScope}`;
+  const cached = getClientCached(trendingClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
+        `/api/tmdb/trending?lang=${lang}&type=${mediaScope}`,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
+        setClientCached(trendingClientCache, cacheKey, data.items, 5 * 60 * 1000, 30);
+        return data.items;
+      }
+
+      const snapshot = await loadStaticSnapshot();
+      const snapshotItems = snapshot?.trending?.[lang]?.[mediaScope];
+      if (Array.isArray(snapshotItems) && snapshotItems.length > 0) {
+        setClientCached(trendingClientCache, cacheKey, snapshotItems, 5 * 60 * 1000, 30);
+        return snapshotItems;
+      }
+      return null;
+    },
     signal,
   );
-
-  if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
-    return data.items;
-  }
-
-  const snapshot = await loadStaticSnapshot();
-  if (signal?.aborted) return null;
-  const snapshotItems = snapshot?.trending?.[lang]?.[mediaScope];
-  return Array.isArray(snapshotItems) && snapshotItems.length > 0 ? snapshotItems : null;
 }
 
 export async function searchTmdbCatalog(
@@ -198,52 +388,68 @@ export async function searchTmdbCatalog(
   lang: Language,
   signal?: AbortSignal,
 ): Promise<TrendingItem[] | null> {
-  const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-    `/api/tmdb/search?q=${encodeURIComponent(query)}&lang=${lang}`,
+  ensureClientImageConfigWarm();
+  const normalizedQuery = query.trim();
+  if (!normalizedQuery) return [];
+  const cacheKey = `search:${lang}:${normalizedQuery.toLowerCase()}`;
+  const cached = getClientCached(searchClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
+        `/api/tmdb/search?q=${encodeURIComponent(normalizedQuery)}&lang=${lang}`,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.items)) {
+        setClientCached(searchClientCache, cacheKey, data.items, 3 * 60 * 1000, 100);
+        return data.items;
+      }
+
+      const snapshot = await loadStaticSnapshot();
+      if (!snapshot) return null;
+
+      const qNorm = normalizeText(normalizedQuery);
+      const pool: TrendingItem[] = [];
+      const seen = new Set<string>();
+
+      const appendPool = (items?: TrendingItem[]) => {
+        if (!Array.isArray(items)) return;
+        for (const item of items) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            pool.push(item);
+          }
+        }
+      };
+
+      appendPool(snapshot.trending?.[lang]?.all);
+      appendPool(snapshot.trending?.[lang]?.movie);
+      appendPool(snapshot.trending?.[lang]?.tv);
+      appendPool(snapshot.catalog?.[lang]);
+
+      if (pool.length === 0) return null;
+
+      const hydrateLogo = (item: TrendingItem): TrendingItem => {
+        if (item.titleLogo) return item;
+        const snapLogo = snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
+        return snapLogo ? {...item, titleLogo: snapLogo} : item;
+      };
+
+      const matched = pool
+        .filter((item) => {
+          const haystack = normalizeText(`${item.title} ${item.genre} ${item.synopsis}`);
+          return haystack.includes(qNorm);
+        })
+        .slice(0, 18)
+        .map((item, idx) => hydrateLogo({...item, rank: idx + 1}));
+
+      setClientCached(searchClientCache, cacheKey, matched, 3 * 60 * 1000, 100);
+      return matched;
+    },
     signal,
   );
-
-  if (data && data.configured !== false && Array.isArray(data.items)) {
-    return data.items;
-  }
-
-  const snapshot = await loadStaticSnapshot();
-  if (signal?.aborted || !snapshot) return null;
-
-  const qNorm = normalizeText(query);
-  const pool: TrendingItem[] = [];
-  const seen = new Set<string>();
-
-  const appendPool = (items?: TrendingItem[]) => {
-    if (!Array.isArray(items)) return;
-    for (const item of items) {
-      if (!seen.has(item.id)) {
-        seen.add(item.id);
-        pool.push(item);
-      }
-    }
-  };
-
-  appendPool(snapshot.trending?.[lang]?.all);
-  appendPool(snapshot.trending?.[lang]?.movie);
-  appendPool(snapshot.trending?.[lang]?.tv);
-  appendPool(snapshot.catalog?.[lang]);
-
-  if (pool.length === 0) return null;
-
-  const hydrateLogo = (item: TrendingItem): TrendingItem => {
-    if (item.titleLogo) return item;
-    const snapLogo = snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
-    return snapLogo ? {...item, titleLogo: snapLogo} : item;
-  };
-
-  return pool
-    .filter((item) => {
-      const haystack = normalizeText(`${item.title} ${item.genre} ${item.synopsis}`);
-      return haystack.includes(qNorm);
-    })
-    .slice(0, 18)
-    .map((item, idx) => hydrateLogo({...item, rank: idx + 1}));
 }
 
 export type CatalogShelfId =
@@ -265,57 +471,73 @@ export async function fetchTmdbCatalog(
   lang: Language,
   signal?: AbortSignal,
 ): Promise<TmdbCatalogShelf[] | null> {
-  const data = await fetchJsonEndpoint<{configured?: boolean; shelves?: TmdbCatalogShelf[]}>(
-    `/api/tmdb/catalog?lang=${lang}`,
+  ensureClientImageConfigWarm();
+  const cacheKey = `catalog:${lang}`;
+  const cached = getClientCached(catalogClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const data = await fetchJsonEndpoint<{configured?: boolean; shelves?: TmdbCatalogShelf[]}>(
+        `/api/tmdb/catalog?lang=${lang}`,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.shelves) && data.shelves.length > 0) {
+        setClientCached(catalogClientCache, cacheKey, data.shelves, 5 * 60 * 1000, 12);
+        return data.shelves;
+      }
+
+      const snapshot = await loadStaticSnapshot();
+      if (snapshot) {
+        const hydrateLogo = (item: TrendingItem): TrendingItem => {
+          if (item.titleLogo) return item;
+          const snapLogo =
+            snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
+          return snapLogo ? {...item, titleLogo: snapLogo} : item;
+        };
+
+        const trendingAll = (snapshot.trending?.[lang]?.all ?? []).map(hydrateLogo);
+        const pool = (snapshot.catalog?.[lang] ?? []).map(hydrateLogo);
+        const movies = pool.filter((item) => item.mediaType === 'movie');
+        const series = pool.filter((item) => item.mediaType === 'tv');
+        const rawFallbackShelves: TmdbCatalogShelf[] = [
+          {id: 'trending', kind: 'ranked', items: trendingAll},
+          {id: 'popular_movies', kind: 'landscape', items: movies.slice(0, 16)},
+          {id: 'acclaimed_series', kind: 'landscape', items: series.slice(0, 16)},
+          {id: 'critics_choice', kind: 'landscape', items: pool.slice(0, 16)},
+        ];
+        const fallbackShelves = rawFallbackShelves.filter((shelf) => shelf.items.length > 0);
+        if (fallbackShelves.length > 0) {
+          setClientCached(catalogClientCache, cacheKey, fallbackShelves, 5 * 60 * 1000, 12);
+          return fallbackShelves;
+        }
+      }
+
+      // Last-resort client fallback via /api/tmdb/trending endpoints
+      const [trendingAll, trendingMovies, trendingTv] = await Promise.all([
+        fetchTmdbTrending(lang, 'all'),
+        fetchTmdbTrending(lang, 'movie'),
+        fetchTmdbTrending(lang, 'tv'),
+      ]);
+
+      const minimalShelves: TmdbCatalogShelf[] = [];
+      if (trendingAll?.length) minimalShelves.push({id: 'trending', kind: 'ranked', items: trendingAll});
+      if (trendingMovies?.length) {
+        minimalShelves.push({id: 'popular_movies', kind: 'landscape', items: trendingMovies});
+      }
+      if (trendingTv?.length) {
+        minimalShelves.push({id: 'acclaimed_series', kind: 'landscape', items: trendingTv});
+      }
+
+      if (minimalShelves.length > 0) {
+        setClientCached(catalogClientCache, cacheKey, minimalShelves, 5 * 60 * 1000, 12);
+        return minimalShelves;
+      }
+      return null;
+    },
     signal,
   );
-
-  if (data && data.configured !== false && Array.isArray(data.shelves) && data.shelves.length > 0) {
-    return data.shelves;
-  }
-
-  const snapshot = await loadStaticSnapshot();
-  if (signal?.aborted) return null;
-
-  if (snapshot) {
-    const hydrateLogo = (item: TrendingItem): TrendingItem => {
-      if (item.titleLogo) return item;
-      const snapLogo =
-        snapshot.details?.[`${item.mediaType ?? 'movie'}-${item.tmdbId}`]?.[lang]?.titleLogo;
-      return snapLogo ? {...item, titleLogo: snapLogo} : item;
-    };
-
-    const trendingAll = (snapshot.trending?.[lang]?.all ?? []).map(hydrateLogo);
-    const pool = (snapshot.catalog?.[lang] ?? []).map(hydrateLogo);
-    const movies = pool.filter((item) => item.mediaType === 'movie');
-    const series = pool.filter((item) => item.mediaType === 'tv');
-    const rawFallbackShelves: TmdbCatalogShelf[] = [
-      {id: 'trending', kind: 'ranked', items: trendingAll},
-      {id: 'popular_movies', kind: 'landscape', items: movies.slice(0, 16)},
-      {id: 'acclaimed_series', kind: 'landscape', items: series.slice(0, 16)},
-      {id: 'critics_choice', kind: 'landscape', items: pool.slice(0, 16)},
-    ];
-    const fallbackShelves = rawFallbackShelves.filter((shelf) => shelf.items.length > 0);
-    if (fallbackShelves.length > 0) return fallbackShelves;
-  }
-
-  // Last-resort client fallback via /api/tmdb/trending endpoints
-  const [trendingAll, trendingMovies, trendingTv] = await Promise.all([
-    fetchTmdbTrending(lang, 'all', signal),
-    fetchTmdbTrending(lang, 'movie', signal),
-    fetchTmdbTrending(lang, 'tv', signal),
-  ]);
-
-  const minimalShelves: TmdbCatalogShelf[] = [];
-  if (trendingAll?.length) minimalShelves.push({id: 'trending', kind: 'ranked', items: trendingAll});
-  if (trendingMovies?.length) {
-    minimalShelves.push({id: 'popular_movies', kind: 'landscape', items: trendingMovies});
-  }
-  if (trendingTv?.length) {
-    minimalShelves.push({id: 'acclaimed_series', kind: 'landscape', items: trendingTv});
-  }
-
-  return minimalShelves.length > 0 ? minimalShelves : null;
 }
 
 export async function fetchTmdbDetails(
@@ -324,18 +546,32 @@ export async function fetchTmdbDetails(
   lang: Language,
   signal?: AbortSignal,
 ): Promise<TmdbDetailsPayload | null> {
-  const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
-    `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}`,
+  ensureClientImageConfigWarm();
+  const cacheKey = `details:${mediaType}:${tmdbId}:${lang}`;
+  const cached = getClientCached(detailsClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
+        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}`,
+      );
+
+      if (data && data.configured !== false) {
+        setClientCached(detailsClientCache, cacheKey, data, 10 * 60 * 1000, 150);
+        return data;
+      }
+
+      const snapshot = await loadStaticSnapshot();
+      const snapDetails = snapshot?.details?.[`${mediaType}-${tmdbId}`]?.[lang] ?? null;
+      if (snapDetails) {
+        setClientCached(detailsClientCache, cacheKey, snapDetails, 10 * 60 * 1000, 150);
+      }
+      return snapDetails;
+    },
     signal,
   );
-
-  if (data && data.configured !== false) {
-    return data;
-  }
-
-  const snapshot = await loadStaticSnapshot();
-  if (signal?.aborted) return null;
-  return snapshot?.details?.[`${mediaType}-${tmdbId}`]?.[lang] ?? null;
 }
 
 export async function fetchTmdbSeason(
@@ -344,14 +580,193 @@ export async function fetchTmdbSeason(
   lang: Language,
   signal?: AbortSignal,
 ): Promise<TmdbSeasonPayload | null> {
-  const data = await fetchJsonEndpoint<TmdbSeasonPayload>(
-    `/api/tmdb/tv/${tvId}/season/${seasonNumber}?lang=${lang}`,
+  ensureClientImageConfigWarm();
+  const cacheKey = `season:${tvId}:${seasonNumber}:${lang}`;
+  const cached = getClientCached(seasonClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const data = await fetchJsonEndpoint<TmdbSeasonPayload>(
+        `/api/tmdb/tv/${tvId}/season/${seasonNumber}?lang=${lang}`,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.episodes)) {
+        setClientCached(seasonClientCache, cacheKey, data, 10 * 60 * 1000, 150);
+        return data;
+      }
+
+      return null;
+    },
     signal,
   );
+}
 
-  if (data && data.configured !== false && Array.isArray(data.episodes)) {
-    return data;
+export async function fetchPersonalizedRecommendations(
+  params: PersonalizedRecommendationsRequest,
+  signal?: AbortSignal,
+): Promise<PaginatedCatalogShelfPayload> {
+  ensureClientImageConfigWarm();
+  const page = params.page ?? 1;
+  const cacheKey = JSON.stringify({
+    kind: 'personalized',
+    targetType: params.targetType,
+    lang: params.lang,
+    page,
+    anchors: params.anchors.map((a) => `${a.mediaType}:${a.tmdbId}:${Math.round(a.weight)}`),
+    preferredGenreIds: params.preferredGenreIds ?? [],
+    excludeIds: params.excludeIds ?? [],
+    dislikedIds: params.dislikedIds ?? [],
+  });
+
+  const cached = getClientCached(personalizedClientCache, cacheKey);
+  if (cached) return cached;
+
+  if (params.anchors.length === 0 && (params.preferredGenreIds?.length ?? 0) === 0) {
+    return {configured: true, items: [], page, hasMore: false};
   }
 
-  return null;
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      if (confirmedStaticHost) {
+        return {configured: true, items: [], page, hasMore: false};
+      }
+      try {
+        const res = await fetch(buildApiUrl('/api/tmdb/recommendations'), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(params),
+          signal,
+        });
+        if (!res.ok) {
+          return {configured: true, items: [], page, hasMore: false};
+        }
+        const data = (await res.json()) as PaginatedCatalogShelfPayload;
+        const normalized: PaginatedCatalogShelfPayload = {
+          configured: data.configured,
+          items: Array.isArray(data.items) ? data.items : [],
+          page: typeof data.page === 'number' ? data.page : page,
+          hasMore: Boolean(data.hasMore),
+        };
+        setClientCached(personalizedClientCache, cacheKey, normalized, 5 * 60 * 1000, 90);
+        return normalized;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err;
+        return {configured: true, items: [], page, hasMore: false};
+      }
+    },
+    signal,
+  );
 }
+
+export async function fetchBecauseWatchedShelf(
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+  lang: Language,
+  page = 1,
+  excludeIds: string[] = [],
+  signal?: AbortSignal,
+): Promise<PaginatedCatalogShelfPayload> {
+  ensureClientImageConfigWarm();
+  const excludeQuery = excludeIds.slice(0, 80).join(',');
+  const cacheKey = `because:${mediaType}:${tmdbId}:${lang}:${page}:${excludeQuery}`;
+  const cached = getClientCached(becauseWatchedClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({
+        lang,
+        page: String(page),
+      });
+      if (excludeQuery) qs.set('exclude', excludeQuery);
+
+      const data = await fetchJsonEndpoint<PaginatedCatalogShelfPayload>(
+        `/api/tmdb/because-watched/${mediaType}/${tmdbId}?${qs.toString()}`,
+        signal,
+      );
+      if (data && data.configured !== false && Array.isArray(data.items)) {
+        const normalized: PaginatedCatalogShelfPayload = {
+          configured: data.configured,
+          items: data.items,
+          page: typeof data.page === 'number' ? data.page : page,
+          hasMore: Boolean(data.hasMore),
+        };
+        setClientCached(becauseWatchedClientCache, cacheKey, normalized, 8 * 60 * 1000, 120);
+        return normalized;
+      }
+
+      return {configured: true, items: [], page, hasMore: false};
+    },
+    signal,
+  );
+}
+
+export const SERIES_CATEGORY_ORDER = [
+  'series_comedy',
+  'series_mystery_thriller',
+  'series_best',
+  'series_drama',
+  'series_kids_family',
+  'series_action',
+  'series_documentary',
+  'series_top_imdb',
+  'series_romance',
+  'series_recently_added',
+  'series_action_adventure',
+  'series_fantasy',
+  'series_young_adult',
+  'series_historical',
+  'series_sports',
+  'series_horror',
+  'series_scifi',
+  'series_brazilian',
+  'series_binge',
+] as const;
+
+export type SeriesCategoryId = (typeof SERIES_CATEGORY_ORDER)[number];
+
+export async function fetchTmdbSeriesCategory(
+  categoryId: SeriesCategoryId,
+  lang: Language,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<PaginatedCatalogShelfPayload> {
+  ensureClientImageConfigWarm();
+  const cacheKey = `series-category:${categoryId}:${lang}:${page}`;
+  const cached = getClientCached(seriesCategoryClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({
+        lang,
+        page: String(page),
+      });
+
+      const data = await fetchJsonEndpoint<PaginatedCatalogShelfPayload>(
+        `/api/tmdb/series-category/${encodeURIComponent(categoryId)}?${qs.toString()}`,
+        signal,
+      );
+
+      if (data && data.configured !== false && Array.isArray(data.items)) {
+        const normalized: PaginatedCatalogShelfPayload = {
+          configured: data.configured,
+          items: data.items,
+          page: typeof data.page === 'number' ? data.page : page,
+          hasMore: Boolean(data.hasMore),
+        };
+        setClientCached(seriesCategoryClientCache, cacheKey, normalized, 10 * 60 * 1000, 150);
+        return normalized;
+      }
+
+      return {configured: true, items: [], page, hasMore: false};
+    },
+    signal,
+  );
+}
+

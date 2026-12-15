@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {
   fetchPopularCatalogItems,
   fetchTitleDetails,
+  fetchTmdbImageConfiguration,
   fetchTrendingItems,
   type TmdbLang,
   type TmdbMappedItem,
@@ -32,6 +33,8 @@ async function run() {
 
   console.log('Generating TMDB snapshot for static deployment...');
 
+  const configuration = await fetchTmdbImageConfiguration(apiKey);
+
   const trending: TmdbSnapshot['trending'] = {
     pt: {all: [], movie: [], tv: []},
     en: {all: [], movie: [], tv: []},
@@ -57,7 +60,7 @@ async function run() {
   await Promise.all([
     ...LANGS.flatMap((lang) =>
       SCOPES.map(async (scope) => {
-        const items = await fetchTrendingItems(apiKey, lang, scope);
+        const items = await fetchTrendingItems(apiKey, lang, scope, configuration);
         trending[lang][scope] = items;
         registerItems(items);
       }),
@@ -97,6 +100,7 @@ async function run() {
 
   const snapshot: TmdbSnapshot = {
     generatedAt: new Date().toISOString(),
+    configuration,
     trending,
     catalog,
     details,

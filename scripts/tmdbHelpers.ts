@@ -1,8 +1,16 @@
+import {
+  buildTmdbImageUrl,
+  DEFAULT_TMDB_IMAGE_CONFIG,
+  normalizeTmdbFilePath,
+  type TmdbImageConfig,
+  type TmdbImagePurpose,
+} from '../src/lib/tmdbImages.ts';
+
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
-const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
 
 export type TmdbLang = 'pt' | 'en' | 'es';
 export type TmdbMediaScope = 'all' | 'movie' | 'tv';
+export type {TmdbImageConfig};
 
 export const LANG_MAP: Record<TmdbLang, string> = {
   pt: 'pt-BR',
@@ -88,7 +96,7 @@ const MOVIE_GENRES_ES: Record<number, string> = {
   10768: 'Guerra y Política',
 };
 
-interface TmdbRawItem {
+export interface TmdbRawItem {
   id: number;
   media_type?: string;
   title?: string;
@@ -100,6 +108,10 @@ interface TmdbRawItem {
   first_air_date?: string;
   genre_ids?: number[];
   vote_average?: number;
+  vote_count?: number;
+  popularity?: number;
+  origin_country?: string[];
+  original_language?: string;
   adult?: boolean;
 }
 
@@ -121,16 +133,27 @@ export interface TmdbMappedItem {
   rating: string;
   duration: string;
   voteAverage?: number;
+  imdbRating?: number;
+  imdbVotes?: number;
+  seasonsCount?: number;
+  episodesCount?: number;
+  genreIds?: number[];
+  runtimeMinutes?: number;
   synopsis: string;
   poster: string;
+  posterThumb?: string;
   backdrop?: string;
+  backdropCard?: string;
   titleLogo?: string;
+  titleLogoHigh?: string;
 }
 
 export interface TmdbSeasonSummary {
   seasonNumber: number;
   name: string;
   episodeCount: number;
+  posterUrl?: string;
+  airDate?: string;
 }
 
 export interface TmdbEpisodeItem {
@@ -139,6 +162,7 @@ export interface TmdbEpisodeItem {
   overview: string;
   runtime?: number;
   stillUrl?: string;
+  stillThumbUrl?: string;
   airDate?: string;
 }
 
@@ -147,7 +171,14 @@ export interface TmdbSeasonPayload {
   seasonNumber: number;
   name?: string;
   overview?: string;
+  posterUrl?: string;
   episodes: TmdbEpisodeItem[];
+}
+
+export interface TmdbCastProfile {
+  name: string;
+  character?: string;
+  profileUrl?: string;
 }
 
 export interface TmdbTitleDetails {
@@ -160,11 +191,16 @@ export interface TmdbTitleDetails {
   duration: string;
   genre: string;
   voteAverage?: number;
+  genreIds?: number[];
+  runtimeMinutes?: number;
   backdrop?: string;
+  backdropCard?: string;
   poster?: string;
+  posterOriginal?: string;
   titleLogo?: string;
   trailerKey?: string;
   cast: string[];
+  castProfiles?: TmdbCastProfile[];
   directors?: string[];
   producers?: string[];
   studios?: string[];
@@ -180,6 +216,7 @@ export interface TmdbTitleDetails {
 
 export interface TmdbSnapshot {
   generatedAt: string;
+  configuration?: TmdbImageConfig;
   trending: Record<TmdbLang, Record<TmdbMediaScope, TmdbMappedItem[]>>;
   catalog: Record<TmdbLang, TmdbMappedItem[]>;
   details: Record<string, Partial<Record<TmdbLang, TmdbTitleDetails>>>;
@@ -190,28 +227,112 @@ export function resolveLang(raw: unknown): TmdbLang {
   return 'pt';
 }
 
-export function sanitizeImagePath(
-  rawPath: unknown,
-  size: 'w500' | 'w780' | 'w1280' | 'original',
-): string | undefined {
-  if (typeof rawPath !== 'string') return undefined;
-  if (!/^\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|svg)$/i.test(rawPath)) return undefined;
-  const resolvedSize = rawPath.toLowerCase().endsWith('.svg') ? 'original' : size;
-  return `${TMDB_IMAGE_BASE}/${resolvedSize}${rawPath}`;
+const IMAGE_CONFIG_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+let cachedImageConfig: {config: TmdbImageConfig; expiresAt: number} | null = null;
+let imageConfigInFlight: Promise<TmdbImageConfig> | null = null;
+
+function sanitizeSizeList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return fallback;
+  const cleaned = raw
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter((entry) => /^(w\d+|h\d+|original)$/i.test(entry));
+  return cleaned.length > 0 ? cleaned : fallback;
 }
 
-function pickTitleLogo(
+export async function fetchTmdbImageConfiguration(apiKey: string): Promise<TmdbImageConfig> {
+  const now = Date.now();
+  if (cachedImageConfig && now < cachedImageConfig.expiresAt) {
+    return cachedImageConfig.config;
+  }
+
+  if (imageConfigInFlight) {
+    return imageConfigInFlight;
+  }
+
+  imageConfigInFlight = (async () => {
+    try {
+      const data = await fetchTmdbJson<{
+        images?: {
+          secure_base_url?: string;
+          base_url?: string;
+          backdrop_sizes?: unknown;
+          poster_sizes?: unknown;
+          still_sizes?: unknown;
+          profile_sizes?: unknown;
+          logo_sizes?: unknown;
+        };
+      }>('/configuration', {}, apiKey);
+
+      const rawBase = data.images?.secure_base_url || data.images?.base_url || DEFAULT_TMDB_IMAGE_CONFIG.secureBaseUrl;
+      const secureBaseUrl = rawBase.replace(/^http:\/\//i, 'https://');
+      const normalizedBase = secureBaseUrl.endsWith('/') ? secureBaseUrl : `${secureBaseUrl}/`;
+
+      const config: TmdbImageConfig = {
+        secureBaseUrl: normalizedBase,
+        backdropSizes: sanitizeSizeList(data.images?.backdrop_sizes, DEFAULT_TMDB_IMAGE_CONFIG.backdropSizes),
+        posterSizes: sanitizeSizeList(data.images?.poster_sizes, DEFAULT_TMDB_IMAGE_CONFIG.posterSizes),
+        stillSizes: sanitizeSizeList(data.images?.still_sizes, DEFAULT_TMDB_IMAGE_CONFIG.stillSizes),
+        profileSizes: sanitizeSizeList(data.images?.profile_sizes, DEFAULT_TMDB_IMAGE_CONFIG.profileSizes),
+        logoSizes: sanitizeSizeList(data.images?.logo_sizes, DEFAULT_TMDB_IMAGE_CONFIG.logoSizes),
+        source: 'api',
+        fetchedAt: Date.now(),
+      };
+
+      cachedImageConfig = {
+        config,
+        expiresAt: Date.now() + IMAGE_CONFIG_CACHE_TTL_MS,
+      };
+      return config;
+    } catch {
+      return cachedImageConfig?.config ?? DEFAULT_TMDB_IMAGE_CONFIG;
+    } finally {
+      imageConfigInFlight = null;
+    }
+  })();
+
+  return imageConfigInFlight;
+}
+
+export function sanitizeImagePath(
+  rawPath: unknown,
+  purposeOrSize: TmdbImagePurpose | 'w500' | 'w780' | 'w1280' | 'original',
+  category: 'poster' | 'backdrop' | 'still' | 'profile' | 'logo' = 'backdrop',
+  config: TmdbImageConfig = DEFAULT_TMDB_IMAGE_CONFIG,
+): string | undefined {
+  const filePath = normalizeTmdbFilePath(rawPath);
+  if (!filePath) return undefined;
+  if (
+    purposeOrSize === 'w500' ||
+    purposeOrSize === 'w780' ||
+    purposeOrSize === 'w1280' ||
+    purposeOrSize === 'original'
+  ) {
+    const inferredPurpose: TmdbImagePurpose =
+      purposeOrSize === 'original'
+        ? 'hero'
+        : purposeOrSize === 'w1280'
+          ? 'card-landscape'
+          : purposeOrSize === 'w780'
+            ? 'card-poster'
+            : 'logo-card';
+    return buildTmdbImageUrl(filePath, category, inferredPurpose, config);
+  }
+  return buildTmdbImageUrl(filePath, category, purposeOrSize, config);
+}
+
+function selectBestLogoFilePath(
   logos: TmdbLogoItem[] | undefined,
   lang: TmdbLang,
 ): string | undefined {
   if (!Array.isArray(logos) || logos.length === 0) return undefined;
 
-  let bestUrl: string | undefined;
+  let bestPath: string | undefined;
   let bestScore = -Infinity;
 
   for (const logo of logos) {
-    const url = sanitizeImagePath(logo.file_path, 'w500');
-    if (!url) continue;
+    const filePath = normalizeTmdbFilePath(logo.file_path);
+    if (!filePath) continue;
 
     let score = 0;
     if (logo.iso_639_1 === lang) score += 100;
@@ -219,7 +340,7 @@ function pickTitleLogo(
     else if (logo.iso_639_1 === null || logo.iso_639_1 === '') score += 30;
     else score += 10;
 
-    const lowerPath = logo.file_path?.toLowerCase() ?? '';
+    const lowerPath = filePath.toLowerCase();
     if (lowerPath.endsWith('.png') || lowerPath.endsWith('.webp')) {
       score += 20;
     }
@@ -234,49 +355,89 @@ function pickTitleLogo(
 
     if (score > bestScore) {
       bestScore = score;
-      bestUrl = url;
+      bestPath = filePath;
     }
   }
 
-  return bestUrl;
+  return bestPath;
+}
+
+function pickTitleLogo(
+  logos: TmdbLogoItem[] | undefined,
+  lang: TmdbLang,
+  purpose: 'logo-card' | 'logo-hero' = 'logo-card',
+  config: TmdbImageConfig = DEFAULT_TMDB_IMAGE_CONFIG,
+): string | undefined {
+  const bestPath = selectBestLogoFilePath(logos, lang);
+  if (!bestPath) return undefined;
+  return buildTmdbImageUrl(bestPath, 'logo', purpose, config);
 }
 
 const TITLE_LOGO_CACHE_TTL_MS = 30 * 60 * 1000;
-const titleLogoCache = new Map<string, {logo?: string; expiresAt: number}>();
+const titleLogoCache = new Map<string, {cardLogo?: string; heroLogo?: string; expiresAt: number}>();
+const titleLogoInFlight = new Map<string, Promise<{cardLogo?: string; heroLogo?: string}>>();
 
 async function fetchTitleLogoCached(
   apiKey: string,
   mediaType: 'movie' | 'tv',
   tmdbId: number,
   lang: TmdbLang,
-): Promise<string | undefined> {
+  imageConfig: TmdbImageConfig,
+): Promise<{cardLogo?: string; heroLogo?: string}> {
   const cacheKey = `${mediaType}:${tmdbId}:${lang}`;
   const now = Date.now();
   const cached = titleLogoCache.get(cacheKey);
   if (cached && now < cached.expiresAt) {
-    return cached.logo;
+    return {cardLogo: cached.cardLogo, heroLogo: cached.heroLogo};
   }
 
-  try {
-    const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
-    const data = await fetchTmdbJson<{logos?: TmdbLogoItem[]}>(
-      `/${mediaType}/${tmdbId}/images`,
-      {include_image_language: includeImageLang},
-      apiKey,
-    );
-    const logo = pickTitleLogo(data.logos, lang);
-    titleLogoCache.set(cacheKey, {logo, expiresAt: now + TITLE_LOGO_CACHE_TTL_MS});
-    return logo;
-  } catch {
-    titleLogoCache.set(cacheKey, {logo: undefined, expiresAt: now + 60 * 1000});
-    return undefined;
+  const existing = titleLogoInFlight.get(cacheKey);
+  if (existing) {
+    return existing;
   }
+
+  const request = (async () => {
+    try {
+      const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
+      const data = await fetchTmdbJson<{logos?: TmdbLogoItem[]}>(
+        `/${mediaType}/${tmdbId}/images`,
+        {include_image_language: includeImageLang},
+        apiKey,
+      );
+      const bestPath = selectBestLogoFilePath(data.logos, lang);
+      const cardLogo = bestPath
+        ? buildTmdbImageUrl(bestPath, 'logo', 'logo-card', imageConfig)
+        : undefined;
+      const heroLogo = bestPath
+        ? buildTmdbImageUrl(bestPath, 'logo', 'logo-hero', imageConfig)
+        : undefined;
+      titleLogoCache.set(cacheKey, {
+        cardLogo,
+        heroLogo,
+        expiresAt: Date.now() + TITLE_LOGO_CACHE_TTL_MS,
+      });
+      return {cardLogo, heroLogo};
+    } catch {
+      titleLogoCache.set(cacheKey, {
+        cardLogo: undefined,
+        heroLogo: undefined,
+        expiresAt: Date.now() + 60 * 1000,
+      });
+      return {};
+    } finally {
+      titleLogoInFlight.delete(cacheKey);
+    }
+  })();
+
+  titleLogoInFlight.set(cacheKey, request);
+  return request;
 }
 
-async function enrichItemsWithTitleLogos(
+export async function enrichItemsWithTitleLogos(
   apiKey: string,
   items: TmdbMappedItem[],
   lang: TmdbLang,
+  imageConfig: TmdbImageConfig,
 ): Promise<TmdbMappedItem[]> {
   if (items.length === 0) return items;
 
@@ -287,7 +448,7 @@ async function enrichItemsWithTitleLogos(
     }
   }
 
-  const resolvedMap = new Map<string, string | undefined>();
+  const resolvedMap = new Map<string, {cardLogo?: string; heroLogo?: string}>();
   const entries = Array.from(uniqueKeys.entries());
   const BATCH_SIZE = 12;
 
@@ -295,15 +456,28 @@ async function enrichItemsWithTitleLogos(
     const batch = entries.slice(i, i + BATCH_SIZE);
     await Promise.all(
       batch.map(async ([id, meta]) => {
-        const logo = await fetchTitleLogoCached(apiKey, meta.mediaType, meta.tmdbId, lang);
-        resolvedMap.set(id, logo);
+        const logos = await fetchTitleLogoCached(
+          apiKey,
+          meta.mediaType,
+          meta.tmdbId,
+          lang,
+          imageConfig,
+        );
+        resolvedMap.set(id, logos);
       }),
     );
   }
 
   return items.map((item) => {
-    const logo = resolvedMap.get(item.id) ?? item.titleLogo;
-    return logo ? {...item, titleLogo: logo} : item;
+    const resolved = resolvedMap.get(item.id);
+    const titleLogo = resolved?.cardLogo ?? item.titleLogo;
+    const titleLogoHigh = resolved?.heroLogo ?? item.titleLogoHigh;
+    if (!titleLogo && !titleLogoHigh) return item;
+    return {
+      ...item,
+      ...(titleLogo ? {titleLogo} : {}),
+      ...(titleLogoHigh ? {titleLogoHigh} : {}),
+    };
   });
 }
 
@@ -384,11 +558,12 @@ export async function fetchTmdbJson<T>(
   }
 }
 
-function mapRawItem(
+export function mapRawItem(
   item: TmdbRawItem,
   rank: number,
   forcedType: 'movie' | 'tv' | undefined,
   lang: TmdbLang,
+  imageConfig: TmdbImageConfig,
 ): TmdbMappedItem | null {
   if (typeof item.id !== 'number' || !Number.isInteger(item.id) || item.id <= 0) return null;
   const mediaType: 'movie' | 'tv' =
@@ -396,8 +571,10 @@ function mapRawItem(
   const title = (item.title || item.name || '').trim();
   const dateStr = item.release_date || item.first_air_date || '';
   const year = /^\d{4}/.test(dateStr) ? dateStr.slice(0, 4) : '';
-  const poster = sanitizeImagePath(item.poster_path, 'w780');
-  const backdrop = sanitizeImagePath(item.backdrop_path, 'w1280');
+  const poster = buildTmdbImageUrl(item.poster_path, 'poster', 'card-poster', imageConfig);
+  const posterThumb = buildTmdbImageUrl(item.poster_path, 'poster', 'thumb', imageConfig);
+  const backdrop = buildTmdbImageUrl(item.backdrop_path, 'backdrop', 'hero', imageConfig);
+  const backdropCard = buildTmdbImageUrl(item.backdrop_path, 'backdrop', 'card-landscape', imageConfig);
 
   if (!poster || !title) return null;
 
@@ -408,20 +585,27 @@ function mapRawItem(
         ? 'Título disponible en el catálogo de Kinoo.'
         : 'Título disponível no catálogo da Kinoo.';
 
+  const genreIds = Array.isArray(item.genre_ids)
+    ? item.genre_ids.filter((gid): gid is number => typeof gid === 'number' && Number.isInteger(gid))
+    : undefined;
+
   return {
     id: `${mediaType}-${item.id}`,
     tmdbId: item.id,
     mediaType,
     rank,
     title,
-    genre: formatGenreLabel(item.genre_ids, mediaType, lang),
+    genre: formatGenreLabel(genreIds, mediaType, lang),
     year,
     rating: item.adult ? '18+' : '',
     duration: '',
     voteAverage: typeof item.vote_average === 'number' ? Number(item.vote_average.toFixed(1)) : undefined,
+    ...(genreIds && genreIds.length > 0 ? {genreIds} : {}),
     synopsis: (item.overview || '').trim() || fallbackSynopsis,
     poster,
+    posterThumb,
     backdrop,
+    backdropCard,
   };
 }
 
@@ -442,17 +626,21 @@ export async function fetchTrendingItems(
   apiKey: string,
   lang: TmdbLang,
   mediaScope: TmdbMediaScope,
+  providedConfig?: TmdbImageConfig,
 ): Promise<TmdbMappedItem[]> {
-  const data = await fetchTmdbJson<{results?: TmdbRawItem[]}>(
-    `/trending/${mediaScope}/week`,
-    {language: LANG_MAP[lang]},
-    apiKey,
-  );
+  const [imageConfig, data] = await Promise.all([
+    providedConfig ? Promise.resolve(providedConfig) : fetchTmdbImageConfiguration(apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      `/trending/${mediaScope}/week`,
+      {language: LANG_MAP[lang]},
+      apiKey,
+    ),
+  ]);
 
   return (data.results ?? [])
     .filter((r) => r.media_type === 'movie' || r.media_type === 'tv' || mediaScope !== 'all')
     .map((r, idx) =>
-      mapRawItem(r, idx + 1, mediaScope === 'all' ? undefined : mediaScope, lang),
+      mapRawItem(r, idx + 1, mediaScope === 'all' ? undefined : mediaScope, lang, imageConfig),
     )
     .filter((mapped): mapped is TmdbMappedItem => Boolean(mapped))
     .slice(0, 10)
@@ -463,13 +651,14 @@ function mapRawList(
   results: TmdbRawItem[] | undefined,
   mediaType: 'movie' | 'tv',
   lang: TmdbLang,
+  imageConfig: TmdbImageConfig,
   limit = 16,
 ): TmdbMappedItem[] {
   const seen = new Set<string>();
   const mappedList: TmdbMappedItem[] = [];
 
   for (const raw of results ?? []) {
-    const mapped = mapRawItem(raw, mappedList.length + 1, mediaType, lang);
+    const mapped = mapRawItem(raw, mappedList.length + 1, mediaType, lang, imageConfig);
     if (!mapped || seen.has(mapped.id)) continue;
     // Prefer items with backdrops for crisp landscape catalog rows
     if (!mapped.backdrop) continue;
@@ -486,6 +675,7 @@ export async function fetchCatalogShelves(
   lang: TmdbLang,
 ): Promise<TmdbCatalogShelf[]> {
   const apiLang = LANG_MAP[lang];
+  const imageConfig = await fetchTmdbImageConfiguration(apiKey);
   const [
     trendingAll,
     popMovies,
@@ -496,7 +686,7 @@ export async function fetchCatalogShelves(
     thrillerMovies,
     animationMovies,
   ] = await Promise.all([
-    fetchTrendingItems(apiKey, lang, 'all'),
+    fetchTrendingItems(apiKey, lang, 'all', imageConfig),
     fetchTmdbJson<{results?: TmdbRawItem[]}>('/movie/popular', {language: apiLang, page: '1'}, apiKey),
     fetchTmdbJson<{results?: TmdbRawItem[]}>('/tv/popular', {language: apiLang, page: '1'}, apiKey),
     fetchTmdbJson<{results?: TmdbRawItem[]}>('/movie/top_rated', {language: apiLang, page: '1'}, apiKey),
@@ -519,8 +709,8 @@ export async function fetchCatalogShelves(
   ]);
 
   const seriesCombined = [
-    ...mapRawList(popTv.results, 'tv', lang, 12),
-    ...mapRawList(topTv.results, 'tv', lang, 12),
+    ...mapRawList(popTv.results, 'tv', lang, imageConfig, 12),
+    ...mapRawList(topTv.results, 'tv', lang, imageConfig, 12),
   ];
   const seenSeries = new Set<string>();
   const acclaimedSeries: TmdbMappedItem[] = [];
@@ -540,7 +730,7 @@ export async function fetchCatalogShelves(
     {
       id: 'popular_movies',
       kind: 'landscape',
-      items: mapRawList(popMovies.results, 'movie', lang, 16),
+      items: mapRawList(popMovies.results, 'movie', lang, imageConfig, 16),
     },
     {
       id: 'acclaimed_series',
@@ -550,28 +740,28 @@ export async function fetchCatalogShelves(
     {
       id: 'action_scifi',
       kind: 'landscape',
-      items: mapRawList(actionScifiMovies.results, 'movie', lang, 16),
+      items: mapRawList(actionScifiMovies.results, 'movie', lang, imageConfig, 16),
     },
     {
       id: 'thriller_mystery',
       kind: 'landscape',
-      items: mapRawList(thrillerMovies.results, 'movie', lang, 16),
+      items: mapRawList(thrillerMovies.results, 'movie', lang, imageConfig, 16),
     },
     {
       id: 'animation_family',
       kind: 'landscape',
-      items: mapRawList(animationMovies.results, 'movie', lang, 16),
+      items: mapRawList(animationMovies.results, 'movie', lang, imageConfig, 16),
     },
     {
       id: 'critics_choice',
       kind: 'landscape',
-      items: mapRawList(topMovies.results, 'movie', lang, 16),
+      items: mapRawList(topMovies.results, 'movie', lang, imageConfig, 16),
     },
   ];
   const rawShelves = unfilteredShelves.filter((shelf) => shelf.items.length > 0);
 
   const allShelfItems = rawShelves.flatMap((shelf) => shelf.items);
-  const enrichedAll = await enrichItemsWithTitleLogos(apiKey, allShelfItems, lang);
+  const enrichedAll = await enrichItemsWithTitleLogos(apiKey, allShelfItems, lang, imageConfig);
   const enrichedById = new Map(enrichedAll.map((item) => [item.id, item]));
 
   return rawShelves.map((shelf) => ({
@@ -584,6 +774,7 @@ export async function fetchPopularCatalogItems(
   apiKey: string,
   lang: TmdbLang,
 ): Promise<TmdbMappedItem[]> {
+  const imageConfig = await fetchTmdbImageConfiguration(apiKey);
   const [popMovies, popTv, topMovies, topTv] = await Promise.all([
     fetchTmdbJson<{results?: TmdbRawItem[]}>('/movie/popular', {language: LANG_MAP[lang], page: '1'}, apiKey),
     fetchTmdbJson<{results?: TmdbRawItem[]}>('/tv/popular', {language: LANG_MAP[lang], page: '1'}, apiKey),
@@ -602,7 +793,7 @@ export async function fetchPopularCatalogItems(
   const items: TmdbMappedItem[] = [];
 
   for (const entry of combined) {
-    const mapped = mapRawItem(entry.raw, items.length + 1, entry.mediaType, lang);
+    const mapped = mapRawItem(entry.raw, items.length + 1, entry.mediaType, lang, imageConfig);
     if (!mapped || seen.has(mapped.id)) continue;
     seen.add(mapped.id);
     items.push(mapped);
@@ -616,25 +807,28 @@ export async function searchTmdbItems(
   safeQuery: string,
   lang: TmdbLang,
 ): Promise<TmdbMappedItem[]> {
-  const data = await fetchTmdbJson<{results?: TmdbRawItem[]}>(
-    '/search/multi',
-    {
-      query: safeQuery,
-      language: LANG_MAP[lang],
-      include_adult: 'false',
-      page: '1',
-    },
-    apiKey,
-  );
+  const [imageConfig, data] = await Promise.all([
+    fetchTmdbImageConfiguration(apiKey),
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      '/search/multi',
+      {
+        query: safeQuery,
+        language: LANG_MAP[lang],
+        include_adult: 'false',
+        page: '1',
+      },
+      apiKey,
+    ),
+  ]);
 
   const mapped = (data.results ?? [])
     .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
-    .map((r, idx) => mapRawItem(r, idx + 1, undefined, lang))
+    .map((r, idx) => mapRawItem(r, idx + 1, undefined, lang, imageConfig))
     .filter((item): item is TmdbMappedItem => Boolean(item))
     .slice(0, 18)
     .map((item, idx) => ({...item, rank: idx + 1}));
 
-  return enrichItemsWithTitleLogos(apiKey, mapped, lang);
+  return enrichItemsWithTitleLogos(apiKey, mapped, lang, imageConfig);
 }
 
 export async function fetchTitleDetails(
@@ -649,60 +843,71 @@ export async function fetchTitleDetails(
       : 'videos,credits,images,content_ratings,recommendations';
   const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
 
-  const details = await fetchTmdbJson<{
-    id: number;
-    title?: string;
-    name?: string;
-    overview?: string;
-    backdrop_path?: string | null;
-    poster_path?: string | null;
-    release_date?: string;
-    first_air_date?: string;
-    runtime?: number;
-    number_of_seasons?: number;
-    number_of_episodes?: number;
-    original_language?: string;
-    status?: string;
-    spoken_languages?: Array<{english_name?: string; name?: string; iso_639_1?: string}>;
-    production_countries?: Array<{name?: string; iso_3166_1?: string}>;
-    genres?: Array<{id: number; name: string}>;
-    vote_average?: number;
-    tagline?: string;
-    created_by?: Array<{name?: string}>;
-    production_companies?: Array<{name?: string}>;
-    seasons?: Array<{season_number?: number; name?: string; episode_count?: number}>;
-    videos?: {
-      results?: Array<{key?: string; site?: string; type?: string; official?: boolean}>;
-    };
-    credits?: {
-      cast?: Array<{name?: string}>;
-      crew?: Array<{name?: string; job?: string}>;
-    };
-    images?: {
-      logos?: TmdbLogoItem[];
-    };
-    release_dates?: {
-      results?: Array<{
-        iso_3166_1?: string;
-        release_dates?: Array<{certification?: string}>;
+  const [imageConfig, details] = await Promise.all([
+    fetchTmdbImageConfiguration(apiKey),
+    fetchTmdbJson<{
+      id: number;
+      title?: string;
+      name?: string;
+      overview?: string;
+      backdrop_path?: string | null;
+      poster_path?: string | null;
+      release_date?: string;
+      first_air_date?: string;
+      runtime?: number;
+      episode_run_time?: number[];
+      last_episode_to_air?: {runtime?: number | null};
+      number_of_seasons?: number;
+      number_of_episodes?: number;
+      original_language?: string;
+      status?: string;
+      spoken_languages?: Array<{english_name?: string; name?: string; iso_639_1?: string}>;
+      production_countries?: Array<{name?: string; iso_3166_1?: string}>;
+      genres?: Array<{id: number; name: string}>;
+      vote_average?: number;
+      tagline?: string;
+      created_by?: Array<{name?: string}>;
+      production_companies?: Array<{name?: string}>;
+      seasons?: Array<{
+        season_number?: number;
+        name?: string;
+        episode_count?: number;
+        poster_path?: string | null;
+        air_date?: string;
       }>;
-    };
-    content_ratings?: {
-      results?: Array<{iso_3166_1?: string; rating?: string}>;
-    };
-    recommendations?: {
-      results?: TmdbRawItem[];
-    };
-  }>(
-    `/${mediaType}/${id}`,
-    {
-      language: LANG_MAP[lang],
-      append_to_response: appendToResponse,
-      include_image_language: includeImageLang,
-      include_video_language: includeImageLang,
-    },
-    apiKey,
-  );
+      videos?: {
+        results?: Array<{key?: string; site?: string; type?: string; official?: boolean}>;
+      };
+      credits?: {
+        cast?: Array<{name?: string; character?: string; profile_path?: string | null}>;
+        crew?: Array<{name?: string; job?: string; profile_path?: string | null}>;
+      };
+      images?: {
+        logos?: TmdbLogoItem[];
+      };
+      release_dates?: {
+        results?: Array<{
+          iso_3166_1?: string;
+          release_dates?: Array<{certification?: string}>;
+        }>;
+      };
+      content_ratings?: {
+        results?: Array<{iso_3166_1?: string; rating?: string}>;
+      };
+      recommendations?: {
+        results?: TmdbRawItem[];
+      };
+    }>(
+      `/${mediaType}/${id}`,
+      {
+        language: LANG_MAP[lang],
+        append_to_response: appendToResponse,
+        include_image_language: includeImageLang,
+        include_video_language: includeImageLang,
+      },
+      apiKey,
+    ),
+  ]);
 
   let rating = '';
   if (mediaType === 'movie') {
@@ -733,10 +938,16 @@ export async function fetchTitleDetails(
   const trailerKey =
     trailer?.key && /^[a-zA-Z0-9_-]{6,20}$/.test(trailer.key) ? trailer.key : undefined;
 
-  const cast = (details.credits?.cast ?? [])
-    .map((c) => c.name?.trim())
-    .filter((name): name is string => Boolean(name))
-    .slice(0, 8);
+  const rawCastList = (details.credits?.cast ?? []).filter(
+    (c): c is {name: string; character?: string; profile_path?: string | null} =>
+      Boolean(c.name?.trim()),
+  );
+  const cast = rawCastList.map((c) => c.name.trim()).slice(0, 8);
+  const castProfiles: TmdbCastProfile[] = rawCastList.slice(0, 8).map((c) => ({
+    name: c.name.trim(),
+    character: c.character?.trim() || undefined,
+    profileUrl: buildTmdbImageUrl(c.profile_path, 'profile', 'profile-avatar', imageConfig),
+  }));
 
   const rawDirectors =
     mediaType === 'tv' && Array.isArray(details.created_by) && details.created_by.length > 0
@@ -818,8 +1029,13 @@ export async function fetchTitleDetails(
     mediaType === 'tv'
       ? (details.seasons ?? [])
           .filter(
-            (s): s is {season_number: number; name?: string; episode_count?: number} =>
-              typeof s.season_number === 'number' && s.season_number > 0,
+            (s): s is {
+              season_number: number;
+              name?: string;
+              episode_count?: number;
+              poster_path?: string | null;
+              air_date?: string;
+            } => typeof s.season_number === 'number' && s.season_number > 0,
           )
           .map((s) => ({
             seasonNumber: s.season_number,
@@ -829,6 +1045,8 @@ export async function fetchTitleDetails(
                 ? `Season ${s.season_number}`
                 : `Temporada ${s.season_number}`),
             episodeCount: typeof s.episode_count === 'number' ? s.episode_count : 0,
+            posterUrl: buildTmdbImageUrl(s.poster_path, 'poster', 'season-poster', imageConfig),
+            airDate: s.air_date || undefined,
           }))
       : [];
 
@@ -839,11 +1057,12 @@ export async function fetchTitleDetails(
         idx + 1,
         r.media_type === 'movie' || r.media_type === 'tv' ? r.media_type : mediaType,
         lang,
+        imageConfig,
       ),
     )
     .filter((item): item is TmdbMappedItem => Boolean(item && item.backdrop && item.id !== `${mediaType}-${details.id}`))
     .slice(0, 12);
-  const recommendations = await enrichItemsWithTitleLogos(apiKey, rawRecs, lang);
+  const recommendations = await enrichItemsWithTitleLogos(apiKey, rawRecs, lang, imageConfig);
 
   const typeLabel =
     lang === 'en'
@@ -866,6 +1085,21 @@ export async function fetchTitleDetails(
   const dateStr = details.release_date || details.first_air_date || '';
   const year = /^\d{4}/.test(dateStr) ? dateStr.slice(0, 4) : undefined;
 
+  const genreIds = (details.genres ?? [])
+    .map((g) => g.id)
+    .filter((gid): gid is number => typeof gid === 'number' && Number.isInteger(gid));
+
+  const runtimeMinutes =
+    mediaType === 'movie'
+      ? typeof details.runtime === 'number' && details.runtime > 0
+        ? details.runtime
+        : undefined
+      : (details.episode_run_time?.find((m) => typeof m === 'number' && m > 0) ??
+        (typeof details.last_episode_to_air?.runtime === 'number' &&
+        details.last_episode_to_air.runtime > 0
+          ? details.last_episode_to_air.runtime
+          : undefined));
+
   return {
     configured: true,
     title: (details.title || details.name || '').trim() || undefined,
@@ -879,11 +1113,16 @@ export async function fetchTitleDetails(
       typeof details.vote_average === 'number'
         ? Number(details.vote_average.toFixed(1))
         : undefined,
-    backdrop: sanitizeImagePath(details.backdrop_path, 'w1280'),
-    poster: sanitizeImagePath(details.poster_path, 'w500'),
-    titleLogo: pickTitleLogo(details.images?.logos, lang),
+    ...(genreIds.length > 0 ? {genreIds} : {}),
+    ...(typeof runtimeMinutes === 'number' ? {runtimeMinutes} : {}),
+    backdrop: buildTmdbImageUrl(details.backdrop_path, 'backdrop', 'details-banner', imageConfig),
+    backdropCard: buildTmdbImageUrl(details.backdrop_path, 'backdrop', 'card-landscape', imageConfig),
+    poster: buildTmdbImageUrl(details.poster_path, 'poster', 'details-poster', imageConfig),
+    posterOriginal: buildTmdbImageUrl(details.poster_path, 'poster', 'hero', imageConfig),
+    titleLogo: pickTitleLogo(details.images?.logos, lang, 'logo-hero', imageConfig),
     trailerKey,
     cast,
+    castProfiles,
     directors,
     producers,
     studios,
@@ -907,19 +1146,23 @@ export async function fetchTvSeasonEpisodes(
   seasonNumber: number | string,
   lang: TmdbLang,
 ): Promise<TmdbSeasonPayload> {
-  const data = await fetchTmdbJson<{
-    season_number?: number;
-    name?: string;
-    overview?: string;
-    episodes?: Array<{
-      episode_number?: number;
+  const [imageConfig, data] = await Promise.all([
+    fetchTmdbImageConfiguration(apiKey),
+    fetchTmdbJson<{
+      season_number?: number;
       name?: string;
       overview?: string;
-      runtime?: number | null;
-      still_path?: string | null;
-      air_date?: string;
-    }>;
-  }>(`/tv/${tvId}/season/${seasonNumber}`, {language: LANG_MAP[lang]}, apiKey);
+      poster_path?: string | null;
+      episodes?: Array<{
+        episode_number?: number;
+        name?: string;
+        overview?: string;
+        runtime?: number | null;
+        still_path?: string | null;
+        air_date?: string;
+      }>;
+    }>(`/tv/${tvId}/season/${seasonNumber}`, {language: LANG_MAP[lang]}, apiKey),
+  ]);
 
   const fallbackEpPrefix = lang === 'en' ? 'Episode' : lang === 'es' ? 'Episodio' : 'Episódio';
   const fallbackOverview =
@@ -929,6 +1172,13 @@ export async function fetchTvSeasonEpisodes(
         ? 'Disponible para ver en alta definición en Kinoo.'
         : 'Disponível para assistir em alta definição na Kinoo.';
 
+  const seasonPosterUrl = buildTmdbImageUrl(
+    data.poster_path,
+    'poster',
+    'season-poster',
+    imageConfig,
+  );
+
   const episodes: TmdbEpisodeItem[] = (data.episodes ?? [])
     .filter((ep) => typeof ep.episode_number === 'number' && ep.episode_number > 0)
     .map((ep) => ({
@@ -936,7 +1186,8 @@ export async function fetchTvSeasonEpisodes(
       name: (ep.name || '').trim() || `${fallbackEpPrefix} ${ep.episode_number}`,
       overview: (ep.overview || '').trim() || fallbackOverview,
       runtime: typeof ep.runtime === 'number' && ep.runtime > 0 ? ep.runtime : undefined,
-      stillUrl: sanitizeImagePath(ep.still_path, 'w780'),
+      stillUrl: buildTmdbImageUrl(ep.still_path, 'still', 'episode-still', imageConfig),
+      stillThumbUrl: buildTmdbImageUrl(ep.still_path, 'still', 'thumb', imageConfig),
       airDate: ep.air_date || undefined,
     }));
 
@@ -946,6 +1197,407 @@ export async function fetchTvSeasonEpisodes(
       typeof data.season_number === 'number' ? data.season_number : Number(seasonNumber) || 1,
     name: (data.name || '').trim() || undefined,
     overview: (data.overview || '').trim() || undefined,
+    posterUrl: seasonPosterUrl,
     episodes,
+  };
+}
+
+export interface RecommendationAnchorInput {
+  tmdbId: number;
+  mediaType: 'movie' | 'tv';
+  weight: number;
+  genreIds?: number[];
+}
+
+export interface PersonalizedRecsParams {
+  targetType: 'movie' | 'tv';
+  anchors: RecommendationAnchorInput[];
+  preferredGenreIds?: number[];
+  excludeIds?: string[];
+  dislikedIds?: string[];
+  lang: TmdbLang;
+  page?: number;
+}
+
+export interface PaginatedShelfResult {
+  configured: boolean;
+  items: TmdbMappedItem[];
+  page: number;
+  hasMore: boolean;
+}
+
+interface AnchorSignals {
+  genreIds: number[];
+  keywordIds: number[];
+  recommendations: TmdbRawItem[];
+  similar: TmdbRawItem[];
+}
+
+const ANCHOR_SIGNAL_TTL_MS = 15 * 60 * 1000;
+const anchorSignalCache = new Map<string, {value: AnchorSignals; expiresAt: number}>();
+const anchorSignalInFlight = new Map<string, Promise<AnchorSignals>>();
+
+function mapGenreIdsForTargetType(genreIds: number[], targetType: 'movie' | 'tv'): number[] {
+  const mapped = new Set<number>();
+  for (const gid of genreIds) {
+    if (targetType === 'tv') {
+      if (gid === 28 || gid === 12) mapped.add(10759);
+      else if (gid === 878 || gid === 14) mapped.add(10765);
+      else if (gid === 10752) mapped.add(10768);
+      else if (gid === 27) mapped.add(9648);
+      else mapped.add(gid);
+    } else {
+      if (gid === 10759) {
+        mapped.add(28);
+        mapped.add(12);
+      } else if (gid === 10765) {
+        mapped.add(878);
+        mapped.add(14);
+      } else if (gid === 10768) {
+        mapped.add(10752);
+      } else {
+        mapped.add(gid);
+      }
+    }
+  }
+  return Array.from(mapped);
+}
+
+async function fetchAnchorSignals(
+  apiKey: string,
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+  lang: TmdbLang,
+): Promise<AnchorSignals> {
+  const cacheKey = `${mediaType}:${tmdbId}:${lang}`;
+  const cached = anchorSignalCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  const inFlight = anchorSignalInFlight.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const request = (async () => {
+    try {
+      const data = await fetchTmdbJson<{
+        genres?: Array<{id?: number}>;
+        keywords?: {
+          keywords?: Array<{id?: number}>;
+          results?: Array<{id?: number}>;
+        };
+        recommendations?: {results?: TmdbRawItem[]};
+        similar?: {results?: TmdbRawItem[]};
+      }>(
+        `/${mediaType}/${tmdbId}`,
+        {
+          language: LANG_MAP[lang],
+          append_to_response: 'keywords,recommendations,similar',
+        },
+        apiKey,
+      );
+
+      const genreIds = (data.genres ?? [])
+        .map((g) => g.id)
+        .filter((id): id is number => typeof id === 'number' && Number.isInteger(id));
+      const rawKeywords =
+        mediaType === 'movie' ? (data.keywords?.keywords ?? []) : (data.keywords?.results ?? []);
+      const keywordIds = rawKeywords
+        .map((k) => k.id)
+        .filter((id): id is number => typeof id === 'number' && Number.isInteger(id))
+        .slice(0, 10);
+
+      const value: AnchorSignals = {
+        genreIds,
+        keywordIds,
+        recommendations: data.recommendations?.results ?? [],
+        similar: data.similar?.results ?? [],
+      };
+      if (anchorSignalCache.size >= 250) {
+        const oldest = anchorSignalCache.keys().next().value;
+        if (oldest !== undefined) anchorSignalCache.delete(oldest);
+      }
+      anchorSignalCache.set(cacheKey, {
+        value,
+        expiresAt: Date.now() + ANCHOR_SIGNAL_TTL_MS,
+      });
+      return value;
+    } catch {
+      return {genreIds: [], keywordIds: [], recommendations: [], similar: []};
+    } finally {
+      anchorSignalInFlight.delete(cacheKey);
+    }
+  })();
+
+  anchorSignalInFlight.set(cacheKey, request);
+  return request;
+}
+
+export async function fetchBecauseWatchedItems(
+  apiKey: string,
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+  lang: TmdbLang,
+  page = 1,
+  excludeIds: string[] = [],
+): Promise<PaginatedShelfResult> {
+  const safePage = Math.max(1, Math.min(3, Math.floor(page)));
+  const pageSize = 14;
+  const apiLang = LANG_MAP[lang];
+  const excludeSet = new Set(excludeIds);
+  excludeSet.add(`${mediaType}-${tmdbId}`);
+
+  const [imageConfig, anchor, pagedRecs, pagedSimilar] = await Promise.all([
+    fetchTmdbImageConfiguration(apiKey),
+    fetchAnchorSignals(apiKey, mediaType, tmdbId, lang),
+    safePage > 1
+      ? fetchTmdbJson<{results?: TmdbRawItem[]}>(
+          `/${mediaType}/${tmdbId}/recommendations`,
+          {language: apiLang, page: String(safePage)},
+          apiKey,
+        ).catch(() => ({results: [] as TmdbRawItem[]}))
+      : Promise.resolve({results: [] as TmdbRawItem[]}),
+    safePage > 1
+      ? fetchTmdbJson<{results?: TmdbRawItem[]}>(
+          `/${mediaType}/${tmdbId}/similar`,
+          {language: apiLang, page: String(safePage)},
+          apiKey,
+        ).catch(() => ({results: [] as TmdbRawItem[]}))
+      : Promise.resolve({results: [] as TmdbRawItem[]}),
+  ]);
+
+  const scoredCandidates = new Map<string, {item: TmdbMappedItem; score: number}>();
+  const ingestList = (list: TmdbRawItem[] | undefined, baseBoost: number) => {
+    (list ?? []).forEach((raw, idx) => {
+      const candidateType: 'movie' | 'tv' =
+        raw.media_type === 'movie' || raw.media_type === 'tv' ? raw.media_type : mediaType;
+      const mapped = mapRawItem(raw, idx + 1, candidateType, lang, imageConfig);
+      if (!mapped || !mapped.backdrop || excludeSet.has(mapped.id)) return;
+
+      const anchorGenreOverlap = (mapped.genreIds ?? []).filter((gid) =>
+        anchor.genreIds.includes(gid),
+      ).length;
+      const voteBoost = typeof mapped.voteAverage === 'number' ? mapped.voteAverage * 2 : 0;
+      const positionScore = Math.max(0, 30 - idx);
+      const score = baseBoost + positionScore + anchorGenreOverlap * 10 + voteBoost;
+      const prev = scoredCandidates.get(mapped.id);
+      if (prev) {
+        prev.score += score * 0.45;
+      } else {
+        scoredCandidates.set(mapped.id, {item: mapped, score});
+      }
+    });
+  };
+
+  if (safePage === 1) {
+    ingestList(anchor.recommendations, 80);
+    ingestList(anchor.similar, 55);
+  } else {
+    ingestList(pagedRecs.results, 75);
+    ingestList(pagedSimilar.results, 50);
+  }
+
+  // Enrich sparse results with TMDB /discover weighted by anchor genres & keywords
+  if (scoredCandidates.size < pageSize && (anchor.genreIds.length > 0 || anchor.keywordIds.length > 0)) {
+    const discoverParams: Record<string, string> = {
+      language: apiLang,
+      sort_by: 'popularity.desc',
+      page: String(safePage),
+      'vote_count.gte': '40',
+    };
+    if (anchor.genreIds.length > 0) {
+      discoverParams.with_genres = anchor.genreIds.slice(0, 3).join('|');
+    }
+    if (anchor.keywordIds.length > 0) {
+      discoverParams.with_keywords = anchor.keywordIds.slice(0, 4).join('|');
+    }
+    const discovered = await fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      `/discover/${mediaType}`,
+      discoverParams,
+      apiKey,
+    ).catch(() => ({results: [] as TmdbRawItem[]}));
+    ingestList(discovered.results, 32);
+  }
+
+  const ranked = Array.from(scoredCandidates.values())
+    .sort((a, b) => b.score - a.score)
+    .map((entry, idx) => ({...entry.item, rank: (safePage - 1) * pageSize + idx + 1}));
+
+  const sliced = ranked.slice(0, pageSize);
+  const enriched = await enrichItemsWithTitleLogos(apiKey, sliced, lang, imageConfig);
+
+  return {
+    configured: true,
+    items: enriched,
+    page: safePage,
+    hasMore: safePage < 3 && (ranked.length > pageSize || sliced.length === pageSize),
+  };
+}
+
+export async function fetchPersonalizedRecommendations(
+  apiKey: string,
+  params: PersonalizedRecsParams,
+): Promise<PaginatedShelfResult> {
+  const safePage = Math.max(1, Math.min(3, Math.floor(params.page ?? 1)));
+  const pageSize = 14;
+  const apiLang = LANG_MAP[params.lang];
+
+  const validAnchors = (params.anchors ?? [])
+    .filter(
+      (anchor) =>
+        Number.isInteger(anchor.tmdbId) &&
+        anchor.tmdbId > 0 &&
+        (anchor.mediaType === 'movie' || anchor.mediaType === 'tv'),
+    )
+    .slice(0, 4);
+
+  const hasGenres = Array.isArray(params.preferredGenreIds) && params.preferredGenreIds.length > 0;
+  if (validAnchors.length === 0 && !hasGenres) {
+    return {configured: true, items: [], page: safePage, hasMore: false};
+  }
+
+  const excludeSet = new Set<string>([
+    ...(params.excludeIds ?? []),
+    ...(params.dislikedIds ?? []),
+  ]);
+  for (const anchor of validAnchors) {
+    excludeSet.add(`${anchor.mediaType}-${anchor.tmdbId}`);
+  }
+
+  const [imageConfig, anchorSignals] = await Promise.all([
+    fetchTmdbImageConfiguration(apiKey),
+    Promise.all(
+      validAnchors.map(async (anchor) => ({
+        anchor,
+        signals: await fetchAnchorSignals(apiKey, anchor.mediaType, anchor.tmdbId, params.lang),
+      })),
+    ),
+  ]);
+
+  const genreWeights = new Map<number, number>();
+  const keywordWeights = new Map<number, number>();
+
+  for (const gid of params.preferredGenreIds ?? []) {
+    for (const mappedGid of mapGenreIdsForTargetType([gid], params.targetType)) {
+      genreWeights.set(mappedGid, (genreWeights.get(mappedGid) ?? 0) + 12);
+    }
+  }
+
+  for (const {anchor, signals} of anchorSignals) {
+    const anchorGids =
+      signals.genreIds.length > 0 ? signals.genreIds : (anchor.genreIds ?? []);
+    for (const mappedGid of mapGenreIdsForTargetType(anchorGids, params.targetType)) {
+      genreWeights.set(mappedGid, (genreWeights.get(mappedGid) ?? 0) + anchor.weight);
+    }
+    for (const kid of signals.keywordIds) {
+      keywordWeights.set(kid, (keywordWeights.get(kid) ?? 0) + anchor.weight);
+    }
+  }
+
+  const topGenreIds = Array.from(genreWeights.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([gid]) => gid)
+    .slice(0, 3);
+
+  const topKeywordIds = Array.from(keywordWeights.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([kid]) => kid)
+    .slice(0, 5);
+
+  const discoverParams: Record<string, string> = {
+    language: apiLang,
+    sort_by: 'popularity.desc',
+    page: String(safePage),
+    'vote_count.gte': '80',
+  };
+  if (topGenreIds.length > 0) {
+    discoverParams.with_genres = topGenreIds.join('|');
+  }
+  if (topKeywordIds.length > 0) {
+    discoverParams.with_keywords = topKeywordIds.join('|');
+  }
+
+  const [discoverPrimary, discoverAcclaimed] = await Promise.all([
+    fetchTmdbJson<{results?: TmdbRawItem[]}>(
+      `/discover/${params.targetType}`,
+      discoverParams,
+      apiKey,
+    ).catch(() => ({results: [] as TmdbRawItem[]})),
+    topGenreIds.length > 0
+      ? fetchTmdbJson<{results?: TmdbRawItem[]}>(
+          `/discover/${params.targetType}`,
+          {
+            language: apiLang,
+            sort_by: 'vote_average.desc',
+            'vote_count.gte': '250',
+            with_genres: topGenreIds.slice(0, 2).join('|'),
+            page: String(safePage),
+          },
+          apiKey,
+        ).catch(() => ({results: [] as TmdbRawItem[]}))
+      : Promise.resolve({results: [] as TmdbRawItem[]}),
+  ]);
+
+  const scoredPool = new Map<string, {item: TmdbMappedItem; score: number}>();
+  const ingestCandidate = (
+    raw: TmdbRawItem,
+    forcedType: 'movie' | 'tv' | undefined,
+    baseScore: number,
+  ) => {
+    const inferredType: 'movie' | 'tv' =
+      raw.media_type === 'movie' || raw.media_type === 'tv'
+        ? raw.media_type
+        : (forcedType ?? params.targetType);
+    if (inferredType !== params.targetType) return;
+
+    const mapped = mapRawItem(raw, 1, params.targetType, params.lang, imageConfig);
+    if (!mapped || !mapped.backdrop || excludeSet.has(mapped.id)) return;
+
+    const genreAffinity = (mapped.genreIds ?? []).reduce(
+      (sum, gid) => sum + (genreWeights.get(gid) ?? 0) * 0.45,
+      0,
+    );
+    const voteScore = typeof mapped.voteAverage === 'number' ? mapped.voteAverage * 2.5 : 0;
+    const totalScore = baseScore + genreAffinity + voteScore;
+
+    const existing = scoredPool.get(mapped.id);
+    if (existing) {
+      existing.score += totalScore * 0.55;
+    } else {
+      scoredPool.set(mapped.id, {item: mapped, score: totalScore});
+    }
+  };
+
+  for (const {anchor, signals} of anchorSignals) {
+    if (anchor.mediaType === params.targetType) {
+      signals.recommendations.forEach((raw, idx) =>
+        ingestCandidate(raw, anchor.mediaType, anchor.weight + Math.max(0, 28 - idx)),
+      );
+      signals.similar.forEach((raw, idx) =>
+        ingestCandidate(raw, anchor.mediaType, anchor.weight * 0.7 + Math.max(0, 22 - idx)),
+      );
+    }
+  }
+
+  (discoverPrimary.results ?? []).forEach((raw, idx) =>
+    ingestCandidate(raw, params.targetType, 45 + Math.max(0, 25 - idx)),
+  );
+  (discoverAcclaimed.results ?? []).forEach((raw, idx) =>
+    ingestCandidate(raw, params.targetType, 38 + Math.max(0, 20 - idx)),
+  );
+
+  const ranked = Array.from(scoredPool.values())
+    .sort((a, b) => b.score - a.score)
+    .map((entry, idx) => ({...entry.item, rank: idx + 1}));
+
+  const start = (safePage - 1) * pageSize;
+  const pageSlice = ranked.slice(start, start + pageSize);
+  const enriched = await enrichItemsWithTitleLogos(apiKey, pageSlice, params.lang, imageConfig);
+
+  return {
+    configured: true,
+    items: enriched,
+    page: safePage,
+    hasMore: safePage < 3 && (ranked.length > start + pageSize || pageSlice.length === pageSize),
   };
 }

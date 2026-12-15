@@ -4,6 +4,8 @@ import {FormEvent, useCallback, useEffect, useId, useRef, useState} from 'react'
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
 import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+import {KinooCardMark} from './KinooWordmark';
+import {TmdbImage} from './TmdbImage';
 
 interface LowerSectionsProps {
   language: Language;
@@ -309,7 +311,6 @@ function TrendingPosterCard({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `kinoo-rank-rim-${uid}`;
   const glowFilterId = `kinoo-rank-glow-${uid}`;
-  const [imgError, setImgError] = useState(false);
   const isDoubleDigit = item.rank >= 10;
 
   return (
@@ -333,28 +334,28 @@ function TrendingPosterCard({
           />
 
           <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
-            {imgError ? (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
-                <Film className="h-7 w-7 text-[#ff3b43]" />
-                <span className="font-display text-sm font-bold text-white">{item.title}</span>
-              </div>
-            ) : (
-              <img
-                src={item.poster}
-                alt={item.title}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
-                className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
-              />
-            )}
+            <TmdbImage
+              src={item.poster}
+              fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
+              category="poster"
+              sizes="(max-width: 639px) 208px, (max-width: 1023px) 244px, 264px"
+              alt={item.title}
+              className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
+              fallback={
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#250307] to-[#080102] p-4 text-center">
+                  <Film className="h-7 w-7 text-[#ff3b43]" />
+                  <span className="font-display text-sm font-bold text-white">{item.title}</span>
+                </div>
+              }
+            />
 
             {/* Measured bottom contrast scrim */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
             />
+
+            <KinooCardMark />
           </div>
         </div>
 
@@ -390,13 +391,13 @@ function TrendingPosterCard({
         >
           <defs>
             <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FF6B70" />
-              <stop offset="45%" stopColor="#E50914" />
-              <stop offset="100%" stopColor="#8A050D" />
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="55%" stopColor="#E6E6EB" />
+              <stop offset="100%" stopColor="#9E9EA8" />
             </linearGradient>
             <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
               <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
-              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#E50914" floodOpacity="0.45" />
+              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#FFFFFF" floodOpacity="0.32" />
             </filter>
           </defs>
 

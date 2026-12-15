@@ -17,10 +17,19 @@ export interface TrendingItem {
   rating: string;
   duration: string;
   voteAverage?: number;
+  genreIds?: number[];
+  runtimeMinutes?: number;
   synopsis: string;
   poster: string;
+  posterThumb?: string;
   backdrop?: string;
+  backdropCard?: string;
   titleLogo?: string;
+  titleLogoHigh?: string;
+  imdbRating?: number;
+  imdbVotes?: number;
+  seasonsCount?: number;
+  episodesCount?: number;
 }
 
 export interface Translations {
@@ -252,6 +261,7 @@ export interface Translations {
     addToList: string;
     addedToList: string;
     playTooltip: string;
+    resumeTooltip: string;
     listTooltip: string;
     inListTooltip: string;
     detailsTooltip: string;
@@ -269,6 +279,9 @@ export interface Translations {
     };
     shelves: {
       continueWatching: string;
+      recommended_movies: string;
+      recommended_series: string;
+      becauseWatchedPrefix: string;
       myList: string;
       trending: string;
       popular_movies: string;
@@ -277,7 +290,27 @@ export interface Translations {
       thriller_mystery: string;
       animation_family: string;
       critics_choice: string;
+      series_comedy: string;
+      series_mystery_thriller: string;
+      series_best: string;
+      series_drama: string;
+      series_kids_family: string;
+      series_action: string;
+      series_documentary: string;
+      series_top_imdb: string;
+      series_romance: string;
+      series_recently_added: string;
+      series_action_adventure: string;
+      series_fantasy: string;
+      series_young_adult: string;
+      series_historical: string;
+      series_sports: string;
+      series_horror: string;
+      series_scifi: string;
+      series_brazilian: string;
+      series_binge: string;
     };
+    emptyShelfNotice: string;
     myListEmptyTitle: string;
     myListEmptyBody: string;
     exploreCatalogButton: string;
@@ -308,6 +341,10 @@ export interface Translations {
       pause: string;
       mute: string;
       unmute: string;
+      markCompleted: string;
+      completedStatus: string;
+      restart: string;
+      seekAria: string;
     };
     categoriesAria: string;
     categoriesHeading: string;
@@ -647,6 +684,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addToList: 'Adicionar à Minha Lista',
       addedToList: 'Na Minha Lista',
       playTooltip: 'Assistir',
+      resumeTooltip: 'Retomar',
       listTooltip: 'Lista',
       inListTooltip: 'Na lista',
       detailsTooltip: 'Detalhes',
@@ -664,6 +702,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       shelves: {
         continueWatching: 'Continuar assistindo',
+        recommended_movies: 'Filmes que achamos que você vai gostar',
+        recommended_series: 'Séries que achamos que você vai gostar',
+        becauseWatchedPrefix: 'Porque você assistiu a',
         myList: 'Minha Lista',
         trending: 'Top 10 no Kinoo hoje',
         popular_movies: 'Filmes em destaque',
@@ -672,7 +713,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         thriller_mystery: 'Suspense e Mistério',
         animation_family: 'Animação e Família',
         critics_choice: 'Favoritos da crítica',
+        series_comedy: 'Séries de comédia',
+        series_mystery_thriller: 'Séries de mistério e suspense',
+        series_best: 'Melhores séries',
+        series_drama: 'Séries de drama',
+        series_kids_family: 'Séries infantis e para a família',
+        series_action: 'Séries de ação',
+        series_documentary: 'Séries documentais',
+        series_top_imdb: 'Séries com as melhores notas no IMDb',
+        series_romance: 'Séries de romance',
+        series_recently_added: 'Séries adicionadas recentemente',
+        series_action_adventure: 'Séries de ação e aventura',
+        series_fantasy: 'Séries de fantasia',
+        series_young_adult: 'Séries para jovens adultos',
+        series_historical: 'Séries históricas',
+        series_sports: 'Séries de esportes',
+        series_horror: 'Séries de terror',
+        series_scifi: 'Séries de ficção científica',
+        series_brazilian: 'Séries brasileiras',
+        series_binge: 'Séries para maratonar',
       },
+      emptyShelfNotice: 'Nenhum título disponível nesta fileira no momento.',
       myListEmptyTitle: 'Sua lista ainda está vazia',
       myListEmptyBody: 'Salve filmes e séries para assistir depois clicando no ícone de adicionar em qualquer título.',
       exploreCatalogButton: 'Explorar catálogo',
@@ -697,12 +758,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       player: {
         backToCatalog: 'Voltar ao catálogo',
-        nowPlaying: 'Reproduzindo prévia',
+        nowPlaying: 'Reproduzindo agora',
         trailerFallbackNotice: 'Trailer indisponível no momento para este título.',
         play: 'Reproduzir',
         pause: 'Pausar',
         mute: 'Silenciar',
         unmute: 'Ativar som',
+        markCompleted: 'Marcar como concluído',
+        completedStatus: 'Concluído',
+        restart: 'Assistir do início',
+        seekAria: 'Progresso da reprodução',
       },
       categoriesAria: 'Explorar categorias',
       categoriesHeading: 'Categorias',
@@ -1030,6 +1095,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addToList: 'Add to My List',
       addedToList: 'In My List',
       playTooltip: 'Play',
+      resumeTooltip: 'Resume',
       listTooltip: 'List',
       inListTooltip: 'In list',
       detailsTooltip: 'Details',
@@ -1047,6 +1113,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       shelves: {
         continueWatching: 'Continue Watching',
+        recommended_movies: 'Movies we think you’ll like',
+        recommended_series: 'Series we think you’ll like',
+        becauseWatchedPrefix: 'Because you watched',
         myList: 'My List',
         trending: 'Top 10 on Kinoo Today',
         popular_movies: 'Popular Movies',
@@ -1055,7 +1124,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         thriller_mystery: 'Thriller & Mystery',
         animation_family: 'Animation & Family',
         critics_choice: 'Critics’ Favorites',
+        series_comedy: 'Comedy Series',
+        series_mystery_thriller: 'Mystery & Thriller Series',
+        series_best: 'Top Rated Series',
+        series_drama: 'Drama Series',
+        series_kids_family: 'Kids & Family Series',
+        series_action: 'Action Series',
+        series_documentary: 'Documentary Series',
+        series_top_imdb: 'Top IMDb-Rated Series',
+        series_romance: 'Romance Series',
+        series_recently_added: 'Recently Added Series',
+        series_action_adventure: 'Action & Adventure Series',
+        series_fantasy: 'Fantasy Series',
+        series_young_adult: 'Young Adult Series',
+        series_historical: 'Historical Series',
+        series_sports: 'Sports Series',
+        series_horror: 'Horror Series',
+        series_scifi: 'Sci-Fi Series',
+        series_brazilian: 'Brazilian Series',
+        series_binge: 'Binge-Worthy Series',
       },
+      emptyShelfNotice: 'No titles available in this shelf right now.',
       myListEmptyTitle: 'Your list is still empty',
       myListEmptyBody: 'Save movies and series to watch later by clicking the add button on any title.',
       exploreCatalogButton: 'Browse catalog',
@@ -1080,12 +1169,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       player: {
         backToCatalog: 'Back to catalog',
-        nowPlaying: 'Playing preview',
+        nowPlaying: 'Now playing',
         trailerFallbackNotice: 'Trailer playback is currently unavailable for this title.',
         play: 'Play',
         pause: 'Pause',
         mute: 'Mute',
         unmute: 'Unmute',
+        markCompleted: 'Mark finished',
+        completedStatus: 'Completed',
+        restart: 'Watch from start',
+        seekAria: 'Playback progress',
       },
       categoriesAria: 'Browse categories',
       categoriesHeading: 'Categories',
@@ -1413,6 +1506,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addToList: 'Agregar a Mi lista',
       addedToList: 'En Mi lista',
       playTooltip: 'Reproducir',
+      resumeTooltip: 'Reanudar',
       listTooltip: 'Lista',
       inListTooltip: 'En lista',
       detailsTooltip: 'Detalles',
@@ -1430,6 +1524,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       shelves: {
         continueWatching: 'Seguir viendo',
+        recommended_movies: 'Películas que creemos que te gustarán',
+        recommended_series: 'Series que creemos que te gustarán',
+        becauseWatchedPrefix: 'Porque viste',
         myList: 'Mi lista',
         trending: 'Top 10 en Kinoo hoy',
         popular_movies: 'Películas populares',
@@ -1438,7 +1535,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         thriller_mystery: 'Suspenso y Misterio',
         animation_family: 'Animación y Familia',
         critics_choice: 'Favoritas de la crítica',
+        series_comedy: 'Series de comedia',
+        series_mystery_thriller: 'Series de misterio y suspenso',
+        series_best: 'Mejores series',
+        series_drama: 'Series de drama',
+        series_kids_family: 'Series infantiles y familiares',
+        series_action: 'Series de acción',
+        series_documentary: 'Series documentales',
+        series_top_imdb: 'Series mejor valoradas en IMDb',
+        series_romance: 'Series de romance',
+        series_recently_added: 'Series agregadas recientemente',
+        series_action_adventure: 'Series de acción y aventura',
+        series_fantasy: 'Series de fantasía',
+        series_young_adult: 'Series para jóvenes adultos',
+        series_historical: 'Series históricas',
+        series_sports: 'Series de deportes',
+        series_horror: 'Series de terror',
+        series_scifi: 'Series de ciencia ficción',
+        series_brazilian: 'Series brasileñas',
+        series_binge: 'Series para maratonear',
       },
+      emptyShelfNotice: 'No hay títulos disponibles en esta fila por ahora.',
       myListEmptyTitle: 'Tu lista aún está vacía',
       myListEmptyBody: 'Guarda películas y series para ver después haciendo clic en el botón agregar de cualquier título.',
       exploreCatalogButton: 'Explorar catálogo',
@@ -1463,12 +1580,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       player: {
         backToCatalog: 'Volver al catálogo',
-        nowPlaying: 'Reproduciendo vista previa',
+        nowPlaying: 'Reproduciendo ahora',
         trailerFallbackNotice: 'El tráiler no está disponible en este momento para este título.',
         play: 'Reproducir',
         pause: 'Pausar',
         mute: 'Silenciar',
         unmute: 'Activar sonido',
+        markCompleted: 'Marcar como visto',
+        completedStatus: 'Completado',
+        restart: 'Ver desde el principio',
+        seekAria: 'Progreso de reproducción',
       },
       categoriesAria: 'Explorar categorías',
       categoriesHeading: 'Categorías',

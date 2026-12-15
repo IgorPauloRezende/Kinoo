@@ -470,4 +470,16 @@ export function KinooRefreshLoader({className = 'h-24 w-24 sm:h-28 sm:w-28'}: {c
   );
 }
 
-
+export function KinooCardMark({className = ''}: {className?: string}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-0 z-10 select-none ${className}`}
+    >
+      <div className="absolute right-0 top-0 h-14 w-24 bg-[radial-gradient(ellipse_at_top_right,rgba(0,0,0,0.62)_0%,transparent_72%)]" />
+      <span className="absolute right-2.5 top-2 font-display text-[11px] sm:text-xs font-extrabold tracking-[-0.02em] leading-none text-[#E50914] [text-shadow:0_1px_6px_rgba(0,0,0,0.92),0_0_2px_rgba(0,0,0,0.85)]">
+        Kinoo
+      </span>
+    </div>
+  );
+}

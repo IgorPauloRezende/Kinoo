@@ -1,0 +1,436 @@
+KINOO — GRANDE ATUALIZAÇÃO DO CATÁLOGO, TMDB E IDENTIDADE VISUAL
+Quero que você acesse os arquivos existentes do projeto Kinoo, analise sua arquitetura e implemente diretamente no código todas as melhorias descritas neste documento.
+Não quero apenas sugestões, explicações ou exemplos. Quero que você trabalhe no projeto existente, altere os arquivos necessários, preserve as funcionalidades atuais e valide tudo após a implementação.
+FERRAMENTA OBRIGATÓRIA PARA O DESENVOLVIMENTO VISUAL — TASTE SKILL
+Antes de iniciar qualquer alteração visual no projeto, instale e configure a seguinte ferramenta:
+npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"
+A skill design-taste-frontend deve ser utilizada efetivamente durante o desenvolvimento de todas as melhorias visuais do Kinoo.
+Não basta executar o comando de instalação. É necessário consultar as instruções da skill, compreender suas diretrizes e aplicá-las na implementação.
+Utilize essa ferramenta como referência para:
+Aprimoramento da interface e experiência do usuário (UI/UX).
+Construção de layouts modernos e profissionais.
+Hierarquia visual e tipografia.
+Escolha e organização de espaçamentos.
+Composição visual dos cards.
+Organização das fileiras e carrosséis.
+Aprimoramento dos banners.
+Consistência visual entre componentes.
+Animações e microinterações.
+Responsividade.
+Reformulação visual específica para dispositivos móveis.
+Refinamento geral da identidade visual do Kinoo.
+Diretriz importante: quero que o resultado tenha aparência de uma plataforma de streaming profissional, com decisões visuais intencionais, evitando interfaces genéricas, layouts excessivamente padronizados ou aparência de projeto gerado automaticamente.
+Aplique as diretrizes da skill sem descaracterizar a identidade visual existente do Kinoo e sem substituir funcionalidades por elementos meramente decorativos.
+Caso a instalação apresente algum problema, investigue e tente resolver antes de prosseguir. Não afirme que utilizou a ferramenta se ela não tiver sido instalada e consultada.
+Utilize as duas imagens de referência fornecidas:
+Imagem 1: referência para aprimorar as páginas de detalhes de filmes e séries.
+Imagem 2: referência para a organização, quantidade e variedade de categorias do catálogo.
+O objetivo é transformar o Kinoo em uma plataforma de streaming mais completa, sofisticada e visualmente profissional, mantendo sua identidade própria.
+1. INTEGRAÇÃO COM TMDB — MÁXIMA QUALIDADE DAS IMAGENS
+Faça uma análise completa da integração atual com a API do TMDB e atualize o sistema de carregamento de imagens.
+Quero que o Kinoo utilize as imagens na maior resolução realmente disponibilizada pelo TMDB.
+Requisitos:
+Priorizar imagens de resolução "original" sempre que disponíveis e adequadas ao contexto.
+Utilizar imagens de alta qualidade para pôsteres, banners, backdrops, capas de temporadas, episódios e demais elementos visuais.
+Melhorar especialmente os banners de destaque das páginas de filmes e séries.
+Verificar corretamente os campos "poster_path", "backdrop_path", "still_path" e outros campos relevantes.
+Consultar "/configuration" da API para identificar os tamanhos disponíveis.
+Centralizar a construção das URLs das imagens em uma função reutilizável.
+Implementar fallbacks para imagens inexistentes ou indisponíveis.
+Evitar imagens borradas, pixeladas, esticadas ou com baixa resolução.
+Implementar cache e carregamento otimizado.
+Utilizar lazy loading nas imagens que estiverem fora da área visível.
+Não quero simplesmente aumentar o tamanho das imagens via CSS. Quero que sejam carregados os arquivos de maior qualidade realmente disponibilizados pelo TMDB.
+Essa melhoria deve contemplar todo o projeto, não apenas a página inicial.
+2. APRIMORAMENTO DA PÁGINA DE DETALHES
+Utilizando a primeira imagem como referência, aprimore a tipografia e a hierarquia visual das páginas de detalhes.
+Atualmente, algumas informações estão pequenas e poderiam receber mais destaque.
+Quero:
+Títulos de filmes e séries maiores e mais destacados.
+Sinopses com fonte maior e melhor legibilidade.
+Informações de elenco e criadores mais legíveis.
+Gêneros, ano de lançamento, avaliação TMDB, temporadas e classificação indicativa com melhor apresentação.
+Melhor espaçamento entre os elementos.
+Hierarquia visual mais consistente.
+Melhor aproveitamento do espaço disponível.
+Responsividade para monitores, notebooks, tablets e celulares.
+O resultado deve transmitir a qualidade visual de uma plataforma profissional de streaming.
+Remoção do indicador EN
+Remova o pequeno indicador "EN" que aparece ao lado da classificação indicativa, como no exemplo "14+ EN" da primeira imagem.
+Quero manter a classificação indicativa, mas eliminar esse indicador de idioma ao lado dela.
+Faça isso em todas as páginas e componentes pertinentes.
+Não remova informações de idiomas, áudio ou legendas que sejam utilizadas em outras funcionalidades.
+Preserve os botões de reprodução, trailer, adicionar à lista, avaliações, elenco e demais recursos existentes.
+3. EXPANSÃO DO CATÁLOGO — IMPLEMENTAR TODAS AS 73 CATEGORIAS
+Quero expandir significativamente o catálogo do Kinoo, utilizando a segunda imagem como referência de organização e variedade.
+Abaixo está a lista completa das 73 categorias e coleções que devem ser implementadas.
+Nenhuma categoria deve ser ignorada.
+Personalização e recomendações
+Continuar assistindo
+Filmes que achamos que você vai gostar
+Séries que achamos que você vai gostar
+Porque você assistiu a "Grimm"
+Porque você assistiu a "Operação Natal"
+Porque você assistiu a "Zig e Sharko"
+Porque você assistiu a "Beast Games"
+Séries
+Séries de comédia
+Séries de mistério e suspense
+Melhores séries
+Séries de drama
+Séries infantis e para a família
+Séries de ação
+Séries documentais
+Séries com as melhores notas no IMDb
+Séries de romance
+Séries adicionadas recentemente
+Séries de ação e aventura
+Séries de fantasia
+Séries para jovens adultos
+Séries históricas
+Séries de esportes
+Séries de terror
+Séries de ficção científica
+Séries brasileiras
+Séries para maratonar
+Filmes
+Filmes de ação
+Melhores filmes
+Filmes de fantasia
+Filmes de comédia
+Filmes de suspense
+Filmes infantis e para toda a família
+Filmes de ação e aventura
+Filmes de suspense e mistério
+Filmes de terror
+Filmes de drama
+Filmes com conteúdo histórico
+Filmes românticos
+Filmes de ficção científica
+Filmes adicionados recentemente
+Filmes para jovens adultos
+Filmes de guerra e com temática militar
+Filmes sobre esportes
+Filmes de faroeste
+Filmes de anime
+Filmes nacionais
+Filmes com as melhores notas no IMDb
+Destaques, tendências e coleções
+Melhores filmes e séries
+Descubra a coleção de final do ano do Prime Video
+Top 10 no Brasil
+Eventos ao vivo e próximos eventos
+Originais e exclusivos em destaque
+Ao vivo
+Em alta no momento
+Favoritos de final de ano
+Top 10 com assinaturas
+Realities e Documentários
+Documentários
+Vozes negras
+James Bond 007
+Super heróis e vilões
+PlayKids Learning: Adicionados recentemente
+Conteúdos para compra ou aluguel
+Comprar: Séries de mistério e suspense
+Comprar: Séries documentais
+Comprar: Séries de comédia
+Comprar: Séries de ação e aventura
+Comprar: Séries infantis e para a família
+Comprar: Séries de ficção científica
+Comprar: Séries militares e de guerra
+Comprar: Filmes de drama
+Comprar: Filmes de suspense e mistério
+Comprar: Filmes de ação e aventura
+Comprar: Filmes de comédia
+3.1. Funcionamento das categorias
+Não quero apenas títulos de categorias com filmes aleatórios.
+Cada seção precisa apresentar conteúdos coerentes com sua finalidade.
+Utilize os recursos da API do TMDB:
+Discover Movies.
+Discover TV.
+Genres.
+Trending.
+Popular.
+Top Rated.
+Now Playing.
+Upcoming.
+On The Air.
+Airing Today.
+Keywords.
+Recommendations.
+Similar.
+Utilize filtros de gênero, popularidade, avaliação, idioma, país, data de lançamento e palavras-chave conforme a finalidade de cada categoria.
+Requisitos específicos:
+Continuar assistindo: utilizar o progresso real de reprodução do usuário, mostrando conteúdos que ainda não foram concluídos e permitindo retomar de onde parou.
+Recomendações: utilizar o histórico de visualização e preferências do usuário quando houver informações suficientes.
+Porque você assistiu a...: criar recomendações dinâmicas baseadas no histórico de visualização, utilizando similaridade, gêneros e palavras-chave. Não deixar os nomes de Grimm, Operação Natal, Zig e Sharko e Beast Games permanentemente fixos como se fossem o histórico de todos os usuários.
+Top 10 no Brasil: utilizar rankings reais de uma fonte confiável. Não inventar posições ou popularidade.
+Melhores filmes e séries: considerar avaliações e quantidade de votos, evitando conteúdos com poucas avaliações dominarem a categoria.
+Adicionados recentemente: utilizar datas reais de lançamento ou disponibilização conforme os dados existentes.
+James Bond 007: agrupar os filmes e conteúdos realmente pertencentes à franquia.
+Super-heróis e vilões: utilizar conteúdos identificados por gêneros, palavras-chave e franquias relevantes.
+Originais e exclusivos em destaque: apresentar somente conteúdos cuja condição de original ou exclusivo possa ser verificada.
+Eventos ao vivo e próximos eventos / Ao vivo: implementar apenas quando existir uma fonte real de programação ou transmissão.
+Comprar e alugar: essas categorias só devem aparecer como funcionais se houver uma integração real com provedores que ofereçam essa modalidade. Não simular disponibilidade de compra.
+IMDb: utilizar uma fonte confiável para avaliações do IMDb. Não apresentar notas inventadas ou atribuir ao IMDb notas provenientes do TMDB.
+PlayKids Learning: apresentar somente se houver conteúdo compatível e autorização para sua disponibilização.
+Se alguma categoria depender de uma fonte externa que ainda não esteja integrada, prepare a estrutura necessária e informe essa limitação no relatório final. Não invente informações para preencher lacunas.
+4. IDENTIDADE VISUAL — MARCA KINOO EM TODOS OS CARDS
+Esta é uma exigência visual importante.
+Quero que todos os cards de filmes e séries do catálogo possuam a identificação escrita Kinoo, posicionada no canto superior direito da imagem.
+A marca deve aparecer diretamente sobre a imagem do card, funcionando como uma assinatura visual da plataforma.
+Características:
+Texto: "Kinoo".
+Posição: canto superior direito da imagem.
+Tamanho: pequeno e discreto.
+Cor: utilizar exatamente a cor padrão da marca Kinoo já existente no site.
+Identificar e reutilizar a cor oficial diretamente nos arquivos de estilo, variáveis CSS, tokens de design ou componentes existentes.
+Não inventar, substituir ou introduzir uma nova cor para a marca.
+Preservar a identidade visual e a aparência original do Kinoo.
+Garantir boa legibilidade sobre diferentes imagens, utilizando recursos discretos de contraste quando necessário, sem modificar a cor oficial da marca.
+Não ocupar uma área excessiva da imagem.
+Não esconder rostos, títulos ou elementos importantes dos pôsteres.
+Manter posicionamento e aparência consistentes em todos os cards.
+Aplicação obrigatória
+A marca deve aparecer em todos os cards, incluindo:
+Continuar assistindo.
+Recomendações de filmes.
+Recomendações de séries.
+Categorias de filmes.
+Categorias de séries.
+Tendências.
+Top 10.
+Coleções especiais.
+Documentários.
+Animações.
+Demais fileiras do catálogo.
+Implemente isso preferencialmente no componente reutilizável de card, caso exista, para garantir consistência sem duplicação de código.
+Importante: a marca Kinoo deve ser visível, mas discreta. Não quero que ela prejudique a imagem original nem transforme os cards em peças publicitárias.
+5. ORGANIZAÇÃO E EXPERIÊNCIA DO CATÁLOGO
+Utilize a segunda imagem como referência para a disposição das categorias.
+Quero um catálogo extenso, com diversas fileiras horizontais organizadas verticalmente.
+Cada fileira deve possuir:
+Título próprio.
+Cards com imagens de alta resolução.
+Navegação horizontal.
+Espaçamento consistente.
+Efeitos sutis de interação.
+Animações suaves.
+Navegação funcional para as páginas de detalhes.
+Responsividade.
+Não quero que todas as categorias apareçam misturadas.
+Organize o catálogo em uma sequência visual coerente, começando por conteúdos personalizados e destaques, seguindo para gêneros, coleções especiais e demais seções.
+Os carrosséis devem possuir navegação intuitiva, permitindo avançar e voltar entre os conteúdos.
+Não sobrecarregue a página com elementos desnecessários.
+6. DESEMPENHO E ARQUITETURA
+Antes de implementar, analise:
+A estrutura completa do projeto.
+Os componentes responsáveis pelo catálogo.
+Os componentes responsáveis pelos cards.
+A integração existente com o TMDB.
+O sistema de reprodução.
+O histórico de visualização.
+A autenticação e os dados dos usuários.
+O sistema de cache.
+A arquitetura de rotas e páginas.
+Durante a implementação:
+Reutilize componentes existentes sempre que possível.
+Evite duplicação de código.
+Centralize as consultas e configurações da API.
+Implemente cache adequado.
+Utilize carregamento progressivo.
+Evite requisições duplicadas.
+Considere paginação.
+Trate erros de conexão e respostas vazias.
+Preserve o desempenho da página inicial.
+Evite carregar dezenas de fileiras e centenas de imagens desnecessariamente de uma só vez.
+Preserve a compatibilidade com os recursos já existentes.
+Não exponha chaves de API ou credenciais no frontend. Utilize o backend ou mecanismos seguros já existentes no projeto.
+Não altere desnecessariamente variáveis de ambiente, configurações ou dependências.
+7. RESPONSIVIDADE E REFORMULAÇÃO COMPLETA DA EXPERIÊNCIA MOBILE
+Além de garantir a responsividade, quero uma reformulação visual cuidadosa da versão mobile do Kinoo.
+Não quero simplesmente uma versão desktop comprimida para caber na tela do celular.
+Quero que a experiência mobile tenha uma identidade visual própria, mantendo a mesma identidade visual oficial do Kinoo, mas com layouts, proporções, espaçamentos e organização adaptados especificamente para smartphones.
+Analise a interface mobile atual e identifique problemas de usabilidade, elementos desproporcionais, textos pequenos, espaços desperdiçados, componentes apertados e funcionalidades difíceis de acessar.
+Utilize também as diretrizes da skill design-taste-frontend para orientar as decisões de design e garantir um resultado visual consistente e profissional.
+7.1. Reformulação visual mobile
+Reorganize e aprimore:
+Página inicial.
+Catálogo completo.
+Fileiras de categorias.
+Cards de filmes e séries.
+Páginas de detalhes.
+Banners de destaque.
+Menus e navegação.
+Cabeçalhos.
+Botões e controles.
+Seções de recomendações.
+Listas e coleções.
+Telas de reprodução e demais componentes que já possuam interface própria.
+A interface deve parecer projetada originalmente para dispositivos móveis, e não apenas adaptada de uma interface desktop.
+7.2. Página inicial mobile
+Reformule a disposição da página inicial para oferecer uma experiência mais organizada e agradável em smartphones.
+Quero:
+Melhor aproveitamento da largura da tela.
+Banners de destaque com proporções adequadas para dispositivos móveis.
+Textos e títulos com tamanhos apropriados.
+Botões de reprodução e informações posicionados de maneira intuitiva.
+Melhor organização das fileiras horizontais.
+Espaçamento equilibrado entre as seções.
+Cabeçalho adaptado para telas pequenas.
+Navegação simples e acessível.
+Evitar que informações importantes sejam cortadas ou escondidas.
+7.3. Cards e carrosséis mobile
+Adapte os cards especificamente para smartphones.
+Requisitos:
+Definir dimensões adequadas para os cards em diferentes tamanhos de tela.
+Evitar cards excessivamente pequenos ou grandes.
+Preservar a qualidade e a proporção original das imagens.
+Garantir que a identificação Kinoo continue no canto superior direito.
+Adaptar a quantidade de cards visíveis conforme a largura disponível.
+Permitir navegação horizontal fluida por toque.
+Implementar gestos de deslizar (swipe) quando apropriado.
+Evitar conflitos entre rolagem vertical da página e navegação horizontal dos carrosséis.
+Preservar a navegação por mouse nas versões desktop.
+Garantir que os botões de navegação não ocupem espaço desnecessário em smartphones.
+7.4. Páginas de detalhes mobile
+Reformule as páginas de detalhes de filmes e séries para smartphones.
+Quero:
+Banners adaptados ao formato vertical ou às proporções mais adequadas para a tela.
+Títulos maiores e legíveis.
+Sinopses com boa leitura.
+Informações de classificação, gênero, ano e avaliação organizadas de maneira compacta, mas sem ficarem pequenas.
+Botões de ação com dimensões adequadas para toque.
+Elenco, temporadas e episódios com melhor organização.
+Espaçamentos consistentes.
+Hierarquia visual clara.
+Evitar sobreposição de textos e botões sobre imagens.
+Garantir que nenhuma informação importante fique cortada.
+7.5. Navegação e usabilidade mobile
+Avalie a navegação atual e melhore a experiência de uso em telas sensíveis ao toque.
+Adaptar menus para dispositivos móveis.
+Melhorar a disposição dos elementos de navegação.
+Garantir áreas de toque confortáveis para botões e ícones.
+Evitar elementos muito próximos que possam causar cliques acidentais.
+Manter acesso fácil às principais funcionalidades.
+Preservar autenticação, perfil, lista de conteúdos, pesquisa e demais recursos existentes.
+Utilizar animações discretas e rápidas.
+Evitar transições pesadas que prejudiquem o desempenho.
+7.6. Responsividade e compatibilidade
+Garanta que todas as alterações funcionem adequadamente em:
+Smartphones compactos.
+Smartphones com telas grandes.
+Dispositivos Android.
+Dispositivos iOS.
+Tablets.
+Notebooks.
+Monitores Full HD e superiores.
+Não implemente apenas breakpoints genéricos. Avalie os componentes individualmente e ajuste seus comportamentos conforme necessário.
+Teste especialmente larguras de aproximadamente 320px, 360px, 390px, 430px, 768px, 1024px e 1920px.
+Corrija problemas como:
+Rolagem horizontal indesejada na página.
+Elementos ultrapassando os limites da tela.
+Textos cortados.
+Botões sobrepostos.
+Banners desproporcionais.
+Cards com dimensões inadequadas.
+Menus difíceis de utilizar.
+Espaçamentos inconsistentes.
+Componentes que funcionam no desktop, mas falham no celular.
+7.7. Preservação da identidade visual
+A reformulação mobile não deve descaracterizar o Kinoo.
+Preserve:
+A cor oficial da marca.
+A tipografia existente, quando adequada.
+Os estilos e elementos visuais característicos.
+A identificação Kinoo nos cards.
+Os números brancos dos cards Top 10.
+Os efeitos visuais já existentes que contribuam para a identidade da plataforma.
+O objetivo é elevar a qualidade visual da experiência mobile, mantendo a consistência com a versão desktop.
+Importante: não quero apenas corrigir problemas de responsividade. Quero uma verdadeira evolução visual da versão mobile, com aparência moderna, organizada, sofisticada e comparável à experiência de aplicativos profissionais de streaming.
+8. ALTERAÇÃO DA COR DOS NÚMEROS DOS CARDS TOP 10
+Quero modificar a cor dos números grandes utilizados para identificar a posição dos conteúdos nos cards das categorias Top 10.
+Atualmente, esses números utilizam a cor vermelha. Quero substituir essa cor por branco.
+Essa alteração deve ser aplicada em dois locais:
+No catálogo do Kinoo, em todas as categorias que utilizam numeração Top 10.
+Na página inicial do Kinoo, em todos os cards que utilizam essa mesma numeração.
+Requisitos:
+Substituir exclusivamente a cor vermelha dos números de classificação por branco.
+Preservar o tamanho atual dos números.
+Preservar a tipografia.
+Preservar o posicionamento.
+Preservar o estilo visual e os efeitos existentes.
+Garantir contraste e legibilidade sobre os pôsteres e fundos.
+Manter o mesmo padrão visual em todas as telas e resoluções.
+Importante: essa alteração é exclusiva dos números de classificação Top 10. Não modificar a cor oficial da marca Kinoo, os textos dos cards, os botões ou qualquer outro elemento da identidade visual.
+9. VALIDAÇÃO FINAL OBRIGATÓRIA
+Após concluir as alterações:
+Verifique o carregamento das imagens do TMDB.
+Confirme que as imagens utilizam as maiores resoluções disponíveis.
+Teste os banners e pôsteres.
+Teste as páginas de detalhes.
+Confirme a remoção do indicador EN.
+Verifique a implementação das 73 categorias.
+Confira se cada categoria apresenta conteúdos coerentes.
+Teste a navegação dos carrosséis.
+Teste os cards e seus redirecionamentos.
+Confirme a presença da marca Kinoo em todos os cards.
+Confirme que a marca utiliza sua cor padrão original.
+Verifique se os números dos cards Top 10 estão brancos tanto no catálogo quanto na página inicial.
+Teste a responsividade.
+Verifique se o histórico de reprodução continua funcionando.
+Execute o build e corrija eventuais erros introduzidos.
+Teste visualmente a versão mobile em diferentes larguras de tela.
+Verifique se a reformulação mobile foi aplicada à página inicial, catálogo, páginas de detalhes e demais componentes pertinentes.
+Confirme que não existe rolagem horizontal indesejada.
+Teste os carrosséis utilizando gestos de toque.
+Verifique se os botões, menus e controles são confortáveis de utilizar em smartphones.
+Confirme que a versão mobile mantém a identidade visual oficial do Kinoo.
+Verifique se a experiência mobile foi realmente aprimorada, e não apenas redimensionada.
+Confirme que a skill design-taste-frontend foi instalada e consultada.
+Verifique se suas diretrizes foram efetivamente aplicadas às melhorias visuais.
+Confira a consistência visual entre desktop e mobile após a reformulação.
+Não considere uma categoria implementada apenas porque seu título aparece na tela. Ela precisa ter sua lógica de obtenção de conteúdo corretamente implementada.
+10. RESULTADO FINAL ESPERADO
+Quero um Kinoo com:
+Integração com TMDB aprimorada.
+Imagens na maior qualidade disponível.
+Páginas de detalhes com tipografia maior e mais legível.
+Indicador EN removido ao lado da classificação indicativa.
+As 73 categorias e coleções previstas.
+Recomendações e histórico de visualização funcionais quando suportados.
+Carrosséis horizontais organizados.
+Identificação discreta Kinoo no canto superior direito de todos os cards, utilizando a cor padrão já existente na identidade visual do site.
+Números dos cards Top 10 na cor branca, tanto no catálogo quanto na página inicial.
+Interface responsiva.
+Reformulação visual completa e específica da experiência mobile.
+Página inicial mobile reorganizada e aprimorada.
+Cards e carrosséis adaptados para navegação por toque.
+Páginas de detalhes otimizadas para smartphones.
+Navegação mobile mais intuitiva.
+Compatibilidade com diferentes tamanhos de tela.
+Desempenho otimizado.
+Identidade visual própria e consistente em desktop e mobile.
+Diretrizes de design da skill design-taste-frontend aplicadas ao projeto.
+Interface visualmente refinada, profissional e sem aparência genérica.
+INSTRUÇÃO FINAL
+Não reformule o projeto inteiro sem necessidade. Não elimine funcionalidades existentes, não simplifique componentes e não substitua recursos funcionais por demonstrações estáticas.
+Analise, implemente, teste e corrija diretamente o projeto atual.
+Utilize obrigatoriamente a skill design-taste-frontend instalada pelo comando:
+npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"
+Não se limite a instalar a ferramenta: aplique suas instruções durante o desenvolvimento visual.
+Ao terminar, apresente um relatório contendo:
+Arquivos modificados.
+Melhorias implementadas.
+Categorias efetivamente funcionais.
+Categorias que dependem de integrações externas.
+Problemas encontrados e corrigidos.
+Resultado da validação e do build.
+Melhorias realizadas especificamente na versão mobile.
+Dispositivos e resoluções testados.
+Problemas de usabilidade mobile corrigidos.
+Confirmação de que a experiência mobile foi visualmente reformulada.
+Confirmação da instalação e utilização da skill design-taste-frontend.
+Principais diretrizes da skill aplicadas ao projeto.
+Quero uma implementação real, completa e integrada ao Kinoo existente.

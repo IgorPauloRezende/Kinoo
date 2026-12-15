@@ -16,15 +16,36 @@ import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import type {Language, Translations, TrendingItem} from '../i18n';
 import {
+  buildCatalogCategoryDefinitions,
+  type CatalogCategoryDefinition,
+  matchesCatalogGenreFilter,
+  type PersonalizationSignals,
+} from '../lib/catalogArchitecture';
+import {
+  fetchBecauseWatchedShelf,
+  fetchPersonalizedRecommendations,
   fetchTmdbCatalog,
   fetchTmdbDetails,
+  fetchTmdbImageConfiguration,
+  fetchTmdbSeriesCategory,
   searchTmdbCatalog,
   type TmdbCatalogShelf,
   type TmdbDetailsPayload,
 } from '../lib/tmdbClient';
+import {
+  buildTmdbFallbackCandidates,
+  buildTmdbSrcSet,
+  preloadImageUrl,
+} from '../lib/tmdbImages';
+import {
+  formatRemainingTime,
+  type TitleReactionValue,
+  type WatchHistoryEntry,
+} from '../lib/watchHistory';
 import type {AccountModalLaunch} from './AccountModal';
-import {KinooScrollLogo} from './KinooWordmark';
+import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
+import {TmdbImage} from './TmdbImage';
 
 export type CatalogNavSection = 'home' | 'series' | 'movies' | 'trending' | 'myList';
 export type CatalogGenreFilter =
@@ -36,11 +57,7 @@ export type CatalogGenreFilter =
   | 'thriller'
   | 'animation';
 
-export interface ContinueWatchingEntry {
-  item: TrendingItem;
-  progress: number;
-  updatedAt: number;
-}
+export type ContinueWatchingEntry = WatchHistoryEntry;
 
 interface CatalogScreenProps {
   language: Language;
@@ -50,7 +67,8 @@ interface CatalogScreenProps {
   activeAvatarUrl: string | null;
   activeDisplayName: string;
   myList: TrendingItem[];
-  continueWatching: ContinueWatchingEntry[];
+  watchHistory: WatchHistoryEntry[];
+  reactions: Record<string, TitleReactionValue>;
   navSection?: CatalogNavSection;
   onChangeNavSection?: (section: CatalogNavSection) => void;
   genreFilter?: CatalogGenreFilter;
@@ -63,70 +81,11 @@ interface CatalogScreenProps {
   onSignOut: () => void;
 }
 
-const GENRE_MATCHERS: Record<Exclude<CatalogGenreFilter, 'all'>, string[]> = {
-  action: ['acao', 'action', 'accion', 'aventura', 'adventure'],
-  drama: ['drama'],
-  comedy: ['comedia', 'comedy'],
-  scifi: ['ficcao', 'sci-fi', 'ciencia ficcion', 'ciencia-ficcao', 'fantasia', 'fantasy'],
-  thriller: ['suspense', 'thriller', 'misterio', 'mystery', 'crime', 'crimen', 'terror', 'horror'],
-  animation: ['animacao', 'animation', 'animacion', 'familia', 'family'],
-};
-
-function normalizeMatchText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-function matchesGenreFilter(item: TrendingItem, genre: CatalogGenreFilter): boolean {
-  if (genre === 'all') return true;
-  const hay = normalizeMatchText(item.genre || '');
-  return GENRE_MATCHERS[genre].some((token) => hay.includes(token));
-}
-
-function getProgressWidthClass(progress: number): string {
-  if (progress >= 82) return 'w-4/5';
-  if (progress >= 65) return 'w-2/3';
-  if (progress >= 45) return 'w-1/2';
-  if (progress >= 28) return 'w-1/3';
-  return 'w-1/4';
-}
-
-function preloadImageUrl(url: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.referrerPolicy = 'no-referrer';
-    let settled = false;
-
-    const finish = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      resolve(ok);
-    };
-
-    const timer = window.setTimeout(() => finish(false), 4500);
-
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img
-          .decode()
-          .then(() => finish(true))
-          .catch(() => finish(true));
-      } else {
-        finish(true);
-      }
-    };
-    img.onerror = () => finish(false);
-    img.src = url;
-  });
-}
-
 export interface LandscapeTitleCardProps {
   item: TrendingItem;
   inList: boolean;
   progress?: number;
+  remainingLabel?: string;
   showProgress?: boolean;
   fluidWidth?: boolean;
   watchLabel: string;
@@ -146,6 +105,7 @@ export function LandscapeTitleCard({
   item,
   inList,
   progress = 0,
+  remainingLabel = '',
   showProgress = false,
   fluidWidth = false,
   watchLabel,
@@ -161,7 +121,8 @@ export function LandscapeTitleCard({
   onToggleList,
 }: LandscapeTitleCardProps) {
   const [logoFailed, setLogoFailed] = useState(false);
-  const cardImage = item.backdrop || item.poster;
+  const cardImage = item.backdropCard || item.backdrop || item.poster;
+  const cardCategory = item.backdropCard || item.backdrop ? 'backdrop' : 'poster';
   const logoUrl = !logoFailed ? item.titleLogo : undefined;
 
   return (
@@ -177,25 +138,27 @@ export function LandscapeTitleCard({
           aria-label={item.title}
           className="block h-full w-full text-left focus-visible:outline-none cursor-pointer"
         >
-          {cardImage ? (
-            <img
-              src={cardImage}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out group-hover/card:scale-105"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#141416]">
-              <Film className="h-7 w-7 text-white/50" />
-            </div>
-          )}
+          <TmdbImage
+            src={cardImage}
+            fallbackSrcs={[item.backdrop, item.poster, item.posterThumb]}
+            category={cardCategory}
+            sizes="(max-width: 639px) 248px, 296px"
+            maxSrcSetWidth={1280}
+            alt={item.title}
+            className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out group-hover/card:scale-105"
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#141416]">
+                <Film className="h-7 w-7 text-white/50" />
+              </div>
+            }
+          />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 via-45% to-transparent"
           />
         </button>
+
+        <KinooCardMark className="transition-opacity duration-200 group-hover/card:opacity-0 group-focus-within/card:opacity-0" />
 
         {/* Quick hover actions with crisp Prime-style hover tooltips underneath */}
         <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 group-focus-within/card:opacity-100">
@@ -265,25 +228,40 @@ export function LandscapeTitleCard({
         </div>
 
         {/* Title artwork image only */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10">
-          <h3 className="sr-only">{item.title}</h3>
-          {logoUrl && (
-            <img
-              src={logoUrl}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setLogoFailed(true)}
-              className="max-h-9 sm:max-h-10 max-w-[74%] w-auto object-contain object-left select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]"
-            />
+        <div
+          className={`pointer-events-none absolute inset-x-3 z-10 flex items-end justify-between gap-2 ${
+            showProgress ? 'bottom-3' : 'bottom-2.5'
+          }`}
+        >
+          <div className="min-w-0 flex-1">
+            <h3 className="sr-only">{item.title}</h3>
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt={item.title}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setLogoFailed(true)}
+                className="max-h-9 sm:max-h-10 max-w-[74%] w-auto object-contain object-left select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]"
+              />
+            )}
+          </div>
+
+          {showProgress && remainingLabel && (
+            <span className="shrink-0 rounded-md bg-black/75 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold tracking-tight text-white/95 backdrop-blur-sm tabular-nums">
+              {remainingLabel}
+            </span>
           )}
         </div>
 
         {showProgress && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 bg-white/20">
-            <div className={`h-full bg-white ${getProgressWidthClass(progress)}`} />
-          </div>
+          <progress
+            value={Math.max(1, Math.min(99, progress))}
+            max={100}
+            aria-label={`${item.title} (${progress}%)`}
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 block h-1 w-full appearance-none overflow-hidden bg-white/20 [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:bg-[#E50914]"
+          />
         )}
       </div>
     </article>
@@ -302,7 +280,6 @@ function CatalogRankedCard({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `catalog-rank-rim-${uid}`;
   const glowFilterId = `catalog-rank-glow-${uid}`;
-  const [imgError, setImgError] = useState(false);
   const isDoubleDigit = rank >= 10;
 
   return (
@@ -317,21 +294,21 @@ function CatalogRankedCard({
       }`}
     >
       <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0e0e10] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/50 group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
-        {imgError || !(item.poster || item.backdrop) ? (
-          <div className="flex h-full w-full items-center justify-center bg-[#141416]">
-            <Film className="h-7 w-7 text-white/50" />
-          </div>
-        ) : (
-          <img
-            src={item.poster || item.backdrop}
-            alt={item.title}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-105"
-          />
-        )}
+        <TmdbImage
+          src={item.poster || item.backdrop}
+          fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
+          category={item.poster ? 'poster' : 'backdrop'}
+          sizes="(max-width: 639px) 208px, 258px"
+          alt={item.title}
+          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-105"
+          fallback={
+            <div className="flex h-full w-full items-center justify-center bg-[#141416]">
+              <Film className="h-7 w-7 text-white/50" />
+            </div>
+          }
+        />
+
+        <KinooCardMark />
       </div>
 
       {/* Sculptural Top-10 SVG numeral in front of the card matching Landing */}
@@ -346,13 +323,13 @@ function CatalogRankedCard({
       >
         <defs>
           <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FF6B70" />
-            <stop offset="45%" stopColor="#E50914" />
-            <stop offset="100%" stopColor="#8A050D" />
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="55%" stopColor="#E6E6EB" />
+            <stop offset="100%" stopColor="#9E9EA8" />
           </linearGradient>
           <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
             <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#E50914" floodOpacity="0.45" />
+            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#FFFFFF" floodOpacity="0.32" />
           </filter>
         </defs>
 
@@ -379,10 +356,11 @@ function CatalogRankedCard({
 }
 
 interface ShelfRowProps {
-  title: string;
-  kind: 'ranked' | 'landscape' | 'continue';
-  items: TrendingItem[];
+  category: CatalogCategoryDefinition;
+  language: Language;
+  signals: PersonalizationSignals;
   progressMap?: Record<string, number>;
+  remainingMap?: Record<string, string>;
   myListIds: Set<string>;
   scrollLeftAria: string;
   scrollRightAria: string;
@@ -391,19 +369,22 @@ interface ShelfRowProps {
   addLabel: string;
   addedLabel: string;
   playTooltip: string;
+  resumeTooltip: string;
   listTooltip: string;
   inListTooltip: string;
   detailsTooltip: string;
+  emptyShelfNotice: string;
   onPlay: (item: TrendingItem) => void;
   onSelect: (item: TrendingItem) => void;
   onToggleList: (item: TrendingItem) => void;
 }
 
 function CatalogShelfRow({
-  title,
-  kind,
-  items,
+  category,
+  language,
+  signals,
   progressMap,
+  remainingMap,
   myListIds,
   scrollLeftAria,
   scrollRightAria,
@@ -412,23 +393,238 @@ function CatalogShelfRow({
   addLabel,
   addedLabel,
   playTooltip,
+  resumeTooltip,
   listTooltip,
   inListTooltip,
   detailsTooltip,
+  emptyShelfNotice,
   onPlay,
   onSelect,
   onToggleList,
 }: ShelfRowProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(true);
+
+  const isStaticSource = category.loadingStrategy === 'immediate';
+  const [isActivated, setIsActivated] = useState(category.loadingStrategy !== 'lazy_viewport');
+  const [items, setItems] = useState<TrendingItem[]>(category.initialItems);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(category.pagination.enabled);
+  const [isLoading, setIsLoading] = useState(!isStaticSource);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(isStaticSource);
+
+  useEffect(() => {
+    if (isStaticSource) {
+      setItems(category.initialItems);
+      setHasMore(false);
+      setIsLoading(false);
+      setHasLoaded(true);
+      setIsActivated(true);
+      return;
+    }
+
+    setItems([]);
+    setPage(1);
+    setHasMore(category.pagination.enabled);
+    setIsLoading(true);
+    setIsLoadingMore(false);
+    setHasLoaded(false);
+    setIsActivated(category.loadingStrategy !== 'lazy_viewport');
+  }, [
+    isStaticSource,
+    category.cacheKey,
+    category.initialItems,
+    category.loadingStrategy,
+    category.pagination.enabled,
+  ]);
+
+  useEffect(() => {
+    if (isStaticSource || isActivated) return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsActivated(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsActivated(true);
+          observer.disconnect();
+        }
+      },
+      {rootMargin: '360px 0px'},
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isStaticSource, isActivated]);
+
+  const fetchShelfPage = useCallback(
+    async (targetPage: number, signal?: AbortSignal) => {
+      if (category.dataSource === 'tmdb_personalized_movies') {
+        return fetchPersonalizedRecommendations(
+          {
+            targetType: 'movie',
+            anchors: signals.anchors,
+            preferredGenreIds: signals.preferredGenreIds,
+            excludeIds: signals.excludeIds,
+            dislikedIds: signals.dislikedIds,
+            lang: language,
+            page: targetPage,
+          },
+          signal,
+        );
+      }
+
+      if (category.dataSource === 'tmdb_personalized_series') {
+        return fetchPersonalizedRecommendations(
+          {
+            targetType: 'tv',
+            anchors: signals.anchors,
+            preferredGenreIds: signals.preferredGenreIds,
+            excludeIds: signals.excludeIds,
+            dislikedIds: signals.dislikedIds,
+            lang: language,
+            page: targetPage,
+          },
+          signal,
+        );
+      }
+
+      if (
+        category.dataSource === 'tmdb_because_watched' &&
+        category.anchorItem?.tmdbId &&
+        category.anchorItem.mediaType
+      ) {
+        return fetchBecauseWatchedShelf(
+          category.anchorItem.mediaType,
+          category.anchorItem.tmdbId,
+          language,
+          targetPage,
+          [...signals.dislikedIds, ...signals.excludeIds],
+          signal,
+        );
+      }
+
+      if (category.dataSource === 'tmdb_series_category' && category.seriesCategoryId) {
+        return fetchTmdbSeriesCategory(category.seriesCategoryId, language, targetPage, signal);
+      }
+
+      return {configured: true, items: [], page: targetPage, hasMore: false};
+    },
+    [
+      category.dataSource,
+      category.seriesCategoryId,
+      category.anchorItem?.tmdbId,
+      category.anchorItem?.mediaType,
+      language,
+      signals.anchors,
+      signals.preferredGenreIds,
+      signals.excludeIds,
+      signals.dislikedIds,
+    ],
+  );
+
+  // Initial fetch once shelf becomes active
+  useEffect(() => {
+    if (isStaticSource || !isActivated) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+    setIsLoading(true);
+
+    fetchShelfPage(1, controller.signal)
+      .then((res) => {
+        if (cancelled) return;
+        setItems(res.items);
+        setPage(1);
+        setHasMore(res.hasMore && category.pagination.enabled && category.pagination.maxPages > 1);
+        setHasLoaded(true);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setItems([]);
+        setHasMore(false);
+        setHasLoaded(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [
+    isStaticSource,
+    isActivated,
+    category.cacheKey,
+    category.pagination.enabled,
+    category.pagination.maxPages,
+    fetchShelfPage,
+  ]);
+
+  const loadNextPage = useCallback(() => {
+    if (
+      isStaticSource ||
+      !category.pagination.enabled ||
+      !hasMore ||
+      isLoading ||
+      isLoadingMore ||
+      page >= category.pagination.maxPages
+    ) {
+      return;
+    }
+
+    const nextPage = page + 1;
+    setIsLoadingMore(true);
+
+    fetchShelfPage(nextPage)
+      .then((res) => {
+        setItems((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          const appended = res.items.filter((item) => !seen.has(item.id));
+          return appended.length > 0 ? [...prev, ...appended] : prev;
+        });
+        setPage(nextPage);
+        setHasMore(
+          res.hasMore &&
+            res.items.length > 0 &&
+            nextPage < category.pagination.maxPages,
+        );
+      })
+      .catch(() => {
+        setHasMore(false);
+      })
+      .finally(() => {
+        setIsLoadingMore(false);
+      });
+  }, [
+    isStaticSource,
+    category.pagination.enabled,
+    category.pagination.maxPages,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    page,
+    fetchShelfPage,
+  ]);
 
   const syncScrollButtons = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
     setCanLeft(el.scrollLeft > 12);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 12);
-  }, []);
+    const remainingPx = el.scrollWidth - (el.scrollLeft + el.clientWidth);
+    setCanRight(remainingPx > 12 || (hasMore && !isLoadingMore));
+
+    if (remainingPx < 280 && hasMore && !isLoading && !isLoadingMore) {
+      loadNextPage();
+    }
+  }, [hasMore, isLoading, isLoadingMore, loadNextPage]);
 
   useEffect(() => {
     syncScrollButtons();
@@ -442,20 +638,38 @@ function CatalogShelfRow({
       left: direction === 'left' ? -distance : distance,
       behavior: 'smooth',
     });
+    if (direction === 'right') {
+      const remainingPx = el.scrollWidth - (el.scrollLeft + el.clientWidth + distance);
+      if (remainingPx < 360) {
+        loadNextPage();
+      }
+    }
   };
 
-  if (items.length === 0) return null;
+  if (hasLoaded && items.length === 0) {
+    if (category.emptyBehavior === 'hide') return null;
+    return (
+      <section ref={sectionRef} className="relative px-4 sm:px-6 md:px-7">
+        <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+          {category.title}
+        </h2>
+        <p className="mt-3 rounded-xl border border-white/10 bg-[#0d0d11] px-4 py-6 text-sm text-white/65">
+          {emptyShelfNotice}
+        </p>
+      </section>
+    );
+  }
 
   return (
-    <section className="group/shelf relative">
+    <section ref={sectionRef} className="group/shelf relative">
       <div className="mb-3.5 flex items-baseline justify-between px-4 sm:px-6 md:px-7">
         <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
-          {title}
+          {category.title}
         </h2>
       </div>
 
       <div className="relative">
-        {canLeft && (
+        {!isLoading && canLeft && (
           <button
             type="button"
             onClick={() => scrollByAmount('left')}
@@ -466,7 +680,7 @@ function CatalogShelfRow({
           </button>
         )}
 
-        {canRight && (
+        {!isLoading && canRight && (
           <button
             type="button"
             onClick={() => scrollByAmount('right')}
@@ -482,41 +696,61 @@ function CatalogShelfRow({
           onScroll={syncScrollButtons}
           className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto overflow-y-hidden px-4 py-3 sm:px-6 md:px-7"
         >
-          {items.map((item, idx) => {
-            const inList = myListIds.has(item.id);
-
-            if (kind === 'ranked') {
-              return (
-                <CatalogRankedCard
-                  key={`${title}-${item.id}`}
-                  item={item}
-                  rank={idx + 1}
-                  onSelect={onSelect}
-                />
-              );
-            }
-
-            return (
-                <LandscapeTitleCard
-                key={`${title}-${item.id}`}
-                item={item}
-                inList={inList}
-                progress={progressMap?.[item.id] ?? 0}
-                showProgress={kind === 'continue'}
-                watchLabel={watchLabel}
-                infoLabel={infoLabel}
-                addLabel={addLabel}
-                addedLabel={addedLabel}
-                playTooltip={playTooltip}
-                listTooltip={listTooltip}
-                inListTooltip={inListTooltip}
-                detailsTooltip={detailsTooltip}
-                onPlay={onPlay}
-                onSelect={onSelect}
-                onToggleList={onToggleList}
+          {isLoading ? (
+            Array.from({length: 5}).map((_, idx) => (
+              <div
+                key={`skeleton-${category.id}-${idx}`}
+                className="t-card-skeleton aspect-[16/10] w-[248px] sm:w-[296px] shrink-0 rounded-xl border border-white/10"
               />
-            );
-          })}
+            ))
+          ) : (
+            <>
+              {items.map((item, idx) => {
+                const inList = myListIds.has(item.id);
+
+                if (category.kind === 'ranked') {
+                  return (
+                    <CatalogRankedCard
+                      key={`${category.id}-${item.id}`}
+                      item={item}
+                      rank={idx + 1}
+                      onSelect={onSelect}
+                    />
+                  );
+                }
+
+                return (
+                  <LandscapeTitleCard
+                    key={`${category.id}-${item.id}`}
+                    item={item}
+                    inList={inList}
+                    progress={progressMap?.[item.id] ?? 0}
+                    remainingLabel={remainingMap?.[item.id] ?? ''}
+                    showProgress={category.kind === 'continue'}
+                    watchLabel={watchLabel}
+                    infoLabel={infoLabel}
+                    addLabel={addLabel}
+                    addedLabel={addedLabel}
+                    playTooltip={category.kind === 'continue' ? resumeTooltip : playTooltip}
+                    listTooltip={listTooltip}
+                    inListTooltip={inListTooltip}
+                    detailsTooltip={detailsTooltip}
+                    onPlay={onPlay}
+                    onSelect={onSelect}
+                    onToggleList={onToggleList}
+                  />
+                );
+              })}
+
+              {isLoadingMore &&
+                Array.from({length: 2}).map((_, idx) => (
+                  <div
+                    key={`more-${category.id}-${idx}`}
+                    className="t-card-skeleton aspect-[16/10] w-[248px] sm:w-[296px] shrink-0 rounded-xl border border-white/10"
+                  />
+                ))}
+            </>
+          )}
         </div>
       </div>
     </section>
@@ -531,7 +765,8 @@ export function CatalogScreen({
   activeAvatarUrl,
   activeDisplayName,
   myList,
-  continueWatching,
+  watchHistory,
+  reactions,
   navSection: controlledNavSection,
   onChangeNavSection,
   genreFilter: controlledGenre,
@@ -570,6 +805,7 @@ export function CatalogScreen({
   const [heroPaused, setHeroPaused] = useState(false);
   const [detailsCache, setDetailsCache] = useState<Record<string, TmdbDetailsPayload>>({});
   const [heroLogoError, setHeroLogoError] = useState(false);
+  const [heroBackdropErrorIdx, setHeroBackdropErrorIdx] = useState(0);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -585,13 +821,17 @@ export function CatalogScreen({
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
 
   const myListIds = useMemo(() => new Set(myList.map((item) => item.id)), [myList]);
-  const progressMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const entry of continueWatching) {
-      map[entry.item.id] = entry.progress;
+  const {progressMap, remainingMap} = useMemo(() => {
+    const pMap: Record<string, number> = {};
+    const rMap: Record<string, string> = {};
+    for (const entry of watchHistory) {
+      if (!entry.completed && entry.progress > 0 && entry.progress < 95) {
+        pMap[entry.item.id] = entry.progress;
+        rMap[entry.item.id] = formatRemainingTime(entry, language);
+      }
     }
-    return map;
-  }, [continueWatching]);
+    return {progressMap: pMap, remainingMap: rMap};
+  }, [watchHistory, language]);
 
   const scrollRestoredRef = useRef(false);
 
@@ -662,12 +902,14 @@ export function CatalogScreen({
     };
   }, [searchOpen, searchQuery]);
 
-  // Fetch catalog shelves on language change or retry
+  // Fetch catalog shelves & TMDB image configuration on language change or retry
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     setIsLoading(true);
     setHasError(false);
+
+    void fetchTmdbImageConfiguration(controller.signal).catch(() => {});
 
     fetchTmdbCatalog(language, controller.signal)
       .then((data) => {
@@ -784,6 +1026,7 @@ export function CatalogScreen({
   // Fetch and preload details/logo/backdrop for active slide and pre-warm next slide
   useEffect(() => {
     setHeroLogoError(false);
+    setHeroBackdropErrorIdx(0);
     if (!activeFeatured?.tmdbId || !activeFeatured.mediaType) return;
 
     let cancelled = false;
@@ -829,62 +1072,28 @@ export function CatalogScreen({
 
   const activeDetails = activeFeatured ? detailsCache[`${activeFeatured.id}:${language}`] : undefined;
 
-  // Build visible shelves based on navSection & activeGenre
-  const filteredShelves = useMemo(() => {
-    if (navSection === 'myList') {
-      const items = myList.filter((item) => matchesGenreFilter(item, activeGenre));
-      return [
-        {
-          key: 'myList',
-          title: copy.shelves.myList,
-          kind: 'landscape' as const,
-          items,
-        },
-      ];
-    }
-
-    const mapped = shelves
-      .map((shelf) => {
-        let items = shelf.items;
-        if (navSection === 'movies') {
-          items = items.filter((item) => item.mediaType === 'movie');
-        } else if (navSection === 'series') {
-          items = items.filter((item) => item.mediaType === 'tv');
-        }
-        items = items.filter((item) => matchesGenreFilter(item, activeGenre));
-
-        return {
-          key: shelf.id,
-          title: copy.shelves[shelf.id],
-          kind:
-            shelf.kind === 'ranked' &&
-            activeGenre === 'all' &&
-            navSection !== 'series' &&
-            navSection !== 'movies'
-              ? ('ranked' as const)
-              : ('landscape' as const),
-          items,
-        };
-      })
-      .filter((shelf) => shelf.items.length > 0);
-
-    if (navSection === 'trending') {
-      return mapped.filter(
-        (s) =>
-          s.key === 'trending' || s.key === 'popular_movies' || s.key === 'acclaimed_series',
-      );
-    }
-
-    return mapped;
-  }, [shelves, navSection, activeGenre, myList, copy.shelves]);
+  const {categories: catalogCategories, signals: personalizationSignals} = useMemo(
+    () =>
+      buildCatalogCategoryDefinitions({
+        language,
+        copy,
+        navSection,
+        activeGenre,
+        watchHistory,
+        myList,
+        reactions,
+        tmdbShelves: shelves,
+      }),
+    [language, copy, navSection, activeGenre, watchHistory, myList, reactions, shelves],
+  );
 
   // Unique filtered items when a genre filter is selected
   const activeGenreGridItems = useMemo(() => {
     if (activeGenre === 'all' || navSection === 'myList') return [];
     const seen = new Set<string>();
     const collected: TrendingItem[] = [];
-    for (const shelf of filteredShelves) {
-      for (const item of shelf.items) {
+    for (const category of catalogCategories) {
+      for (const item of category.initialItems) {
         if (!seen.has(item.id)) {
           seen.add(item.id);
           collected.push(item);
@@ -892,7 +1101,7 @@ export function CatalogScreen({
       }
     }
     return collected;
-  }, [activeGenre, navSection, filteredShelves]);
+  }, [activeGenre, navSection, catalogCategories]);
 
   const navItems: ReadonlyArray<{id: CatalogNavSection; label: string}> = [
     {id: 'home', label: copy.nav.home},
@@ -917,10 +1126,41 @@ export function CatalogScreen({
   const heroVote = activeDetails?.voteAverage ?? activeFeatured?.voteAverage;
   const heroGenre = (activeDetails?.genre ?? activeFeatured?.genre ?? '').split('·')[0]?.trim();
   const heroSynopsis = activeDetails?.synopsis ?? activeFeatured?.synopsis ?? '';
-  const heroBackdrop =
-    activeDetails?.backdrop ?? activeFeatured?.backdrop ?? activeFeatured?.poster ?? '';
+  const heroBackdropPrimary =
+    activeDetails?.backdrop ??
+    activeFeatured?.backdrop ??
+    activeDetails?.posterOriginal ??
+    activeFeatured?.poster ??
+    '';
+  const heroBackdropCategory =
+    activeDetails?.backdrop || activeFeatured?.backdrop ? 'backdrop' : 'poster';
+  const heroBackdropCandidates = useMemo(
+    () =>
+      buildTmdbFallbackCandidates(heroBackdropPrimary, heroBackdropCategory, [
+        activeDetails?.backdropCard,
+        activeFeatured?.backdropCard,
+        activeDetails?.poster,
+        activeFeatured?.poster,
+      ]),
+    [
+      heroBackdropPrimary,
+      heroBackdropCategory,
+      activeDetails?.backdropCard,
+      activeFeatured?.backdropCard,
+      activeDetails?.poster,
+      activeFeatured?.poster,
+    ],
+  );
+  const heroBackdrop = heroBackdropCandidates[heroBackdropErrorIdx] ?? '';
+  const heroBackdropSrcSet = useMemo(
+    () =>
+      heroBackdrop && heroBackdropErrorIdx === 0
+        ? buildTmdbSrcSet(heroBackdrop, heroBackdropCategory, {includeOriginal: true})
+        : undefined,
+    [heroBackdrop, heroBackdropErrorIdx, heroBackdropCategory],
+  );
   const heroLogoUrl = !heroLogoError
-    ? (activeDetails?.titleLogo ?? activeFeatured?.titleLogo ?? '')
+    ? (activeDetails?.titleLogo ?? activeFeatured?.titleLogoHigh ?? activeFeatured?.titleLogo ?? '')
     : '';
   const featuredInList = activeFeatured ? myListIds.has(activeFeatured.id) : false;
 
@@ -932,24 +1172,12 @@ export function CatalogScreen({
     heroGenre,
   ].filter(Boolean);
 
-  const filteredContinueItems = useMemo(
-    () =>
-      continueWatching
-        .map((entry) => entry.item)
-        .filter((item) => {
-          if (navSection === 'movies' && item.mediaType !== 'movie') return false;
-          if (navSection === 'series' && item.mediaType !== 'tv') return false;
-          return matchesGenreFilter(item, activeGenre);
-        }),
-    [continueWatching, navSection, activeGenre],
-  );
-
   const filteredMyListRow = useMemo(
     () =>
       myList.filter((item) => {
         if (navSection === 'movies' && item.mediaType !== 'movie') return false;
         if (navSection === 'series' && item.mediaType !== 'tv') return false;
-        return matchesGenreFilter(item, activeGenre);
+        return matchesCatalogGenreFilter(item, activeGenre);
       }),
     [myList, navSection, activeGenre],
   );
@@ -1376,8 +1604,14 @@ export function CatalogScreen({
                       <motion.img
                         key={`${activeFeatured.id}-${heroBackdrop}`}
                         src={heroBackdrop}
+                        srcSet={heroBackdropSrcSet}
+                        sizes={heroBackdropSrcSet ? '(max-width: 640px) 100vw, 1440px' : undefined}
                         alt={heroTitle}
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
                         referrerPolicy="no-referrer"
+                        onError={() => setHeroBackdropErrorIdx((prev) => prev + 1)}
                         initial={{opacity: 0, scale: 1.03}}
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0}}
@@ -1653,12 +1887,14 @@ export function CatalogScreen({
                 )
               ) : (
                 <>
-                  {filteredContinueItems.length > 0 && (
+                  {catalogCategories.map((category) => (
                     <CatalogShelfRow
-                      title={copy.shelves.continueWatching}
-                      kind="continue"
-                      items={filteredContinueItems}
+                      key={category.cacheKey}
+                      category={category}
+                      language={language}
+                      signals={personalizationSignals}
                       progressMap={progressMap}
+                      remainingMap={remainingMap}
                       myListIds={myListIds}
                       scrollLeftAria={copy.scrollLeftAria}
                       scrollRightAria={copy.scrollRightAria}
@@ -1667,54 +1903,11 @@ export function CatalogScreen({
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}
                       playTooltip={copy.playTooltip}
+                      resumeTooltip={copy.resumeTooltip}
                       listTooltip={copy.listTooltip}
                       inListTooltip={copy.inListTooltip}
                       detailsTooltip={copy.detailsTooltip}
-                      onPlay={onPlayTitle}
-                      onSelect={onSelectTitle}
-                      onToggleList={onToggleMyList}
-                    />
-                  )}
-
-                  {filteredMyListRow.length > 0 && (
-                    <CatalogShelfRow
-                      title={copy.shelves.myList}
-                      kind="landscape"
-                      items={filteredMyListRow}
-                      myListIds={myListIds}
-                      scrollLeftAria={copy.scrollLeftAria}
-                      scrollRightAria={copy.scrollRightAria}
-                      watchLabel={copy.watchNow}
-                      infoLabel={copy.moreInfo}
-                      addLabel={copy.addToList}
-                      addedLabel={copy.addedToList}
-                      playTooltip={copy.playTooltip}
-                      listTooltip={copy.listTooltip}
-                      inListTooltip={copy.inListTooltip}
-                      detailsTooltip={copy.detailsTooltip}
-                      onPlay={onPlayTitle}
-                      onSelect={onSelectTitle}
-                      onToggleList={onToggleMyList}
-                    />
-                  )}
-
-                  {filteredShelves.map((shelf) => (
-                    <CatalogShelfRow
-                      key={shelf.key}
-                      title={shelf.title}
-                      kind={shelf.kind}
-                      items={shelf.items}
-                      myListIds={myListIds}
-                      scrollLeftAria={copy.scrollLeftAria}
-                      scrollRightAria={copy.scrollRightAria}
-                      watchLabel={copy.watchNow}
-                      infoLabel={copy.moreInfo}
-                      addLabel={copy.addToList}
-                      addedLabel={copy.addedToList}
-                      playTooltip={copy.playTooltip}
-                      listTooltip={copy.listTooltip}
-                      inListTooltip={copy.inListTooltip}
-                      detailsTooltip={copy.detailsTooltip}
+                      emptyShelfNotice={copy.emptyShelfNotice}
                       onPlay={onPlayTitle}
                       onSelect={onSelectTitle}
                       onToggleList={onToggleMyList}

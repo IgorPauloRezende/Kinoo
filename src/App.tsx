@@ -5,8 +5,14 @@ import {
   type CatalogGenreFilter,
   type CatalogNavSection,
   CatalogScreen,
-  type ContinueWatchingEntry,
 } from './components/CatalogScreen';
+import {
+  readStoredWatchHistory,
+  upsertWatchHistory,
+  type WatchHistoryEntry,
+  type WatchProgressUpdate,
+  writeStoredWatchHistory,
+} from './lib/watchHistory';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
@@ -30,10 +36,6 @@ function getProfileListKey(email: string, profileId: string): string {
   return `kinoo:mylist:v1:${email.trim().toLowerCase()}:${profileId}`;
 }
 
-function getProfileContinueKey(email: string, profileId: string): string {
-  return `kinoo:continue:v1:${email.trim().toLowerCase()}:${profileId}`;
-}
-
 function readStoredMyList(email: string | null, profileId: string): TrendingItem[] {
   if (typeof window === 'undefined' || !email) return [];
   try {
@@ -54,34 +56,6 @@ function writeStoredMyList(
   if (typeof window === 'undefined' || !email) return;
   try {
     window.localStorage.setItem(getProfileListKey(email, profileId), JSON.stringify(items));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function readStoredContinueWatching(
-  email: string | null,
-  profileId: string,
-): ContinueWatchingEntry[] {
-  if (typeof window === 'undefined' || !email) return [];
-  try {
-    const raw = window.localStorage.getItem(getProfileContinueKey(email, profileId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ContinueWatchingEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeStoredContinueWatching(
-  email: string | null,
-  profileId: string,
-  entries: ContinueWatchingEntry[],
-): void {
-  if (typeof window === 'undefined' || !email) return;
-  try {
-    window.localStorage.setItem(getProfileContinueKey(email, profileId), JSON.stringify(entries));
   } catch {
     // Ignore storage quota errors
   }
@@ -234,7 +208,7 @@ export default function App() {
 
   const profileStorageId = activeProfile?.id ?? 'primary';
   const [myList, setMyList] = useState<TrendingItem[]>([]);
-  const [continueWatching, setContinueWatching] = useState<ContinueWatchingEntry[]>([]);
+  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
   const [reactions, setReactions] = useState<Record<string, TitleReaction>>({});
 
   const t = TRANSLATIONS[language];
@@ -268,7 +242,7 @@ export default function App() {
 
   useEffect(() => {
     setMyList(readStoredMyList(activeEmail, profileStorageId));
-    setContinueWatching(readStoredContinueWatching(activeEmail, profileStorageId));
+    setWatchHistory(readStoredWatchHistory(activeEmail, profileStorageId));
     setReactions(readStoredReactions(activeEmail, profileStorageId));
   }, [activeEmail, profileStorageId]);
 
@@ -334,16 +308,22 @@ export default function App() {
     [],
   );
 
+  const handleUpdateWatchProgress = useCallback(
+    (item: TrendingItem, update: WatchProgressUpdate) => {
+      setWatchHistory((prev) => {
+        const next = upsertWatchHistory(prev, item, update);
+        writeStoredWatchHistory(activeEmail, profileStorageId, next);
+        return next;
+      });
+    },
+    [activeEmail, profileStorageId],
+  );
+
   const handlePlayTitle = useCallback(
-    (item: TrendingItem) => {
-      setContinueWatching((prev) => {
-        const existing = prev.find((entry) => entry.item.id === item.id);
-        const nextProgress = existing ? Math.min(92, existing.progress + 18) : 28;
-        const next: ContinueWatchingEntry[] = [
-          {item, progress: nextProgress, updatedAt: Date.now()},
-          ...prev.filter((entry) => entry.item.id !== item.id),
-        ].slice(0, 14);
-        writeStoredContinueWatching(activeEmail, profileStorageId, next);
+    (item: TrendingItem, initialUpdate?: WatchProgressUpdate) => {
+      setWatchHistory((prev) => {
+        const next = upsertWatchHistory(prev, item, initialUpdate ?? {});
+        writeStoredWatchHistory(activeEmail, profileStorageId, next);
         return next;
       });
       setPlayerItem(item);
@@ -450,8 +430,9 @@ export default function App() {
               activeDisplayName={activeDisplayName || activeEmail || ''}
               myList={myList}
               continueProgress={
-                continueWatching.find((entry) => entry.item.id === detailsTitle.id)?.progress ?? 0
+                watchHistory.find((entry) => entry.item.id === detailsTitle.id)?.progress ?? 0
               }
+              watchEntry={watchHistory.find((entry) => entry.item.id === detailsTitle.id)}
               reaction={reactions[detailsTitle.id] ?? null}
               onSetReaction={handleSetReaction}
               onToggleMyList={handleToggleMyList}
@@ -478,7 +459,8 @@ export default function App() {
               activeAvatarUrl={activeAvatarUrl}
               activeDisplayName={activeDisplayName || activeEmail || ''}
               myList={myList}
-              continueWatching={continueWatching}
+              watchHistory={watchHistory}
+              reactions={reactions}
               navSection={catalogSection}
               onChangeNavSection={setCatalogSection}
               genreFilter={catalogGenre}
@@ -700,6 +682,12 @@ export default function App() {
           language={language}
           copy={t.catalog.player}
           closeAria={t.subscribe.closeAria}
+          watchEntry={
+            playerItem
+              ? watchHistory.find((entry) => entry.item.id === playerItem.id)
+              : undefined
+          }
+          onUpdateProgress={handleUpdateWatchProgress}
           onClose={() => setPlayerItem(null)}
         />
       </div>
