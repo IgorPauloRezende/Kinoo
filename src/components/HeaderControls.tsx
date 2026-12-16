@@ -66,7 +66,7 @@ export function HeaderControls({
     LANGUAGE_OPTIONS.find((opt) => opt.code === language)?.label ?? 'Português';
 
   return (
-    <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
       {/* Language selector */}
       <div ref={dropdownRef} className="relative z-30">
         <button
@@ -75,14 +75,15 @@ export function HeaderControls({
           aria-label={languageAria}
           aria-expanded={langOpen}
           aria-haspopup="listbox"
-          className={`inline-flex h-10 items-center gap-2 rounded-full border px-3.5 sm:px-4 text-[13px] font-medium text-white/95 backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`inline-flex h-11 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-full border px-3 sm:px-4 text-xs sm:text-[13px] font-medium text-white/95 backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] whitespace-nowrap shrink-0 cursor-pointer ${
             langOpen
               ? 'border-[#E50914] bg-[#190305]/85 shadow-[0_0_24px_rgba(229,9,20,0.3)]'
               : 'border-[#7c1216]/80 bg-[#090102]/75 hover:border-[#E50914]/90 hover:bg-[#160204]/80 hover:shadow-[0_0_22px_rgba(229,9,20,0.22)]'
           }`}
         >
           <Languages className="h-4 w-4 shrink-0 text-white/85" strokeWidth={1.9} />
-          <span>{currentLabel}</span>
+          <span className="sm:hidden">{language.toUpperCase()}</span>
+          <span className="hidden sm:inline">{currentLabel}</span>
           <ChevronDown
             className={`h-3.5 w-3.5 shrink-0 text-white/75 transition-transform duration-200 ${
               langOpen ? 'rotate-180' : ''
@@ -118,7 +119,7 @@ export function HeaderControls({
                       onChangeLanguage(option.code);
                       setLangOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                    className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm sm:text-[13px] transition-colors cursor-pointer ${
                       selected
                         ? 'bg-[#E50914]/20 font-medium text-white'
                         : 'text-white/75 hover:bg-white/10 hover:text-white'
@@ -138,7 +139,7 @@ export function HeaderControls({
         <button
           type="button"
           onClick={onOpenCatalog}
-          className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-4 sm:px-5 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.04] hover:shadow-[0_0_32px_rgba(229,9,20,0.5)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex h-11 sm:h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-3.5 sm:px-5 text-xs sm:text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.04] hover:shadow-[0_0_32px_rgba(229,9,20,0.5)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0 cursor-pointer"
         >
           <span>{catalogLabel}</span>
         </button>
@@ -164,7 +165,7 @@ export function HeaderControls({
             onClick={onOpenLogin}
             aria-label={activeDisplayName ? `${accountLabel}: ${activeDisplayName}` : accountLabel}
             title={activeDisplayName || accountLabel}
-            className="group inline-flex items-center gap-1.5 rounded-full p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer shrink-0"
+            className="group inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer shrink-0"
           >
             <ProfileAvatar
               avatarUrl={activeAvatarUrl}
@@ -174,7 +175,7 @@ export function HeaderControls({
               className="border-2 border-white/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] transition-[border-color,box-shadow] duration-200 group-hover:border-[#E50914] group-hover:shadow-[0_0_20px_rgba(229,9,20,0.35)]"
             />
             <ChevronDown
-              className="h-3.5 w-3.5 text-white/75 transition-[transform,color] duration-200 group-hover:translate-y-0.5 group-hover:text-white"
+              className="hidden sm:block h-3.5 w-3.5 text-white/75 transition-[transform,color] duration-200 group-hover:translate-y-0.5 group-hover:text-white"
               strokeWidth={2.2}
             />
           </button>
@@ -183,7 +184,7 @@ export function HeaderControls({
         <button
           type="button"
           onClick={onOpenLogin}
-          className="inline-flex h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-5 sm:px-6 text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex h-11 sm:h-10 items-center justify-center rounded-full border border-[#ff474e]/35 bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-4 sm:px-6 text-xs sm:text-[13px] font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.06] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.55)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer"
         >
           <span>{signInLabel}</span>
         </button>

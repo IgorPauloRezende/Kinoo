@@ -328,23 +328,23 @@ export function AccountModal({
           />
 
           {/* Top Navigation Bar */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-6 py-4 sm:px-12 sm:py-6">
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-4 py-3.5 pt-safe sm:px-12 sm:py-6">
             <button
               type="button"
               onClick={onClose}
               aria-label={copy.backHome}
-              className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooWordmark className="h-7 w-auto sm:h-8" />
+              <KinooWordmark className="h-6 w-auto sm:h-8" />
             </button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               {isEmailVerified && (
                 <button
                   type="button"
                   onClick={handleSignOut}
                   disabled={signingOut}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3.5 py-2 text-xs font-medium text-white/75 transition-colors hover:border-[#E50914]/70 hover:text-white cursor-pointer disabled:opacity-60"
+                  className="inline-flex h-11 sm:h-10 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3.5 text-xs font-medium text-white/75 transition-colors hover:border-[#E50914]/70 hover:text-white cursor-pointer disabled:opacity-60"
                 >
                   {signingOut ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -359,7 +359,7 @@ export function AccountModal({
                 type="button"
                 onClick={onClose}
                 aria-label={copy.closeAria}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
               >
                 <X className="h-4.5 w-4.5" />
               </button>
@@ -368,7 +368,7 @@ export function AccountModal({
 
           {/* Main Theater Stage */}
           <main
-            className={`relative z-10 flex flex-1 justify-center px-5 sm:px-10 ${
+            className={`relative z-10 flex flex-1 justify-center px-4 sm:px-10 ${
               subView === 'icons' ? 'items-start pb-12 pt-2' : 'items-center pb-8 pt-2'
             }`}
           >
@@ -476,16 +476,16 @@ export function AccountModal({
                   animate={{opacity: 1, scale: 1, y: 0}}
                   exit={{opacity: 0, scale: 0.97, y: -8}}
                   transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-[840px] rounded-2xl border border-white/[0.07] bg-[#0c0809]/92 px-6 py-9 sm:px-14 sm:py-12 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
+                  className="w-full max-w-[840px] rounded-2xl border border-white/[0.07] bg-[#0c0809]/92 px-4 py-7 sm:px-14 sm:py-12 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
                 >
                   <h1
                     id="account-modal-title"
-                    className="font-display text-center text-3xl sm:text-[42px] font-normal tracking-tight text-white"
+                    className="font-display text-center text-2xl sm:text-[42px] font-normal tracking-tight text-white"
                   >
                     {managing ? copy.manageProfilesButton : copy.chooseProfileTitle}
                   </h1>
 
-                  <div className="mt-8 sm:mt-10 flex flex-wrap items-start justify-center gap-6 sm:gap-8">
+                  <div className="mt-7 sm:mt-10 flex flex-wrap items-start justify-center gap-5 sm:gap-8">
                     {profiles.map((profile) => {
                       const isCurrent = activeProfile?.id === profile.id;
                       return (
@@ -503,7 +503,7 @@ export function AccountModal({
                           className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
                         >
                           <div
-                            className={`relative h-24 w-24 sm:h-32 sm:w-32 overflow-hidden rounded-[22px] border-2 transition-[transform,border-color,box-shadow] duration-200 group-hover:scale-[1.04] group-hover:border-white group-focus-visible:border-white ${
+                            className={`relative h-20 w-20 min-[380px]:h-24 min-[380px]:w-24 sm:h-32 sm:w-32 overflow-hidden rounded-[20px] sm:rounded-[22px] border-2 transition-[transform,border-color,box-shadow] duration-200 group-hover:scale-[1.04] group-hover:border-white group-focus-visible:border-white ${
                               isCurrent && !managing
                                 ? 'border-white/90 shadow-[0_12px_32px_rgba(255,255,255,0.12)]'
                                 : 'border-transparent shadow-[0_14px_34px_rgba(0,0,0,0.6)]'
@@ -527,7 +527,7 @@ export function AccountModal({
                           </div>
 
                           <span
-                            className={`mt-3 max-w-[128px] truncate text-center text-sm sm:text-[15px] transition-colors ${
+                            className={`mt-2.5 sm:mt-3 max-w-[104px] sm:max-w-[128px] truncate text-center text-sm sm:text-[15px] transition-colors ${
                               isCurrent && !managing
                                 ? 'font-medium text-white'
                                 : 'text-white/55 group-hover:text-white'
@@ -545,24 +545,24 @@ export function AccountModal({
                         onClick={openAddProfile}
                         className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
                       >
-                        <div className="flex h-24 w-24 sm:h-32 sm:w-32 items-center justify-center rounded-[22px] border-2 border-dashed border-white/20 bg-white/[0.03] text-white/55 transition-[transform,border-color,background-color,color] duration-200 group-hover:scale-[1.04] group-hover:border-white/80 group-hover:bg-white/[0.09] group-hover:text-white">
-                          <Plus className="h-9 w-9" strokeWidth={1.75} />
+                        <div className="flex h-20 w-20 min-[380px]:h-24 min-[380px]:w-24 sm:h-32 sm:w-32 items-center justify-center rounded-[20px] sm:rounded-[22px] border-2 border-dashed border-white/20 bg-white/[0.03] text-white/55 transition-[transform,border-color,background-color,color] duration-200 group-hover:scale-[1.04] group-hover:border-white/80 group-hover:bg-white/[0.09] group-hover:text-white">
+                          <Plus className="h-8 w-8 sm:h-9 sm:w-9" strokeWidth={1.75} />
                         </div>
-                        <span className="mt-3 max-w-[128px] truncate text-center text-sm sm:text-[15px] text-white/55 transition-colors group-hover:text-white">
+                        <span className="mt-2.5 sm:mt-3 max-w-[104px] sm:max-w-[128px] truncate text-center text-sm sm:text-[15px] text-white/55 transition-colors group-hover:text-white">
                           {copy.addProfileButton}
                         </span>
                       </button>
                     )}
                   </div>
 
-                  <div className="mt-9 sm:mt-11 flex justify-center">
+                  <div className="mt-8 sm:mt-11 flex justify-center">
                     <button
                       type="button"
                       onClick={() => setManaging((prev) => !prev)}
                       className={
                         managing
-                          ? 'inline-flex items-center justify-center rounded-full bg-white px-8 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-black transition-colors hover:bg-[#E50914] hover:text-white cursor-pointer'
-                          : 'inline-flex items-center justify-center rounded-full border border-white/35 px-7 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-white/75 transition-[border-color,color,transform] duration-200 hover:border-white hover:text-white active:scale-[0.98] cursor-pointer'
+                          ? 'inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-8 py-2.5 text-xs font-bold uppercase tracking-[0.16em] text-black transition-colors hover:bg-[#E50914] hover:text-white cursor-pointer'
+                          : 'inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/35 px-7 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-white/75 transition-[border-color,color,transform] duration-200 hover:border-white hover:text-white active:scale-[0.98] cursor-pointer'
                       }
                     >
                       {managing ? copy.doneManagingButton : copy.manageProfilesButton}
@@ -580,12 +580,12 @@ export function AccountModal({
                   className="w-full max-w-5xl"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 sm:gap-4">
                       <button
                         type="button"
                         onClick={() => setSubView(iconReturnView)}
                         aria-label={copy.backHome}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-white hover:text-white cursor-pointer"
+                        className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-white hover:text-white cursor-pointer"
                       >
                         <ArrowLeft className="h-5 w-5" />
                       </button>
@@ -618,12 +618,12 @@ export function AccountModal({
                   {/* Category Filter Tabs */}
                   <nav
                     aria-label={copy.avatarSectionLabel}
-                    className="no-scrollbar mt-5 flex items-center gap-5 overflow-x-auto border-b border-white/12 pb-3"
+                    className="no-scrollbar mt-4 sm:mt-5 flex items-center gap-5 overflow-x-auto border-b border-white/12"
                   >
                     <button
                       type="button"
                       onClick={() => setSelectedCategory('all')}
-                      className={`relative shrink-0 pb-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`relative flex min-h-[44px] sm:min-h-0 shrink-0 items-center pb-0 sm:pb-3 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         selectedCategory === 'all'
                           ? 'text-white'
                           : 'text-white/50 hover:text-white/85'
@@ -636,7 +636,7 @@ export function AccountModal({
                         </span>
                       </span>
                       {selectedCategory === 'all' && (
-                        <span className="absolute inset-x-0 -bottom-[13px] h-0.5 bg-[#E50914]" />
+                        <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E50914]" />
                       )}
                     </button>
 
@@ -647,7 +647,7 @@ export function AccountModal({
                           key={category.id}
                           type="button"
                           onClick={() => setSelectedCategory(category.id)}
-                          className={`relative shrink-0 pb-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          className={`relative flex min-h-[44px] sm:min-h-0 shrink-0 items-center pb-0 sm:pb-3 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                             active ? 'text-white' : 'text-white/50 hover:text-white/85'
                           }`}
                         >
@@ -662,7 +662,7 @@ export function AccountModal({
                             </span>
                           </span>
                           {active && (
-                            <span className="absolute inset-x-0 -bottom-[13px] h-0.5 bg-[#E50914]" />
+                            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#E50914]" />
                           )}
                         </button>
                       );
@@ -684,7 +684,7 @@ export function AccountModal({
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
+                        <div className="grid grid-cols-3 min-[360px]:grid-cols-4 gap-3 sm:grid-cols-6 md:grid-cols-8 sm:gap-4">
                           {category.id === 'classicos' &&
                             ANIMATED_AVATAR_VARIANTS.map((variant) => {
                               const selected =

@@ -17,6 +17,7 @@ html {
   font-family: var(--font-sans);
   overflow-x: clip;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body,
@@ -26,6 +27,34 @@ body,
   padding: 0;
   background-color: #000000;
   font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+button,
+a,
+[role="button"],
+[role="tab"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 767px) {
+  .mobile-snap-rail {
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 1rem;
+  }
+
+  .mobile-snap-rail > * {
+    scroll-snap-align: start;
+  }
 }
 
 /* Custom minimalist scrollbar */

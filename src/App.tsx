@@ -400,7 +400,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div id="top" className="min-h-screen w-full overflow-x-hidden bg-black text-white">
+      <div id="top" className="min-h-screen w-full overflow-x-clip bg-black text-white">
         <AnimatePresence>
           {authLoading && (
             <motion.div
@@ -483,7 +483,7 @@ export default function App() {
         ) : (
           <>
             {/* Hero section with scoped WebGL2 metaball lava lamp background */}
-            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 sm:py-8 md:px-16 md:py-10">
+            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-4 py-5 pt-safe sm:px-10 sm:py-8 md:px-16 md:py-10">
               <LavaLampCanvas />
 
               <div
@@ -491,7 +491,7 @@ export default function App() {
                 className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
               />
 
-              <header className="relative z-20 flex w-full items-center justify-between gap-4 sm:gap-8">
+              <header className="relative z-20 flex w-full items-center justify-between gap-2 sm:gap-8">
                 <a
                   href="#top"
                   onClick={(e) => {
@@ -502,10 +502,10 @@ export default function App() {
                     setSelectedTitle(null);
                     window.scrollTo({top: 0, behavior: 'smooth'});
                   }}
-                  className="inline-flex shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+                  className="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
                   aria-label={t.homeAria}
                 >
-                  <KinooWordmark className="h-7 w-auto sm:h-8 md:h-9" />
+                  <KinooWordmark className="h-6 w-auto sm:h-8 md:h-9" />
                 </a>
 
                 <HeaderControls
@@ -548,7 +548,7 @@ export default function App() {
 
               <main className="relative z-20 my-auto pb-10 sm:pb-14 md:pl-6 lg:pl-12">
                 <div className="max-w-xl">
-                  <h1 className="font-display text-[clamp(2.35rem,5.1vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+                  <h1 className="font-display text-[clamp(2rem,8vw,4.25rem)] font-extrabold leading-[1.06] sm:leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
                     {t.headlineLines[0]}
                     <br />
                     {t.headlineLines[1]}

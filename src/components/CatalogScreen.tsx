@@ -46,6 +46,7 @@ import {
 } from '../lib/watchHistory';
 import type {AccountModalLaunch} from './AccountModal';
 import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
+import {MobileBottomNav} from './MobileBottomNav';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
 
@@ -130,10 +131,12 @@ export function LandscapeTitleCard({
   return (
     <article
       className={`group/card relative ${
-        fluidWidth ? 'w-full' : 'w-[248px] sm:w-[296px] shrink-0'
+        fluidWidth
+          ? 'w-full'
+          : 'w-[68vw] min-w-[208px] max-w-[268px] sm:w-[276px] md:w-[296px] shrink-0'
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/45 group-hover/card:shadow-[0_14px_34px_rgba(0,0,0,0.75)]">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11] transition-[border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:border-white/45 sm:group-hover/card:shadow-[0_14px_34px_rgba(0,0,0,0.75)]">
         <button
           type="button"
           onClick={() => onSelect(item)}
@@ -144,10 +147,10 @@ export function LandscapeTitleCard({
             src={cardImage}
             fallbackSrcs={[item.backdrop, item.poster, item.posterThumb]}
             category={cardCategory}
-            sizes="(max-width: 639px) 248px, 296px"
+            sizes="(max-width: 639px) 68vw, 296px"
             maxSrcSetWidth={1280}
             alt={item.title}
-            className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out group-hover/card:scale-105"
+            className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out sm:group-hover/card:scale-105"
             fallback={
               <div className="flex h-full w-full items-center justify-center bg-[#141416]">
                 <Film className="h-7 w-7 text-white/50" />
@@ -160,10 +163,10 @@ export function LandscapeTitleCard({
           />
         </button>
 
-        <KinooCardMark className="transition-opacity duration-200 group-hover/card:opacity-0 group-focus-within/card:opacity-0" />
+        <KinooCardMark className="transition-opacity duration-200 sm:group-hover/card:opacity-0 sm:group-focus-within/card:opacity-0" />
 
-        {/* Quick hover actions with crisp Prime-style hover tooltips underneath */}
-        <div className="absolute right-2.5 top-2.5 z-20 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 group-focus-within/card:opacity-100">
+        {/* Quick hover actions (desktop pointer) with Prime-style hover tooltips */}
+        <div className="hidden sm:flex absolute right-2.5 top-2.5 z-20 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 group-focus-within/card:opacity-100">
           <div className="relative group/btn">
             <button
               type="button"
@@ -289,20 +292,20 @@ function CatalogRankedCard({
       type="button"
       onClick={() => onSelect(item)}
       aria-label={item.title}
-      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl cursor-pointer ${
+      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
         isDoubleDigit
-          ? 'w-[208px] sm:w-[244px] md:w-[258px] pl-10 sm:pl-11'
-          : 'w-[194px] sm:w-[228px] md:w-[240px] pl-6'
+          ? 'w-[178px] pl-8 sm:w-[244px] md:w-[258px] sm:pl-11'
+          : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] sm:pl-6'
       }`}
     >
-      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0e0e10] transition-[border-color,box-shadow] duration-300 ease-out group-hover/card:border-white/50 group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/12 bg-[#0e0e10] transition-[border-color,box-shadow] duration-300 ease-out sm:group-hover/card:border-white/50 sm:group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
         <TmdbImage
           src={item.poster || item.backdrop}
           fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
           category={item.poster ? 'poster' : 'backdrop'}
-          sizes="(max-width: 639px) 208px, 258px"
+          sizes="(max-width: 639px) 164px, 258px"
           alt={item.title}
-          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-105"
+          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover/card:scale-105"
           fallback={
             <div className="flex h-full w-full items-center justify-center bg-[#141416]">
               <Film className="h-7 w-7 text-white/50" />
@@ -317,10 +320,10 @@ function CatalogRankedCard({
       <svg
         viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
         aria-hidden="true"
-        className={`pointer-events-none absolute bottom-2.5 sm:bottom-3 z-30 overflow-visible select-none ${
+        className={`pointer-events-none absolute bottom-2 sm:bottom-3 z-30 overflow-visible select-none ${
           isDoubleDigit
-            ? '-left-1.5 sm:-left-1 h-[96px] w-[98px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
-            : '-left-1 sm:-left-0.5 h-[102px] w-[76px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
+            ? '-left-0.5 sm:-left-1 h-[76px] w-[80px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
+            : '-left-0.5 sm:-left-0.5 h-[78px] w-[60px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
         }`}
       >
         <defs>
@@ -709,13 +712,21 @@ function CatalogShelfRow({
         <div
           ref={railRef}
           onScroll={syncScrollButtons}
-          className="no-scrollbar flex gap-3.5 sm:gap-4 overflow-x-auto overflow-y-hidden px-4 py-3 sm:px-6 md:px-7"
+          className={`mobile-snap-rail no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto overflow-y-hidden py-2.5 sm:py-3 [&>*]:snap-start ${
+            category.kind === 'ranked'
+              ? 'pl-5 pr-4 sm:px-6 md:px-7'
+              : 'px-4 sm:px-6 md:px-7'
+          }`}
         >
           {isLoading ? (
             Array.from({length: 5}).map((_, idx) => (
               <div
                 key={`skeleton-${category.id}-${idx}`}
-                className="t-card-skeleton aspect-[16/10] w-[248px] sm:w-[296px] shrink-0 rounded-xl border border-white/10"
+                className={
+                  category.kind === 'ranked'
+                    ? 't-card-skeleton aspect-[7/10] w-[140px] sm:w-[204px] shrink-0 rounded-xl sm:rounded-2xl border border-white/10'
+                    : 't-card-skeleton aspect-[16/10] w-[68vw] min-w-[208px] max-w-[268px] sm:w-[276px] md:w-[296px] shrink-0 rounded-xl border border-white/10'
+                }
               />
             ))
           ) : (
@@ -761,7 +772,7 @@ function CatalogShelfRow({
                 Array.from({length: 2}).map((_, idx) => (
                   <div
                     key={`more-${category.id}-${idx}`}
-                    className="t-card-skeleton aspect-[16/10] w-[248px] sm:w-[296px] shrink-0 rounded-xl border border-white/10"
+                    className="t-card-skeleton aspect-[16/10] w-[68vw] min-w-[208px] max-w-[268px] sm:w-[276px] md:w-[296px] shrink-0 rounded-xl border border-white/10"
                   />
                 ))}
             </>
@@ -831,9 +842,11 @@ export function CatalogScreen({
   const [headerSolid, setHeaderSolid] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const categoriesRef = useRef<HTMLDivElement | null>(null);
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
+  const heroTouchStartXRef = useRef<number | null>(null);
 
   const myListIds = useMemo(() => new Set(myList.map((item) => item.id)), [myList]);
   const {progressMap, remainingMap} = useMemo(() => {
@@ -1198,336 +1211,364 @@ export function CatalogScreen({
   );
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-black text-white">
-      {/* Sticky 3-Zone Top Bar (Prime Video floating frosted glass bar on scroll) */}
+    <div className="min-h-screen w-full overflow-x-clip bg-black text-white">
+      {/* Sticky Top Bar (compact 48px bar on mobile + floating 3-zone bar on md+) */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 pointer-events-none transition-[padding] duration-300 ease-out ${
-          headerSolid || isSearchMode ? 'px-4 sm:px-7 md:px-10' : 'px-0'
+        className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
+          headerSolid || isSearchMode || searchOpen ? 'px-2.5 sm:px-7 md:px-10' : 'px-0'
         }`}
       >
         <div className="pointer-events-auto relative w-full">
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
-              headerSolid || isSearchMode
-                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.84] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
-                : 'rounded-none border-x border-b border-transparent bg-transparent'
+              headerSolid || isSearchMode || searchOpen
+                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.88] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
+                : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/75 via-black/30 to-transparent md:bg-none'
             }`}
           />
           <div
-            className={`relative z-10 flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
-              headerSolid || isSearchMode ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
+            className={`relative z-10 flex h-12 md:h-14 w-full items-center justify-between gap-2 md:gap-4 transition-[padding] duration-300 ${
+              headerSolid || isSearchMode || searchOpen ? 'px-3 sm:px-6' : 'px-3 sm:px-6 md:px-7'
             }`}
           >
-          {/* Zone 1: Brand + Primary Navigation */}
-          <div className="flex items-center gap-5 lg:gap-7 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setNavSection('home');
-                setActiveGenre('all');
-                setSearchQuery('');
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              aria-label={homeAria}
-              className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-            >
-              <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-6 sm:h-7" />
-            </button>
-
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
-              {navItems.map((nav) => {
-                const active = navSection === nav.id && !isSearchMode;
-                return (
-                  <button
-                    key={nav.id}
-                    type="button"
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => {
-                      setNavSection(nav.id);
-                      setSearchQuery('');
-                      window.scrollTo({top: 0, behavior: 'smooth'});
-                    }}
-                    className={`relative cursor-pointer px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                      active
-                        ? 'text-white'
-                        : 'text-white/80 hover:text-white hover:bg-white/[0.08]'
-                    }`}
-                  >
-                    <span className="relative z-10">{nav.label}</span>
-                    {active && (
-                      <motion.div
-                        layoutId="catalog-nav-prime-active"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 z-0 rounded-lg border border-white/[0.18] bg-gradient-to-b from-white/[0.22] via-white/[0.13] to-white/[0.08] shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
-                        initial={false}
-                        transition={{type: 'spring', stiffness: 360, damping: 32}}
-                      >
-                        <span className="absolute inset-0 overflow-hidden rounded-lg">
-                          <span className="absolute inset-0 bg-[radial-gradient(ellipse_68%_60%_at_50%_0%,rgba(255,255,255,0.52)_0%,rgba(255,255,255,0.16)_44%,transparent_76%)]" />
-                        </span>
-                        <span className="absolute -top-[1px] left-1/2 h-[2px] w-9 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white to-transparent opacity-95 blur-[0.5px]" />
-                        <span className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rounded-full bg-white/30 blur-md" />
-                      </motion.div>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Zone 3: Fluid Expanding Search, Categories, My List & Profile */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <div ref={searchContainerRef} className="relative flex items-center">
-              <motion.div
-                initial={false}
-                animate={{
-                  width: searchOpen ? 244 : 38,
-                  borderColor: searchOpen
-                    ? 'rgba(255, 255, 255, 0.32)'
-                    : 'rgba(255, 255, 255, 0)',
-                  backgroundColor: searchOpen
-                    ? 'rgba(20, 20, 22, 0.92)'
-                    : 'rgba(0, 0, 0, 0)',
-                }}
-                transition={{
-                  width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
-                  borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                  backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                }}
-                className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
-                  searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
-                }`}
-              >
+            {/* Mobile Full-Width Inline Search Mode (<md) */}
+            {searchOpen && (
+              <div className="flex w-full items-center gap-2 md:hidden">
+                <Search className="h-[18px] w-[18px] shrink-0 text-white/65" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={copy.searchPlaceholder}
+                  autoFocus
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/45 focus:outline-none"
+                />
                 <button
                   type="button"
                   onClick={() => {
-                    if (!searchOpen) {
-                      setSearchOpen(true);
-                      setCategoriesOpen(false);
-                      window.setTimeout(() => searchInputRef.current?.focus(), 220);
+                    if (searchQuery) {
+                      setSearchQuery('');
+                      mobileSearchInputRef.current?.focus();
                     } else {
-                      searchInputRef.current?.focus();
+                      setSearchOpen(false);
                     }
                   }}
-                  aria-label={copy.searchOpenAria}
-                  aria-expanded={searchOpen}
-                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                  aria-label={copy.clearSearchAria}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
-                  <Search className="h-[18px] w-[18px]" />
+                  <X className="h-[18px] w-[18px]" />
                 </button>
+              </div>
+            )}
 
-                <motion.div
-                  initial={false}
-                  animate={{
-                    opacity: searchOpen ? 1 : 0,
-                  }}
-                  transition={{
-                    duration: searchOpen ? 0.44 : 0.22,
-                    delay: searchOpen ? 0.16 : 0,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
-                    searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
-                  }`}
-                >
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={copy.searchPlaceholder}
-                    tabIndex={searchOpen ? 0 : -1}
-                    className="w-full min-w-0 bg-transparent text-xs sm:text-[13px] text-white placeholder:text-white/45 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={searchOpen ? 0 : -1}
-                    onClick={() => {
-                      if (searchQuery) {
-                        setSearchQuery('');
-                        searchInputRef.current?.focus();
-                      } else {
-                        setSearchOpen(false);
-                      }
-                    }}
-                    aria-label={copy.clearSearchAria}
-                    className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </motion.div>
-              </motion.div>
-            </div>
-
-            {/* Categories 9-dot Grid Shortcut (Prime Video pattern) */}
-            <div ref={categoriesRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setCategoriesOpen((prev) => !prev)}
-                aria-label={copy.categoriesAria}
-                aria-expanded={categoriesOpen}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
-                  categoriesOpen || activeGenre !== 'all'
-                    ? 'bg-white/15 text-white'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
-              </button>
-
-              <AnimatePresence>
-                {categoriesOpen && (
-                  <motion.div
-                    initial={{opacity: 0, y: -6, scale: 0.97}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: -4, scale: 0.98}}
-                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                  >
-                    <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                      {copy.categoriesHeading}
-                    </p>
-                    <div className="space-y-0.5">
-                      {genreItems.map((genre) => {
-                        const selected = activeGenre === genre.id;
-                        return (
-                          <button
-                            key={genre.id}
-                            type="button"
-                            onClick={() => {
-                              if (navSection === 'myList') {
-                                setNavSection('home');
-                              }
-                              setActiveGenre(genre.id);
-                              setSearchQuery('');
-                              setCategoriesOpen(false);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer ${
-                              selected
-                                ? 'bg-white text-black font-semibold'
-                                : 'text-white/85 hover:bg-white/10 hover:text-white'
-                            }`}
-                          >
-                            <span>{genre.label}</span>
-                            {selected && <Check className="h-3.5 w-3.5 text-black" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Bookmark / My List Shortcut (Prime Video pattern) */}
-            <button
-              type="button"
-              onClick={() => {
-                setNavSection('myList');
-                setSearchQuery('');
-                setCategoriesOpen(false);
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              aria-label={copy.myListShortcutAria}
-              className={`group flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                navSection === 'myList' && !isSearchMode
-                  ? 'bg-white text-black'
-                  : 'text-white/80 hover:bg-white/10 hover:text-white'
+            {/* Zone 1: Brand + Desktop Navigation */}
+            <div
+              className={`items-center gap-5 lg:gap-7 shrink-0 ${
+                searchOpen ? 'hidden md:flex' : 'flex'
               }`}
             >
-              <Bookmark
-                className={`h-[18px] w-[18px] transition-[fill] duration-150 ${
-                  navSection === 'myList' && !isSearchMode
-                    ? 'fill-current'
-                    : 'group-hover:fill-current'
-                }`}
-                strokeWidth={2}
-              />
-            </button>
-
-            <ProfileHoverMenu
-              language={language}
-              onChangeLanguage={onChangeLanguage}
-              copy={copy.profileMenu}
-              activeAvatarUrl={activeAvatarUrl}
-              activeDisplayName={activeDisplayName}
-              onOpenAccount={onOpenAccount}
-              onOpenMyList={() => {
-                setNavSection('myList');
-                setSearchQuery('');
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              onViewLanding={onViewLanding}
-              onSignOut={onSignOut}
-            />
-          </div>
-        </div>
-
-        {/* Mobile sub-nav strip */}
-        <div
-          className={`no-scrollbar relative z-10 flex md:hidden items-center gap-1 overflow-x-auto px-4 py-2 text-xs font-semibold ${
-            headerSolid || isSearchMode ? 'border-t border-white/10' : ''
-          }`}
-        >
-          {navItems.map((nav) => {
-            const active = navSection === nav.id && !isSearchMode;
-            return (
               <button
-                key={`mobile-${nav.id}`}
                 type="button"
-                aria-current={active ? 'page' : undefined}
                 onClick={() => {
-                  setNavSection(nav.id);
+                  setNavSection('home');
+                  setActiveGenre('all');
                   setSearchQuery('');
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
-                className={`relative cursor-pointer px-3.5 py-1 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 ${
-                  active ? 'text-white' : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
+                aria-label={homeAria}
+                className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              >
+                <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-5 sm:h-6 md:h-7" />
+              </button>
+
+              <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
+                {navItems.map((nav) => {
+                  const active = navSection === nav.id && !isSearchMode;
+                  return (
+                    <button
+                      key={nav.id}
+                      type="button"
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => {
+                        setNavSection(nav.id);
+                        setSearchQuery('');
+                        window.scrollTo({top: 0, behavior: 'smooth'});
+                      }}
+                      className={`relative cursor-pointer px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                        active
+                          ? 'text-white'
+                          : 'text-white/80 hover:text-white hover:bg-white/[0.08]'
+                      }`}
+                    >
+                      <span className="relative z-10">{nav.label}</span>
+                      {active && (
+                        <motion.div
+                          layoutId="catalog-nav-prime-active"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-0 rounded-lg border border-white/[0.18] bg-gradient-to-b from-white/[0.22] via-white/[0.13] to-white/[0.08] shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
+                          initial={false}
+                          transition={{type: 'spring', stiffness: 360, damping: 32}}
+                        >
+                          <span className="absolute inset-0 overflow-hidden rounded-lg">
+                            <span className="absolute inset-0 bg-[radial-gradient(ellipse_68%_60%_at_50%_0%,rgba(255,255,255,0.52)_0%,rgba(255,255,255,0.16)_44%,transparent_76%)]" />
+                          </span>
+                          <span className="absolute -top-[1px] left-1/2 h-[2px] w-9 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white to-transparent opacity-95 blur-[0.5px]" />
+                          <span className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rounded-full bg-white/30 blur-md" />
+                        </motion.div>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Zone 3: Mobile 44px Triggers + Desktop Fluid Search, Categories, My List & Profile */}
+            <div
+              className={`items-center gap-0.5 sm:gap-2 shrink-0 ${
+                searchOpen ? 'hidden md:flex' : 'flex'
+              }`}
+            >
+              {/* Mobile Search Trigger (opens full-width inline bar) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setCategoriesOpen(false);
+                  window.setTimeout(() => mobileSearchInputRef.current?.focus(), 60);
+                }}
+                aria-label={copy.searchOpenAria}
+                aria-expanded={searchOpen}
+                className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              >
+                <Search className="h-[19px] w-[19px]" />
+              </button>
+
+              {/* Desktop Fluid Expanding Search */}
+              <div ref={searchContainerRef} className="hidden md:flex relative items-center">
+                <motion.div
+                  initial={false}
+                  animate={{
+                    width: searchOpen ? 244 : 38,
+                    borderColor: searchOpen
+                      ? 'rgba(255, 255, 255, 0.32)'
+                      : 'rgba(255, 255, 255, 0)',
+                    backgroundColor: searchOpen
+                      ? 'rgba(20, 20, 22, 0.92)'
+                      : 'rgba(0, 0, 0, 0)',
+                  }}
+                  transition={{
+                    width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
+                    borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                    backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                  }}
+                  className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
+                    searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!searchOpen) {
+                        setSearchOpen(true);
+                        setCategoriesOpen(false);
+                        window.setTimeout(() => searchInputRef.current?.focus(), 220);
+                      } else {
+                        searchInputRef.current?.focus();
+                      }
+                    }}
+                    aria-label={copy.searchOpenAria}
+                    aria-expanded={searchOpen}
+                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                  >
+                    <Search className="h-[18px] w-[18px]" />
+                  </button>
+
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      opacity: searchOpen ? 1 : 0,
+                    }}
+                    transition={{
+                      duration: searchOpen ? 0.44 : 0.22,
+                      delay: searchOpen ? 0.16 : 0,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
+                      searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                    }`}
+                  >
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={copy.searchPlaceholder}
+                      tabIndex={searchOpen ? 0 : -1}
+                      className="w-full min-w-0 bg-transparent text-[13px] text-white placeholder:text-white/45 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      tabIndex={searchOpen ? 0 : -1}
+                      onClick={() => {
+                        if (searchQuery) {
+                          setSearchQuery('');
+                          searchInputRef.current?.focus();
+                        } else {
+                          setSearchOpen(false);
+                        }
+                      }}
+                      aria-label={copy.clearSearchAria}
+                      className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </motion.div>
+                </motion.div>
+              </div>
+
+              {/* Categories 9-dot Grid Shortcut (Bottom Sheet on mobile, popover on sm+) */}
+              <div ref={categoriesRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCategoriesOpen((prev) => !prev)}
+                  aria-label={copy.categoriesAria}
+                  aria-expanded={categoriesOpen}
+                  className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                    categoriesOpen || activeGenre !== 'all'
+                      ? 'bg-white/15 text-white'
+                      : 'text-white/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
+                </button>
+
+                <AnimatePresence>
+                  {categoriesOpen && (
+                    <>
+                      <motion.div
+                        aria-hidden="true"
+                        initial={{opacity: 0}}
+                        animate={{opacity: 1}}
+                        exit={{opacity: 0}}
+                        transition={{duration: 0.16}}
+                        onClick={() => setCategoriesOpen(false)}
+                        className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm sm:hidden"
+                      />
+                      <motion.div
+                        initial={{opacity: 0, y: 20, scale: 0.99}}
+                        animate={{opacity: 1, y: 0, scale: 1}}
+                        exit={{opacity: 0, y: 16, scale: 0.99}}
+                        transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-6 pb-safe sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-56 sm:rounded-2xl sm:border sm:border-white/[0.08] sm:bg-[#141416]/[0.86] sm:p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)] sm:shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25 sm:hidden"
+                        />
+                        <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                          {copy.categoriesHeading}
+                        </p>
+                        <div className="space-y-1 sm:space-y-0.5">
+                          {genreItems.map((genre) => {
+                            const selected = activeGenre === genre.id;
+                            return (
+                              <button
+                                key={genre.id}
+                                type="button"
+                                onClick={() => {
+                                  if (navSection === 'myList') {
+                                    setNavSection('home');
+                                  }
+                                  setActiveGenre(genre.id);
+                                  setSearchQuery('');
+                                  setCategoriesOpen(false);
+                                }}
+                                className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2.5 sm:px-2.5 sm:py-2 text-left text-[15px] sm:text-[13px] transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-white text-black font-semibold'
+                                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                                }`}
+                              >
+                                <span>{genre.label}</span>
+                                {selected && <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-black" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Bookmark / My List Shortcut (Desktop; on mobile this lives in MobileBottomNav) */}
+              <button
+                type="button"
+                onClick={() => {
+                  setNavSection('myList');
+                  setSearchQuery('');
+                  setCategoriesOpen(false);
+                  window.scrollTo({top: 0, behavior: 'smooth'});
+                }}
+                aria-label={copy.myListShortcutAria}
+                className={`hidden md:flex group h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+                  navSection === 'myList' && !isSearchMode
+                    ? 'bg-white text-black'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <span className="relative z-10">{nav.label}</span>
-                {active && (
-                  <motion.div
-                    layoutId="catalog-nav-mobile-prime-active"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-0 rounded-lg border border-white/[0.18] bg-gradient-to-b from-white/[0.22] via-white/[0.13] to-white/[0.08]"
-                    initial={false}
-                    transition={{type: 'spring', stiffness: 360, damping: 32}}
-                  >
-                    <span className="absolute inset-0 overflow-hidden rounded-lg">
-                      <span className="absolute inset-0 bg-[radial-gradient(ellipse_68%_60%_at_50%_0%,rgba(255,255,255,0.5)_0%,rgba(255,255,255,0.14)_44%,transparent_76%)]" />
-                    </span>
-                    <span className="absolute -top-[1px] left-1/2 h-[1.5px] w-7 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white to-transparent opacity-95" />
-                  </motion.div>
-                )}
+                <Bookmark
+                  className={`h-[18px] w-[18px] transition-[fill] duration-150 ${
+                    navSection === 'myList' && !isSearchMode
+                      ? 'fill-current'
+                      : 'group-hover:fill-current'
+                  }`}
+                  strokeWidth={2}
+                />
               </button>
-            );
-          })}
-        </div>
+
+              <ProfileHoverMenu
+                language={language}
+                onChangeLanguage={onChangeLanguage}
+                copy={copy.profileMenu}
+                activeAvatarUrl={activeAvatarUrl}
+                activeDisplayName={activeDisplayName}
+                onOpenAccount={onOpenAccount}
+                onOpenMyList={() => {
+                  setNavSection('myList');
+                  setSearchQuery('');
+                  window.scrollTo({top: 0, behavior: 'smooth'});
+                }}
+                onViewLanding={onViewLanding}
+                onSignOut={onSignOut}
+              />
+            </div>
+          </div>
         </div>
       </header>
 
       {/* Main Catalog Stage */}
-      <main className="pb-20">
+      <main className="pb-24 md:pb-20">
         {isSearchMode ? (
-          <section className="w-full px-4 pt-28 sm:px-6 sm:pt-32 md:px-7">
-            <div className="mb-6 flex items-center justify-between gap-4">
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+          <section className="w-full px-4 pt-20 sm:px-6 sm:pt-28 md:px-7">
+            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-4">
+              <h1 className="font-display text-lg sm:text-2xl font-bold text-white min-w-0 truncate">
                 {copy.searchResultsPrefix}{' '}
                 <span className="text-white">&ldquo;{searchQuery.trim()}&rdquo;</span>
               </h1>
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-xs font-medium text-white/65 hover:text-white cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 px-2 text-xs sm:text-sm font-medium text-white/70 hover:text-white shrink-0 cursor-pointer"
               >
                 {copy.clearFiltersButton}
               </button>
             </div>
 
             {isSearching ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {Array.from({length: 8}).map((_, idx) => (
                   <div
                     key={idx}
@@ -1542,13 +1583,13 @@ export function CatalogScreen({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="mt-5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-white/90 cursor-pointer"
+                  className="mt-5 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
                 >
                   {copy.clearFiltersButton}
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {searchResults.map((item) => (
                   <LandscapeTitleCard
                     key={item.id}
@@ -1573,18 +1614,18 @@ export function CatalogScreen({
           </section>
         ) : isLoading ? (
           <div>
-            <div className="px-4 pt-16 sm:px-6 sm:pt-[70px] md:px-7">
-              <div className="t-card-skeleton h-[70vh] min-h-[480px] max-h-[760px] sm:h-[76vh] w-full rounded-2xl sm:rounded-[26px] border border-white/10" />
+            <div className="px-3 pt-[58px] sm:px-6 sm:pt-[70px] md:px-7">
+              <div className="t-card-skeleton h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full rounded-2xl sm:rounded-[26px] border border-white/10" />
             </div>
-            <div className="mt-8 space-y-8 px-4 sm:px-6 md:px-7">
+            <div className="mt-7 sm:mt-8 space-y-8 px-4 sm:px-6 md:px-7">
               {Array.from({length: 3}).map((_, rowIdx) => (
                 <div key={rowIdx} className="space-y-3">
                   <div className="t-card-skeleton h-6 w-48 rounded-md" />
-                  <div className="flex gap-4 overflow-hidden">
+                  <div className="flex gap-3 sm:gap-4 overflow-hidden">
                     {Array.from({length: 5}).map((_, cardIdx) => (
                       <div
                         key={cardIdx}
-                        className="t-card-skeleton aspect-[16/10] w-[260px] shrink-0 rounded-xl"
+                        className="t-card-skeleton aspect-[16/10] w-[68vw] min-w-[208px] max-w-[268px] sm:w-[276px] md:w-[296px] shrink-0 rounded-xl"
                       />
                     ))}
                   </div>
@@ -1593,26 +1634,46 @@ export function CatalogScreen({
             </div>
           </div>
         ) : hasError ? (
-          <section className="mx-auto flex max-w-xl flex-col items-center justify-center px-6 pt-40 text-center">
+          <section className="mx-auto flex max-w-xl flex-col items-center justify-center px-6 pt-32 sm:pt-40 text-center">
             <Film className="h-10 w-10 text-white/65" />
             <p className="mt-4 text-base text-white/80">{copy.catalogUnavailable}</p>
             <button
               type="button"
               onClick={() => setReloadTick((prev) => prev + 1)}
-              className="mt-6 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
+              className="mt-6 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
             >
               {copy.retryLoad}
             </button>
           </section>
         ) : (
           <>
-            {/* Auto-advancing Framed Cinema Hero Billboard */}
+            {/* Auto-advancing + Touch-Swipeable Framed Cinema Hero Billboard */}
             {activeFeatured && navSection !== 'myList' && (
-              <div className="px-4 pt-16 sm:px-6 sm:pt-[70px] md:px-7">
+              <div className="px-3 pt-[58px] sm:px-6 sm:pt-[70px] md:px-7">
                 <section
                   onMouseEnter={() => setHeroPaused(true)}
                   onMouseLeave={() => setHeroPaused(false)}
-                  className="relative flex h-[70vh] min-h-[480px] max-h-[760px] sm:h-[76vh] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-8 pt-10 sm:pb-11 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
+                  onTouchStart={(e) => {
+                    heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+                    setHeroPaused(true);
+                  }}
+                  onTouchEnd={(e) => {
+                    const startX = heroTouchStartXRef.current;
+                    heroTouchStartXRef.current = null;
+                    setHeroPaused(false);
+                    if (startX === null || spotlightPool.length <= 1) return;
+                    const endX = e.changedTouches[0]?.clientX ?? startX;
+                    const deltaX = endX - startX;
+                    if (Math.abs(deltaX) < 42) return;
+                    if (deltaX < 0) {
+                      setFeaturedIndex((prev) => (prev + 1) % spotlightPool.length);
+                    } else {
+                      setFeaturedIndex(
+                        (prev) => (prev - 1 + spotlightPool.length) % spotlightPool.length,
+                      );
+                    }
+                  }}
+                  className="relative flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-5 pt-8 sm:pb-11 sm:pt-10 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
                 >
                   <AnimatePresence mode="sync">
                     {heroBackdrop ? (
@@ -1636,148 +1697,156 @@ export function CatalogScreen({
                     ) : null}
                   </AnimatePresence>
 
-                  {/* Soft bottom-left contrast scrims preserving vivid photography */}
+                  {/* Soft bottom-left + bottom portrait contrast scrims preserving vivid photography */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 via-42% to-transparent"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 via-36% to-transparent"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-45% sm:from-black/75 sm:via-black/25 sm:via-36% to-transparent"
                   />
 
-                  <div className="relative z-10 flex w-full items-end justify-between gap-6 px-6 sm:px-10 md:px-12">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeFeatured.id}
-                      initial={{opacity: 0, y: 10}}
-                      animate={{opacity: 1, y: 0}}
-                      exit={{opacity: 0, y: -6}}
-                      transition={{duration: 0.55, ease: [0.22, 1, 0.36, 1]}}
-                      className="max-w-xl"
-                    >
-                      <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                        {copy.featuredEyebrow}
-                      </p>
-
-                      <h1 className="sr-only">{heroTitle}</h1>
-
-                      {heroLogoUrl ? (
-                        <div className="mt-3">
-                          <img
-                            src={heroLogoUrl}
-                            alt={heroTitle}
-                            referrerPolicy="no-referrer"
-                            onError={() => setHeroLogoError(true)}
-                            className="max-h-24 sm:max-h-32 max-w-[280px] sm:max-w-[420px] w-auto object-contain object-left select-none drop-shadow-[0_8px_32px_rgba(0,0,0,0.95)]"
-                          />
-                        </div>
-                      ) : (
-                        <div className="t-card-skeleton mt-3 h-20 sm:h-24 w-56 sm:w-72 rounded-xl border border-white/10" />
-                      )}
-
-                      {/* Unboxed tabular metadata */}
-                      {heroMetaParts.length > 0 && (
-                        <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-white/85 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                          {heroMetaParts.map((part, idx) => {
-                            const isVote =
-                              typeof heroVote === 'number' &&
-                              heroVote > 0 &&
-                              part === heroVote.toFixed(1);
-                            return (
-                              <span
-                                key={`${part}-${idx}`}
-                                className="inline-flex items-center gap-1.5"
-                              >
-                                {idx > 0 && (
-                                  <span aria-hidden="true" className="text-white/40">
-                                    ·
-                                  </span>
-                                )}
-                                {isVote && (
-                                  <Star className="h-3.5 w-3.5 fill-white text-white" />
-                                )}
-                                <span
-                                  className={
-                                    part === heroRating ? 'font-semibold text-white' : ''
-                                  }
-                                >
-                                  {part}
-                                </span>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {heroSynopsis && (
-                        <p className="mt-3.5 line-clamp-3 max-w-lg text-sm sm:text-[15px] leading-relaxed text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
-                          {heroSynopsis}
+                  <div className="relative z-10 flex w-full flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-6 px-4 sm:px-10 md:px-12">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeFeatured.id}
+                        initial={{opacity: 0, y: 10}}
+                        animate={{opacity: 1, y: 0}}
+                        exit={{opacity: 0, y: -6}}
+                        transition={{duration: 0.55, ease: [0.22, 1, 0.36, 1]}}
+                        className="w-full max-w-xl"
+                      >
+                        <p className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                          {copy.featuredEyebrow}
                         </p>
-                      )}
 
-                      <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                        <button
-                          type="button"
-                          onClick={() => onPlayTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-2.5 text-sm font-semibold tracking-wide text-black shadow-[0_6px_22px_rgba(0,0,0,0.35)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.02] hover:bg-white/90 hover:shadow-[0_8px_28px_rgba(0,0,0,0.45)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
-                        >
-                          <Play className="h-4 w-4 fill-current" />
-                          <span>{copy.watchNow}</span>
-                        </button>
+                        <h1 className="sr-only">{heroTitle}</h1>
 
-                        <button
-                          type="button"
-                          onClick={() => onSelectTitle(activeFeatured)}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.2] px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/30 hover:bg-white/[0.28] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
-                        >
-                          <Info className="h-4 w-4" />
-                          <span>{copy.moreInfo}</span>
-                        </button>
+                        {heroLogoUrl ? (
+                          <div className="mt-2 sm:mt-3">
+                            <img
+                              src={heroLogoUrl}
+                              alt={heroTitle}
+                              referrerPolicy="no-referrer"
+                              onError={() => setHeroLogoError(true)}
+                              className="max-h-16 sm:max-h-32 max-w-[78vw] sm:max-w-[420px] w-auto object-contain object-left select-none drop-shadow-[0_8px_32px_rgba(0,0,0,0.95)]"
+                            />
+                          </div>
+                        ) : heroLogoError ? (
+                          <p className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
+                            {heroTitle}
+                          </p>
+                        ) : (
+                          <div className="t-card-skeleton mt-2 sm:mt-3 h-14 sm:h-24 w-48 sm:w-72 rounded-xl border border-white/10" />
+                        )}
 
-                        <button
-                          type="button"
-                          onClick={() => onToggleMyList(activeFeatured)}
-                          aria-label={featuredInList ? copy.addedToList : copy.addToList}
-                          title={featuredInList ? copy.addedToList : copy.addToList}
-                          className={`flex h-10 w-10 items-center justify-center rounded-xl border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                            featuredInList
-                              ? 'border-white bg-white text-black'
-                              : 'border-white/15 bg-white/[0.2] text-white hover:border-white/30 hover:bg-white/[0.28]'
-                          }`}
-                        >
-                          {featuredInList ? (
-                            <Check className="h-4 w-4" />
-                          ) : (
-                            <Plus className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
+                        {/* Unboxed tabular metadata */}
+                        {heroMetaParts.length > 0 && (
+                          <div className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-white/85 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                            {heroMetaParts.map((part, idx) => {
+                              const isVote =
+                                typeof heroVote === 'number' &&
+                                heroVote > 0 &&
+                                part === heroVote.toFixed(1);
+                              return (
+                                <span
+                                  key={`${part}-${idx}`}
+                                  className="inline-flex items-center gap-1.5"
+                                >
+                                  {idx > 0 && (
+                                    <span aria-hidden="true" className="text-white/40">
+                                      ·
+                                    </span>
+                                  )}
+                                  {isVote && (
+                                    <Star className="h-3.5 w-3.5 fill-white text-white" />
+                                  )}
+                                  <span
+                                    className={
+                                      part === heroRating ? 'font-semibold text-white' : ''
+                                    }
+                                  >
+                                    {part}
+                                  </span>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
 
-                  {/* Minimal progress indicators only (no left/right arrows) */}
-                  {spotlightPool.length > 1 && (
-                    <div className="hidden sm:flex items-center gap-1.5 shrink-0 pb-1">
-                      {spotlightPool.map((spot, idx) => {
-                        const isCurrent = idx === safeFeaturedIndex;
-                        return (
+                        {heroSynopsis && (
+                          <p className="mt-2.5 sm:mt-3.5 line-clamp-2 sm:line-clamp-3 max-w-lg text-[13.5px] sm:text-[15px] leading-relaxed text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+                            {heroSynopsis}
+                          </p>
+                        )}
+
+                        <div className="mt-4 sm:mt-5 flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
                           <button
-                            key={spot.id}
                             type="button"
-                            onClick={() => setFeaturedIndex(idx)}
-                            aria-label={spot.title}
-                            className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
-                              isCurrent
-                                ? 'w-7 bg-white'
-                                : 'w-2.5 bg-white/30 hover:bg-white/60'
+                            onClick={() => onPlayTitle(activeFeatured)}
+                            className="inline-flex min-h-[46px] sm:min-h-0 flex-1 min-w-[132px] sm:flex-none items-center justify-center gap-2 rounded-xl bg-white px-5 sm:px-6 py-2.5 text-sm font-semibold tracking-wide text-black shadow-[0_6px_22px_rgba(0,0,0,0.35)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.02] hover:bg-white/90 hover:shadow-[0_8px_28px_rgba(0,0,0,0.45)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                          >
+                            <Play className="h-4 w-4 fill-current" />
+                            <span>{copy.watchNow}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onSelectTitle(activeFeatured)}
+                            className="inline-flex min-h-[46px] sm:min-h-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.2] px-4 sm:px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/30 hover:bg-white/[0.28] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                          >
+                            <Info className="h-4 w-4 shrink-0" />
+                            <span>{copy.moreInfo}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onToggleMyList(activeFeatured)}
+                            aria-label={featuredInList ? copy.addedToList : copy.addToList}
+                            title={featuredInList ? copy.addedToList : copy.addToList}
+                            className={`flex h-[46px] w-[46px] sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                              featuredInList
+                                ? 'border-white bg-white text-black'
+                                : 'border-white/15 bg-white/[0.2] text-white hover:border-white/30 hover:bg-white/[0.28]'
                             }`}
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                          >
+                            {featuredInList ? (
+                              <Check className="h-4 w-4" />
+                            ) : (
+                              <Plus className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+
+                    {/* Minimal slide indicators (visible on mobile and desktop) */}
+                    {spotlightPool.length > 1 && (
+                      <div className="flex items-center justify-center sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0 sm:pb-1">
+                        {spotlightPool.map((spot, idx) => {
+                          const isCurrent = idx === safeFeaturedIndex;
+                          return (
+                            <button
+                              key={spot.id}
+                              type="button"
+                              onClick={() => setFeaturedIndex(idx)}
+                              aria-label={spot.title}
+                              className="flex min-h-[28px] items-center px-0.5 cursor-pointer"
+                            >
+                              <span
+                                className={`block h-1 rounded-full transition-all duration-300 ${
+                                  isCurrent
+                                    ? 'w-7 bg-white'
+                                    : 'w-2.5 bg-white/30 hover:bg-white/60'
+                                }`}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </section>
               </div>
             )}
@@ -1785,11 +1854,11 @@ export function CatalogScreen({
             {/* Genre Filter Bar */}
             <div
               className={`w-full px-4 sm:px-6 md:px-7 ${
-                navSection === 'myList' || !activeFeatured ? 'pt-28 sm:pt-32' : 'mt-5 sm:mt-6'
+                navSection === 'myList' || !activeFeatured ? 'pt-20 sm:pt-28' : 'mt-4 sm:mt-6'
               } relative z-20`}
             >
               {navSection === 'myList' && (
-                <h1 className="mb-4 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                <h1 className="mb-3 sm:mb-4 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                   {copy.nav.myList}
                 </h1>
               )}
@@ -1797,7 +1866,7 @@ export function CatalogScreen({
               <div
                 role="tablist"
                 aria-label={copy.genresLabel}
-                className="no-scrollbar flex items-center gap-5 overflow-x-auto border-b border-white/10 pb-2.5"
+                className="no-scrollbar flex items-center gap-5 overflow-x-auto border-b border-white/10"
               >
                 {genreItems.map((genre) => {
                   const selected = activeGenre === genre.id;
@@ -1808,13 +1877,13 @@ export function CatalogScreen({
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setActiveGenre(genre.id)}
-                      className={`relative pb-1 text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        selected ? 'text-white font-semibold' : 'text-white/55 hover:text-white/90'
+                      className={`relative flex min-h-[44px] sm:min-h-0 items-center pb-0 sm:pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        selected ? 'text-white font-semibold' : 'text-white/60 hover:text-white/90'
                       }`}
                     >
                       <span>{genre.label}</span>
                       {selected && (
-                        <span className="absolute inset-x-0 -bottom-2.5 h-0.5 bg-white" />
+                        <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white" />
                       )}
                     </button>
                   );
@@ -1823,7 +1892,7 @@ export function CatalogScreen({
             </div>
 
             {/* Catalog Content Area */}
-            <div className="mt-8 space-y-10">
+            <div className="mt-6 sm:mt-8 space-y-8 sm:space-y-10">
               {navSection === 'myList' ? (
                 filteredMyListRow.length === 0 ? (
                   <div className="mx-auto max-w-xl px-5 py-16 text-center">
@@ -1837,13 +1906,13 @@ export function CatalogScreen({
                         setNavSection('home');
                         setActiveGenre('all');
                       }}
-                      className="mt-6 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
+                      className="mt-6 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
                     >
                       {copy.exploreCatalogButton}
                     </button>
                   </div>
                 ) : (
-                  <div className="grid w-full grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
+                  <div className="grid w-full grid-cols-1 gap-3.5 sm:gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
                     {filteredMyListRow.map((item) => (
                       <LandscapeTitleCard
                         key={item.id}
@@ -1872,13 +1941,13 @@ export function CatalogScreen({
                     <button
                       type="button"
                       onClick={() => setActiveGenre('all')}
-                      className="mt-4 rounded-full bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-white/90 cursor-pointer"
+                      className="mt-4 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
                     >
                       {copy.clearFiltersButton}
                     </button>
                   </div>
                 ) : (
-                  <div className="grid w-full grid-cols-1 gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
+                  <div className="grid w-full grid-cols-1 gap-3.5 sm:gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
                     {activeGenreGridItems.map((item) => (
                       <LandscapeTitleCard
                         key={item.id}
@@ -1934,6 +2003,18 @@ export function CatalogScreen({
           </>
         )}
       </main>
+
+      <MobileBottomNav
+        activeSection={isSearchMode ? null : navSection}
+        labels={copy.nav}
+        onSelectSection={(section) => {
+          setNavSection(section);
+          setSearchQuery('');
+          setSearchOpen(false);
+          setCategoriesOpen(false);
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        }}
+      />
     </div>
   );
 }

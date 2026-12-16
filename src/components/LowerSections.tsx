@@ -317,28 +317,28 @@ function TrendingPosterCard({
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl cursor-pointer hover:z-10 ${
+      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer hover:z-10 ${
         showRank
           ? isDoubleDigit
-            ? 'w-[208px] sm:w-[244px] md:w-[258px] lg:w-[264px] pl-10 sm:pl-11'
-            : 'w-[194px] sm:w-[228px] md:w-[240px] lg:w-[244px] pl-6'
-          : 'w-[174px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
+            ? 'w-[178px] pl-8 sm:w-[244px] md:w-[258px] lg:w-[264px] sm:pl-11'
+            : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] lg:w-[244px] sm:pl-6'
+          : 'w-[156px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
       }`}
     >
       <div className="relative aspect-[7/10] w-full">
         {/* Expanding poster surface only: keeps text & rank SVG unscaled and pixel-crisp */}
-        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] group-active:scale-[0.99]">
+        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:scale-[1.045] group-active:scale-[0.99]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 z-10"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:opacity-100 z-10"
           />
 
-          <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
+          <div className="relative h-full w-full overflow-hidden rounded-xl sm:rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
             <TmdbImage
               src={item.poster}
               fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
               category="poster"
-              sizes="(max-width: 639px) 208px, (max-width: 1023px) 244px, 264px"
+              sizes="(max-width: 639px) 164px, (max-width: 1023px) 244px, 264px"
               alt={item.title}
               className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
               fallback={
@@ -361,15 +361,15 @@ function TrendingPosterCard({
 
         {/* Unscaled 1:1 pixel-crisp title & genre gliding along with the expanding bottom edge */}
         <div
-          className={`pointer-events-none absolute bottom-3.5 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-[6px] group-active:translate-y-0 ${
+          className={`pointer-events-none absolute bottom-3 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:translate-y-[6px] group-active:translate-y-0 ${
             showRank
               ? isDoubleDigit
-                ? 'left-16 right-3.5 sm:left-[72px]'
-                : 'left-12 right-3.5 sm:left-14'
-              : 'inset-x-3.5'
+                ? 'left-14 right-3 sm:left-[72px]'
+                : 'left-11 right-3 sm:left-14'
+              : 'inset-x-3'
           }`}
         >
-          <p className="font-display text-sm sm:text-[15px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
+          <p className="font-display text-[13px] sm:text-[15px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
             {item.title}
           </p>
           <p className="mt-0.5 text-[11px] sm:text-xs text-white/75 [text-shadow:0_1px_6px_rgba(0,0,0,0.95)] truncate">
@@ -383,10 +383,10 @@ function TrendingPosterCard({
         <svg
           viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2.5 sm:bottom-3 z-30 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-x-[5px] group-hover:translate-y-[6px] group-active:translate-x-0 group-active:translate-y-0 ${
+          className={`pointer-events-none absolute bottom-2 sm:bottom-3 z-30 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:-translate-x-[5px] sm:group-hover:translate-y-[6px] group-active:translate-x-0 group-active:translate-y-0 ${
             isDoubleDigit
-              ? '-left-1.5 sm:-left-1 h-[96px] w-[98px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
-              : '-left-1 sm:-left-0.5 h-[102px] w-[76px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
+              ? '-left-0.5 sm:-left-1 h-[76px] w-[80px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
+              : '-left-0.5 sm:-left-0.5 h-[78px] w-[60px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
           }`}
         >
           <defs>
@@ -695,11 +695,11 @@ export function LowerSections({
         </svg>
       </div>
 
-      <div className="mx-auto max-w-[1280px] px-6 sm:px-10 md:px-12 pb-20">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-10 md:px-12 pb-20">
         {/* 1. Promotional Banner */}
         <section aria-label={landing.promoTitle} className="below-fold-section pt-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-6 py-5 sm:px-8 sm:py-5 transition-colors duration-300 hover:border-[#E50914]/80">
-            <div className="flex items-center gap-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-5 py-5 sm:px-8 sm:py-5 transition-colors duration-300 hover:border-[#E50914]/80">
+            <div className="flex items-center gap-4 sm:gap-5">
               <PromoPopcornPassIllustration />
               <div>
                 <h2 className="font-display text-lg sm:text-xl font-bold text-white [text-wrap:balance]">
@@ -712,7 +712,7 @@ export function LowerSections({
             <button
               type="button"
               onClick={onOpenPlans}
-              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+              className="inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
             >
               {landing.promoCta}
             </button>
@@ -720,9 +720,9 @@ export function LowerSections({
         </section>
 
         {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
-        <section id="kinoo-trending" className="mt-14 sm:mt-16 scroll-mt-10">
+        <section id="kinoo-trending" className="mt-12 sm:mt-16 scroll-mt-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
                 {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
               </h2>
@@ -747,7 +747,7 @@ export function LowerSections({
                             setMediaFilter(filterKey);
                           }
                         }}
-                        className={`rounded-full px-3.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-200 cursor-pointer ${
+                        className={`min-h-[38px] sm:min-h-0 rounded-full px-3.5 py-1.5 sm:py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-200 cursor-pointer ${
                           active
                             ? 'bg-gradient-to-b from-[#FF1F27] to-[#CC0710] text-white shadow-[0_0_16px_rgba(229,9,20,0.35)]'
                             : 'text-white/65 hover:text-white'
@@ -822,18 +822,18 @@ export function LowerSections({
                     animate="animate"
                     exit="exit"
                     aria-busy="true"
-                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-4 sm:gap-5 overflow-hidden pt-4 pb-8 pl-3 pr-5 sm:pr-6"
+                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-3 sm:gap-5 overflow-hidden pt-4 pb-8 pl-3 pr-4 sm:pr-6"
                   >
                     {Array.from({length: 6}).map((_, idx) => (
                       <div
                         key={idx}
                         className={`shrink-0 ${
                           isSearching
-                            ? 'w-[174px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
-                            : 'w-[194px] sm:w-[228px] md:w-[240px] lg:w-[244px] pl-6'
+                            ? 'w-[156px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
+                            : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] lg:w-[244px] sm:pl-6'
                         }`}
                       >
-                        <div className="t-card-skeleton aspect-[7/10] w-full rounded-2xl border border-[#7c1216]/40 p-3.5 flex flex-col justify-end">
+                        <div className="t-card-skeleton aspect-[7/10] w-full rounded-xl sm:rounded-2xl border border-[#7c1216]/40 p-3.5 flex flex-col justify-end">
                           <div className="h-3.5 w-3/4 rounded bg-white/10" />
                           <div className="mt-1.5 h-2.5 w-1/2 rounded bg-white/[0.06]" />
                         </div>
@@ -854,7 +854,7 @@ export function LowerSections({
                       <button
                         type="button"
                         onClick={() => setTmdbReloadTick((prev) => prev + 1)}
-                        className="rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914]/20 cursor-pointer"
+                        className="min-h-[44px] rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914]/20 cursor-pointer"
                       >
                         {landing.retryLoad}
                       </button>
@@ -869,7 +869,7 @@ export function LowerSections({
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="no-scrollbar -mt-2 -mb-4 flex items-stretch gap-4 sm:gap-5 overflow-x-auto pt-4 pb-8 pl-3 pr-5 sm:pr-6 scroll-smooth"
+                    className="mobile-snap-rail no-scrollbar -mt-2 -mb-4 flex items-stretch gap-3 sm:gap-5 overflow-x-auto pt-4 pb-8 pl-3 pr-4 sm:pr-6 scroll-smooth [&>*]:snap-start"
                   >
                     {displayedItems.map((item) => (
                       <TrendingPosterCard
@@ -948,9 +948,9 @@ export function LowerSections({
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq((prev) => (prev === idx ? null : idx))}
-                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E50914]"
+                    className="flex min-h-[54px] w-full items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E50914]"
                   >
-                    <span className="font-display text-base sm:text-lg font-semibold text-white">
+                    <span className="font-display text-[15px] sm:text-lg font-semibold text-white">
                       {faq.question}
                     </span>
                     <Plus
@@ -971,7 +971,7 @@ export function LowerSections({
                         style={{transformOrigin: 'top'}}
                         className="overflow-hidden"
                       >
-                        <div className="border-t border-white/10 px-6 pb-5 pt-4 text-sm sm:text-base leading-relaxed text-white/75">
+                        <div className="border-t border-white/10 px-4 pb-4 pt-3.5 sm:px-6 sm:pb-5 sm:pt-4 text-sm sm:text-base leading-relaxed text-white/75">
                           {faq.answer}
                         </div>
                       </motion.div>
@@ -1047,13 +1047,13 @@ export function LowerSections({
             </a>
           </p>
 
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs sm:text-[13px]">
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 text-xs sm:text-[13px]">
             {landing.footerLinks.map((link) => (
               <button
                 key={link.label}
                 type="button"
                 onClick={() => handleFooterAction(link.action, link.infoText)}
-                className="text-left text-white/60 underline underline-offset-4 hover:text-white transition-colors cursor-pointer"
+                className="min-h-[44px] sm:min-h-[38px] text-left text-white/65 underline underline-offset-4 hover:text-white transition-colors cursor-pointer"
               >
                 {link.label}
               </button>
@@ -1073,7 +1073,7 @@ export function LowerSections({
                 <button
                   type="button"
                   onClick={() => setFooterInfo(null)}
-                  className="shrink-0 font-medium text-[#ff4d55] hover:text-white transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] px-2 shrink-0 font-medium text-[#ff4d55] hover:text-white transition-colors cursor-pointer"
                 >
                   OK
                 </button>
@@ -1088,7 +1088,7 @@ export function LowerSections({
               onClick={() => setFooterLangOpen((prev) => !prev)}
               aria-label={languageAria}
               aria-expanded={footerLangOpen}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
+              className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
             >
               <Languages className="h-4 w-4 text-white/80" />
               <span>{currentLangLabel}</span>

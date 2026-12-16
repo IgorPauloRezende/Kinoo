@@ -120,7 +120,7 @@ function NetflixFloatingField({
           type="button"
           onClick={trailingToggle.onToggle}
           aria-label={trailingToggle.shown ? trailingToggle.hideAria : trailingToggle.showAria}
-          className="absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded text-white/55 transition-colors hover:text-white cursor-pointer"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded text-white/55 transition-colors hover:text-white cursor-pointer"
         >
           {trailingToggle.shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -798,12 +798,12 @@ export function LoginModal({
           </div>
 
           {/* Netflix-style Top Header Bar */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-6 py-4 sm:px-12 sm:py-6">
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-4 py-3.5 pt-safe sm:px-12 sm:py-6">
             <button
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="inline-flex items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <KinooWordmark className="h-7 w-auto sm:h-9" />
             </button>
@@ -812,7 +812,7 @@ export function LoginModal({
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />
             </button>

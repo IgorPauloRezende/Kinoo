@@ -753,7 +753,7 @@ export function SubscribeModal({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.26, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 overflow-y-auto backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-3.5 py-5 sm:px-4 sm:py-6 overflow-y-auto backdrop-blur-md"
           onClick={(e) => {
             if (e.target === e.currentTarget) resetAndClose();
           }}
@@ -763,13 +763,13 @@ export function SubscribeModal({
             animate={{opacity: 1, scale: 1, y: 0}}
             exit={{opacity: 0, scale: 0.95, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-lg rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-6 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
+            className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-5 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)] pb-safe"
           >
             <button
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

@@ -263,29 +263,29 @@ export function TitlePreviewModal({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 px-4 py-6 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/84 p-0 sm:items-center sm:px-4 sm:py-6 backdrop-blur-md"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
         >
           <motion.div
-            initial={{opacity: 0, scale: 0.93, y: 20}}
+            initial={{opacity: 0, scale: 0.96, y: 28}}
             animate={{opacity: 1, scale: 1, y: 0}}
-            exit={{opacity: 0, scale: 0.96, y: 12}}
+            exit={{opacity: 0, scale: 0.97, y: 18}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-[680px] overflow-hidden rounded-3xl border border-white/[0.12] bg-[#0b0b0c] shadow-[0_28px_90px_rgba(0,0,0,0.9)]"
+            className="relative max-h-[92dvh] w-full max-w-[680px] overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-[#0b0b0c] shadow-[0_28px_90px_rgba(0,0,0,0.9)] sm:max-h-[90dvh] sm:rounded-3xl"
           >
             <button
               type="button"
               onClick={onClose}
               aria-label={closeAria}
-              className="absolute right-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white/85 backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-white/50 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
+              className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 z-30 flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-[transform,border-color,background-color,color] duration-200 hover:border-white/50 hover:bg-black/85 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4.5 w-4.5 sm:h-4 sm:w-4" />
             </button>
 
             {/* Full-bleed atmospheric backdrop or chrome-free cinema trailer */}
-            <div className="relative h-[250px] sm:h-[340px] w-full overflow-hidden bg-[#0e0e10]">
+            <div className="relative h-[220px] sm:h-[340px] w-full overflow-hidden bg-[#0e0e10]">
               {showTrailer && trailerKey ? (
                 <div className="relative h-full w-full overflow-hidden bg-black">
                   <iframe
@@ -333,7 +333,7 @@ export function TitlePreviewModal({
                     </AnimatePresence>
                   </button>
 
-                  <div className="absolute bottom-3.5 left-4 z-20 flex items-center gap-2">
+                  <div className="absolute bottom-3 left-3.5 sm:bottom-3.5 sm:left-4 z-20 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -341,7 +341,7 @@ export function TitlePreviewModal({
                         toggleTrailerPlay();
                       }}
                       aria-label={isTrailerPaused ? controlLabels.play : controlLabels.pause}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                      className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
                     >
                       {isTrailerPaused ? (
                         <Play className="h-4 w-4 fill-current translate-x-0.5" />
@@ -357,7 +357,7 @@ export function TitlePreviewModal({
                         toggleTrailerMute();
                       }}
                       aria-label={isTrailerMuted ? controlLabels.unmute : controlLabels.mute}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
+                      className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/90 backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-black/90 hover:text-white active:scale-90 cursor-pointer"
                     >
                       {isTrailerMuted ? (
                         <VolumeX className="h-4 w-4" />
@@ -414,8 +414,8 @@ export function TitlePreviewModal({
 
             {/* Overlapping content zone; starts directly in CardResize skeleton on Frame 0 until logo artwork is ready */}
             <div
-              className={`relative z-20 px-6 pb-7 sm:px-9 sm:pb-9 ${
-                showTrailer ? 'pt-5' : '-mt-24 sm:-mt-28'
+              className={`relative z-20 px-5 pb-6 pb-safe sm:px-9 sm:pb-9 ${
+                showTrailer ? 'pt-4 sm:pt-5' : '-mt-20 sm:-mt-28'
               }`}
             >
               <CardResizeShell>

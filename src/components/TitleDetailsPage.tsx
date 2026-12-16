@@ -41,6 +41,7 @@ import {
   type WatchProgressUpdate,
 } from '../lib/watchHistory';
 import {KinooScrollLogo, KinooWordmark} from './KinooWordmark';
+import {MobileBottomNav} from './MobileBottomNav';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
 
@@ -144,6 +145,7 @@ export function TitleDetailsPage({
   const seasonMenuRef = useRef<HTMLDivElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const categoriesRef = useRef<HTMLDivElement | null>(null);
 
   const myListIds = useMemo(() => new Set(myList.map((entry) => entry.id)), [myList]);
@@ -179,8 +181,10 @@ export function TitleDetailsPage({
         searchContainerRef.current &&
         !searchContainerRef.current.contains(e.target as Node)
       ) {
-        if (!searchQuery.trim()) setSearchOpen(false);
-        setSearchResults([]);
+        if (!searchQuery.trim() && window.innerWidth >= 768) {
+          setSearchOpen(false);
+          setSearchResults([]);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -420,273 +424,344 @@ export function TitleDetailsPage({
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#050507] text-white">
-      {/* Shared Sticky 3-Zone Top Bar (Prime Video floating frosted glass bar on scroll) */}
+    <div className="min-h-screen w-full overflow-x-clip bg-[#050507] text-white">
+      {/* Shared Sticky Top Bar (compact 48px mobile bar + floating 3-zone desktop bar) */}
       <header
-        className={`fixed inset-x-0 top-0 z-40 pointer-events-none transition-[padding] duration-300 ease-out ${
-          headerSolid ? 'px-4 sm:px-7 md:px-10' : 'px-0'
+        className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
+          headerSolid || searchOpen ? 'px-2.5 sm:px-7 md:px-10' : 'px-0'
         }`}
       >
         <div className="pointer-events-auto relative w-full">
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
-              headerSolid
-                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.84] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
-                : 'rounded-none border-x border-b border-transparent bg-transparent'
+              headerSolid || searchOpen
+                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.88] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
+                : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/75 via-black/30 to-transparent md:bg-none'
             }`}
           />
           <div
-            className={`relative z-10 flex h-14 w-full items-center justify-between gap-4 transition-[padding] duration-300 ${
-              headerSolid ? 'px-4 sm:px-6' : 'px-4 sm:px-6 md:px-7'
+            className={`relative z-10 flex h-12 md:h-14 w-full items-center justify-between gap-2 md:gap-4 transition-[padding] duration-300 ${
+              headerSolid || searchOpen ? 'px-3 sm:px-6' : 'px-3 sm:px-6 md:px-7'
             }`}
           >
-          <div className="flex items-center gap-5 lg:gap-7 shrink-0">
-            <button
-              type="button"
-              onClick={() => onBackToCatalog('home', 'all')}
-              aria-label={homeAria}
-              className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-            >
-              <KinooScrollLogo expanded={headerSolid} heightClass="h-6 sm:h-7" />
-            </button>
-
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
-              {navItems.map((nav) => (
-                <button
-                  key={nav.id}
-                  type="button"
-                  onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="relative cursor-pointer px-4 py-1.5 rounded-lg text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                >
-                  {nav.label}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Live Quick Search on Details */}
-            <div ref={searchContainerRef} className="relative flex items-center">
-              <motion.div
-                initial={false}
-                animate={{
-                  width: searchOpen ? 236 : 38,
-                  borderColor: searchOpen
-                    ? 'rgba(255, 255, 255, 0.32)'
-                    : 'rgba(255, 255, 255, 0)',
-                  backgroundColor: searchOpen
-                    ? 'rgba(20, 20, 22, 0.92)'
-                    : 'rgba(0, 0, 0, 0)',
-                }}
-                transition={{
-                  width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
-                  borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                  backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                }}
-                className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
-                  searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
-                }`}
-              >
+            {/* Mobile Full-Width Inline Search Mode (<md) */}
+            {searchOpen && (
+              <div className="relative flex w-full items-center gap-2 md:hidden">
+                <Search className="h-[18px] w-[18px] shrink-0 text-white/65" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={copy.searchPlaceholder}
+                  autoFocus
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/45 focus:outline-none"
+                />
                 <button
                   type="button"
                   onClick={() => {
-                    if (!searchOpen) {
-                      setSearchOpen(true);
-                      setCategoriesOpen(false);
-                      window.setTimeout(() => searchInputRef.current?.focus(), 220);
+                    if (searchQuery) {
+                      setSearchQuery('');
+                      mobileSearchInputRef.current?.focus();
                     } else {
-                      searchInputRef.current?.focus();
+                      setSearchOpen(false);
+                      setSearchResults([]);
                     }
                   }}
-                  aria-label={copy.searchOpenAria}
-                  aria-expanded={searchOpen}
-                  className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                  aria-label={copy.clearSearchAria}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
-                  <Search className="h-[18px] w-[18px]" />
+                  <X className="h-[18px] w-[18px]" />
                 </button>
+              </div>
+            )}
 
-                <motion.div
-                  initial={false}
-                  animate={{opacity: searchOpen ? 1 : 0}}
-                  transition={{
-                    duration: searchOpen ? 0.44 : 0.22,
-                    delay: searchOpen ? 0.16 : 0,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
-                    searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
-                  }`}
-                >
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={copy.searchPlaceholder}
-                    tabIndex={searchOpen ? 0 : -1}
-                    className="w-full min-w-0 bg-transparent text-xs sm:text-[13px] text-white placeholder:text-white/45 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={searchOpen ? 0 : -1}
-                    onClick={() => {
-                      if (searchQuery) {
-                        setSearchQuery('');
-                        searchInputRef.current?.focus();
-                      } else {
-                        setSearchOpen(false);
-                      }
-                    }}
-                    aria-label={copy.clearSearchAria}
-                    className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </motion.div>
-              </motion.div>
-
-              <AnimatePresence>
-                {searchOpen && searchQuery.trim().length > 0 && (
-                  <motion.div
-                    initial={{opacity: 0, y: -6, scale: 0.98}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: -4, scale: 0.98}}
-                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.82)]"
-                  >
-                    {isSearching ? (
-                      <div className="space-y-2 p-2">
-                        {Array.from({length: 3}).map((_, idx) => (
-                          <div key={idx} className="t-card-skeleton h-12 rounded-xl" />
-                        ))}
-                      </div>
-                    ) : searchResults.length === 0 ? (
-                      <p className="px-3 py-4 text-center text-xs text-white/60">
-                        {copy.searchEmpty}
-                      </p>
-                    ) : (
-                      <div className="space-y-1">
-                        {searchResults.map((hit) => (
-                          <button
-                            key={hit.id}
-                            type="button"
-                            onClick={() => {
-                              setSearchOpen(false);
-                              setSearchQuery('');
-                              onSelectTitle(hit);
-                            }}
-                            className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
-                          >
-                            <TmdbImage
-                              src={hit.backdropCard || hit.backdrop || hit.posterThumb || hit.poster}
-                              fallbackSrcs={[hit.backdrop, hit.poster]}
-                              category={hit.backdropCard || hit.backdrop ? 'backdrop' : 'poster'}
-                              sizes="64px"
-                              maxSrcSetWidth={780}
-                              alt={hit.title}
-                              wrapperClassName="relative h-10 w-16 shrink-0 overflow-hidden rounded-md bg-[#141416]"
-                              className="h-full w-full object-cover"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold text-white">
-                                {hit.title}
-                              </p>
-                              <p className="truncate text-[11px] text-white/55 tabular-nums">
-                                {[hit.year, hit.genre.split('·')[0]?.trim()]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Categories 9-dot Grid Shortcut */}
-            <div ref={categoriesRef} className="relative">
+            <div
+              className={`items-center gap-5 lg:gap-7 shrink-0 ${
+                searchOpen ? 'hidden md:flex' : 'flex'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => setCategoriesOpen((prev) => !prev)}
-                aria-label={copy.categoriesAria}
-                aria-expanded={categoriesOpen}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                  categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
-                }`}
+                onClick={() => onBackToCatalog('home', 'all')}
+                aria-label={homeAria}
+                className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
               >
-                <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
+                <KinooScrollLogo expanded={headerSolid} heightClass="h-5 sm:h-6 md:h-7" />
               </button>
 
-              <AnimatePresence>
-                {categoriesOpen && (
-                  <motion.div
-                    initial={{opacity: 0, y: -6, scale: 0.97}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: -4, scale: 0.98}}
-                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute right-0 top-full mt-2.5 z-50 w-56 rounded-2xl border border-white/[0.08] bg-[#141416]/[0.86] p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+              <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
+                {navItems.map((nav) => (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    onClick={() => onBackToCatalog(nav.id, 'all')}
+                    className="relative cursor-pointer px-4 py-1.5 rounded-lg text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                   >
-                    <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                      {copy.categoriesHeading}
-                    </p>
-                    <div className="space-y-0.5">
-                      {genreMenuItems.map((genre) => (
-                        <button
-                          key={genre.id}
-                          type="button"
-                          onClick={() => {
-                            setCategoriesOpen(false);
-                            onBackToCatalog('home', genre.id);
-                          }}
-                          className="flex w-full items-center rounded-xl px-2.5 py-2 text-left text-[13px] text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                        >
-                          {genre.label}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    {nav.label}
+                  </button>
+                ))}
+              </nav>
             </div>
 
-            {/* Bookmark / My List Shortcut */}
-            <button
-              type="button"
-              onClick={() => onBackToCatalog('myList', 'all')}
-              aria-label={copy.myListShortcutAria}
-              className="group flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+            <div
+              className={`items-center gap-0.5 sm:gap-2 shrink-0 ${
+                searchOpen ? 'hidden md:flex' : 'flex'
+              }`}
             >
-              <Bookmark
-                className="h-[18px] w-[18px] transition-[fill] duration-150 group-hover:fill-current"
-                strokeWidth={2}
-              />
-            </button>
+              {/* Mobile Search Trigger */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setCategoriesOpen(false);
+                  window.setTimeout(() => mobileSearchInputRef.current?.focus(), 60);
+                }}
+                aria-label={copy.searchOpenAria}
+                aria-expanded={searchOpen}
+                className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              >
+                <Search className="h-[19px] w-[19px]" />
+              </button>
 
-            <ProfileHoverMenu
-              language={language}
-              onChangeLanguage={onChangeLanguage}
-              copy={copy.profileMenu}
-              activeAvatarUrl={activeAvatarUrl}
-              activeDisplayName={activeDisplayName}
-              onOpenAccount={onOpenAccount}
-              onOpenMyList={() => onBackToCatalog('myList', 'all')}
-              onViewLanding={onViewLanding}
-              onSignOut={onSignOut}
-            />
+              {/* Desktop Live Quick Search on Details */}
+              <div ref={searchContainerRef} className="hidden md:flex relative items-center">
+                <motion.div
+                  initial={false}
+                  animate={{
+                    width: searchOpen ? 236 : 38,
+                    borderColor: searchOpen
+                      ? 'rgba(255, 255, 255, 0.32)'
+                      : 'rgba(255, 255, 255, 0)',
+                    backgroundColor: searchOpen
+                      ? 'rgba(20, 20, 22, 0.92)'
+                      : 'rgba(0, 0, 0, 0)',
+                  }}
+                  transition={{
+                    width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
+                    borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                    backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
+                  }}
+                  className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
+                    searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!searchOpen) {
+                        setSearchOpen(true);
+                        setCategoriesOpen(false);
+                        window.setTimeout(() => searchInputRef.current?.focus(), 220);
+                      } else {
+                        searchInputRef.current?.focus();
+                      }
+                    }}
+                    aria-label={copy.searchOpenAria}
+                    aria-expanded={searchOpen}
+                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                  >
+                    <Search className="h-[18px] w-[18px]" />
+                  </button>
+
+                  <motion.div
+                    initial={false}
+                    animate={{opacity: searchOpen ? 1 : 0}}
+                    transition={{
+                      duration: searchOpen ? 0.44 : 0.22,
+                      delay: searchOpen ? 0.16 : 0,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
+                      searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                    }`}
+                  >
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={copy.searchPlaceholder}
+                      tabIndex={searchOpen ? 0 : -1}
+                      className="w-full min-w-0 bg-transparent text-[13px] text-white placeholder:text-white/45 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      tabIndex={searchOpen ? 0 : -1}
+                      onClick={() => {
+                        if (searchQuery) {
+                          setSearchQuery('');
+                          searchInputRef.current?.focus();
+                        } else {
+                          setSearchOpen(false);
+                        }
+                      }}
+                      aria-label={copy.clearSearchAria}
+                      className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </motion.div>
+                </motion.div>
+              </div>
+
+              {/* Categories 9-dot Grid Shortcut (Bottom Sheet on mobile, popover on sm+) */}
+              <div ref={categoriesRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCategoriesOpen((prev) => !prev)}
+                  aria-label={copy.categoriesAria}
+                  aria-expanded={categoriesOpen}
+                  className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+                    categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
+                </button>
+
+                <AnimatePresence>
+                  {categoriesOpen && (
+                    <>
+                      <motion.div
+                        aria-hidden="true"
+                        initial={{opacity: 0}}
+                        animate={{opacity: 1}}
+                        exit={{opacity: 0}}
+                        transition={{duration: 0.16}}
+                        onClick={() => setCategoriesOpen(false)}
+                        className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm sm:hidden"
+                      />
+                      <motion.div
+                        initial={{opacity: 0, y: 20, scale: 0.99}}
+                        animate={{opacity: 1, y: 0, scale: 1}}
+                        exit={{opacity: 0, y: 16, scale: 0.99}}
+                        transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-6 pb-safe sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-56 sm:rounded-2xl sm:border sm:border-white/[0.08] sm:bg-[#141416]/[0.86] sm:p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)] sm:shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25 sm:hidden"
+                        />
+                        <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                          {copy.categoriesHeading}
+                        </p>
+                        <div className="space-y-1 sm:space-y-0.5">
+                          {genreMenuItems.map((genre) => (
+                            <button
+                              key={genre.id}
+                              type="button"
+                              onClick={() => {
+                                setCategoriesOpen(false);
+                                onBackToCatalog('home', genre.id);
+                              }}
+                              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-3 py-2.5 sm:px-2.5 sm:py-2 text-left text-[15px] sm:text-[13px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                            >
+                              {genre.label}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    </>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Bookmark / My List Shortcut (Desktop; on mobile this lives in MobileBottomNav) */}
+              <button
+                type="button"
+                onClick={() => onBackToCatalog('myList', 'all')}
+                aria-label={copy.myListShortcutAria}
+                className="hidden md:flex group h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              >
+                <Bookmark
+                  className="h-[18px] w-[18px] transition-[fill] duration-150 group-hover:fill-current"
+                  strokeWidth={2}
+                />
+              </button>
+
+              <ProfileHoverMenu
+                language={language}
+                onChangeLanguage={onChangeLanguage}
+                copy={copy.profileMenu}
+                activeAvatarUrl={activeAvatarUrl}
+                activeDisplayName={activeDisplayName}
+                onOpenAccount={onOpenAccount}
+                onOpenMyList={() => onBackToCatalog('myList', 'all')}
+                onViewLanding={onViewLanding}
+                onSignOut={onSignOut}
+              />
+            </div>
           </div>
-        </div>
+
+          {/* Search dropdown shared cleanly under header for mobile & desktop */}
+          <AnimatePresence>
+            {searchOpen && searchQuery.trim().length > 0 && (
+              <motion.div
+                initial={{opacity: 0, y: -6, scale: 0.98}}
+                animate={{opacity: 1, y: 0, scale: 1}}
+                exit={{opacity: 0, y: -4, scale: 0.98}}
+                transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                className="fixed inset-x-2.5 top-[54px] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.92] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+              >
+                {isSearching ? (
+                  <div className="space-y-2 p-2">
+                    {Array.from({length: 3}).map((_, idx) => (
+                      <div key={idx} className="t-card-skeleton h-12 rounded-xl" />
+                    ))}
+                  </div>
+                ) : searchResults.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-white/60">
+                    {copy.searchEmpty}
+                  </p>
+                ) : (
+                  <div className="max-h-[60dvh] overflow-y-auto space-y-1">
+                    {searchResults.map((hit) => (
+                      <button
+                        key={hit.id}
+                        type="button"
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setSearchQuery('');
+                          onSelectTitle(hit);
+                        }}
+                        className="flex min-h-[52px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
+                      >
+                        <TmdbImage
+                          src={hit.backdropCard || hit.backdrop || hit.posterThumb || hit.poster}
+                          fallbackSrcs={[hit.backdrop, hit.poster]}
+                          category={hit.backdropCard || hit.backdrop ? 'backdrop' : 'poster'}
+                          sizes="64px"
+                          maxSrcSetWidth={780}
+                          alt={hit.title}
+                          wrapperClassName="relative h-10 w-16 shrink-0 overflow-hidden rounded-md bg-[#141416]"
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold text-white">
+                            {hit.title}
+                          </p>
+                          <p className="truncate text-[11px] text-white/55 tabular-nums">
+                            {[hit.year, hit.genre.split('·')[0]?.trim()]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
       {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
       <main>
-        <section className="relative flex min-h-[78vh] lg:min-h-[82vh] w-full flex-col justify-between overflow-hidden bg-[#050507] pt-20 pb-10 sm:pt-24 sm:pb-14">
+        <section className="relative flex min-h-[68svh] lg:min-h-[82vh] w-full flex-col justify-between overflow-hidden bg-[#050507] pt-16 pb-7 sm:pt-24 sm:pb-14">
           {showInlineTrailer && trailerKey ? (
-            <div className="absolute inset-0 z-10 bg-black">
+            <div className="relative z-20 mx-3 mb-4 aspect-video overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-0 sm:mb-0 sm:aspect-auto sm:rounded-none sm:border-0 sm:absolute sm:inset-0 sm:z-10">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1${originParam}`}
                 title={`${titleText} — ${dp.trailerTooltip}`}
@@ -698,7 +773,7 @@ export function TitleDetailsPage({
                 type="button"
                 onClick={() => setShowInlineTrailer(false)}
                 aria-label={dp.closeTrailerAction}
-                className="absolute right-6 top-20 z-30 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/80 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md hover:border-[#E50914] cursor-pointer"
+                className="absolute right-3 top-3 sm:right-6 sm:top-20 z-30 inline-flex min-h-[40px] sm:min-h-0 items-center gap-2 rounded-full border border-white/25 bg-black/80 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md hover:border-[#E50914] cursor-pointer"
               >
                 <X className="h-4 w-4" />
                 <span>{dp.closeTrailerAction}</span>
@@ -731,7 +806,7 @@ export function TitleDetailsPage({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/48 via-36% to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/70 via-44% sm:via-[#050507]/48 sm:via-36% to-transparent"
               />
             </>
           )}
@@ -741,13 +816,13 @@ export function TitleDetailsPage({
             <button
               type="button"
               onClick={() => onBackToCatalog()}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-white/75 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+              className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-[13px] font-medium text-white/80 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span>{dp.backToCatalog}</span>
             </button>
 
-            <div className="mt-6 sm:mt-8 max-w-3xl">
+            <div className="mt-3 sm:mt-8 max-w-3xl">
               <div className="flex items-center gap-2.5 text-xs sm:text-[13px] font-semibold tracking-wide text-white/80">
                 <KinooWordmark className="h-4 w-auto" />
                 <span aria-hidden="true" className="text-white/35">
@@ -759,23 +834,23 @@ export function TitleDetailsPage({
               {titleLogoUrl ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="mt-4 sm:mt-5">
+                  <div className="mt-3 sm:mt-5">
                     <img
                       src={titleLogoUrl}
                       alt={titleText}
                       referrerPolicy="no-referrer"
                       onError={() => setLogoError(true)}
-                      className="max-h-28 sm:max-h-36 lg:max-h-40 max-w-[320px] sm:max-w-[500px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_12px_38px_rgba(0,0,0,0.96)]"
+                      className="max-h-20 sm:max-h-36 lg:max-h-40 max-w-[78vw] sm:max-w-[500px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_12px_38px_rgba(0,0,0,0.96)]"
                     />
                   </div>
                 </>
               ) : detailsLoading ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="t-card-skeleton mt-4 sm:mt-5 h-24 sm:h-32 w-72 sm:w-96 rounded-xl border border-white/10" />
+                  <div className="t-card-skeleton mt-3 sm:mt-5 h-16 sm:h-32 w-56 sm:w-96 rounded-xl border border-white/10" />
                 </>
               ) : (
-                <h1 className="mt-4 sm:mt-5 font-display text-[clamp(2.5rem,5vw,4.35rem)] font-extrabold leading-[1.02] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
+                <h1 className="mt-3 sm:mt-5 font-display text-[clamp(1.85rem,7.5vw,4.35rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
                   {titleText}
                 </h1>
               )}
@@ -783,11 +858,11 @@ export function TitleDetailsPage({
           </div>
 
           {/* Bottom Split: Left Action Column + Center Narrative & Right Credits */}
-          <div className="relative z-20 mt-10 sm:mt-16 flex w-full flex-col gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
+          <div className="relative z-20 mt-6 sm:mt-16 flex w-full flex-col gap-6 sm:gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
             {/* Left Action Stack (Prime Video layout in Kinoo Crimson & Glass) */}
             <div className="w-full lg:w-[316px] shrink-0">
-              {/* Circular Icon Toolbar with Hover Tooltips Underneath */}
-              <div className="flex items-center gap-2.5">
+              {/* Circular Icon Toolbar (clean spacing on mobile, tooltips on sm+) */}
+              <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-2.5">
                 <div className="relative group/btn">
                   <button
                     type="button"
@@ -803,7 +878,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {inList ? copy.inListTooltip : copy.listTooltip}
                   </span>
@@ -825,7 +900,7 @@ export function TitleDetailsPage({
                     </button>
                     <span
                       role="tooltip"
-                      className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                     >
                       {dp.trailerTooltip}
                     </span>
@@ -848,7 +923,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.likeTooltip}
                   </span>
@@ -870,7 +945,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.dislikeTooltip}
                   </span>
@@ -887,10 +962,10 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className={`pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 top-full mt-1.5 z-30 sm:-translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       copiedFeedback
                         ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-0.5 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
+                        : 'hidden sm:block opacity-0 translate-y-0.5 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
                     }`}
                   >
                     {copiedFeedback ? dp.copiedNotice : dp.shareTooltip}
@@ -899,7 +974,7 @@ export function TitleDetailsPage({
               </div>
 
               {/* High-Contrast Primary Play / Resume CTA + Optional Resume Bar */}
-              <div className="mt-5">
+              <div className="mt-4 sm:mt-5">
                 <button
                   type="button"
                   onClick={() =>
@@ -910,7 +985,7 @@ export function TitleDetailsPage({
                         : undefined,
                     )
                   }
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold tracking-wide text-black shadow-[0_8px_28px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.015] hover:bg-white/90 hover:shadow-[0_10px_34px_rgba(255,255,255,0.28)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold tracking-wide text-black shadow-[0_8px_28px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.015] hover:bg-white/90 hover:shadow-[0_10px_34px_rgba(255,255,255,0.28)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                 >
                   <Play className="h-4 w-4 fill-current shrink-0" />
                   <span>{primaryCtaLabel}</span>
@@ -931,14 +1006,14 @@ export function TitleDetailsPage({
                 <button
                   type="button"
                   onClick={() => setShowInlineTrailer((prev) => !prev)}
-                  className="mt-3 flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-xs sm:text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
+                  className="mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
                 >
                   <span>{showInlineTrailer ? dp.closeTrailerAction : dp.trailerAction}</span>
                   <Clapperboard className="h-4 w-4 text-white/75 shrink-0" />
                 </button>
               )}
 
-              <div className="mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
+              <div className="mt-3 sm:mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
                 <span>{dp.includedLabel}</span>
               </div>
@@ -1058,14 +1133,14 @@ export function TitleDetailsPage({
         </section>
 
         {/* Bottom Season Dropdown & Tabbed Content (Episodes · Related · Details) */}
-        <section className="relative w-full px-4 pt-5 pb-20 sm:px-6 md:px-10 lg:px-12">
+        <section className="relative w-full px-4 pt-4 pb-28 sm:px-6 sm:pt-5 md:px-10 md:pb-20 lg:px-12">
           {isSeries && seasons.length > 0 && (
-            <div ref={seasonMenuRef} className="relative mb-5 inline-block">
+            <div ref={seasonMenuRef} className="relative mb-4 sm:mb-5 inline-block">
               <button
                 type="button"
                 onClick={() => setSeasonMenuOpen((prev) => !prev)}
                 aria-expanded={seasonMenuOpen}
-                className="inline-flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[44px] items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
               >
                 <span>{activeSeasonMeta?.name || `${dp.seasonLabel} ${selectedSeason}`}</span>
                 <ChevronDown
@@ -1082,7 +1157,7 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: -4, scale: 0.98}}
                     transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-1.5 backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
+                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-w-[85vw] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#141416]/[0.92] p-1.5 backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
                   >
                     {seasons.map((season) => {
                       const active = season.seasonNumber === selectedSeason;
@@ -1095,7 +1170,7 @@ export function TitleDetailsPage({
                             setSeasonMenuOpen(false);
                             setActiveTab('episodes');
                           }}
-                          className={`flex w-full items-center justify-between gap-4 rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                          className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between gap-4 rounded-xl px-3 py-2.5 sm:py-2 text-left text-sm sm:text-[13px] transition-colors cursor-pointer ${
                             active
                               ? 'bg-white text-black font-semibold'
                               : 'text-white/80 hover:bg-white/10 hover:text-white'
@@ -1123,7 +1198,7 @@ export function TitleDetailsPage({
           {/* Underlined Section Tabs */}
           <div
             role="tablist"
-            className="no-scrollbar flex items-center gap-7 overflow-x-auto border-b border-white/10"
+            className="no-scrollbar flex items-center gap-6 sm:gap-7 overflow-x-auto border-b border-white/10"
           >
             {tabs.map((tab) => {
               const selected = activeTab === tab.id;
@@ -1134,8 +1209,8 @@ export function TitleDetailsPage({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative pb-3 text-sm sm:text-[15px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none ${
-                    selected ? 'text-white' : 'text-white/55 hover:text-white/90'
+                  className={`relative flex min-h-[44px] sm:min-h-0 items-center pb-0 sm:pb-3 text-sm sm:text-[15px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none ${
+                    selected ? 'text-white' : 'text-white/60 hover:text-white/90'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -1219,9 +1294,9 @@ export function TitleDetailsPage({
                           />
                           <div
                             aria-hidden="true"
-                            className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                            className="absolute inset-0 flex items-center justify-center bg-black/25 sm:bg-black/35 opacity-95 sm:opacity-0 transition-opacity duration-200 sm:group-hover:opacity-100"
                           >
-                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-lg">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/70 text-white backdrop-blur-sm sm:border-0 sm:bg-white sm:text-black shadow-lg">
                               <Play className="h-4 w-4 fill-current translate-x-[1px]" />
                             </span>
                           </div>
@@ -1347,9 +1422,9 @@ export function TitleDetailsPage({
                       {dp.creatorsCastCardHeading}
                     </h3>
 
-                    <dl className="mt-4 space-y-3.5 text-sm">
+                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm">
                       {directorsList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">
                             {isSeries ? dp.creatorHeading : dp.directorHeading}
                           </dt>
@@ -1358,21 +1433,21 @@ export function TitleDetailsPage({
                       )}
 
                       {producersList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.producersHeading}</dt>
                           <dd className="text-white/90">{producersList.join(', ')}</dd>
                         </div>
                       )}
 
                       {castList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.castHeading}</dt>
                           <dd className="text-white/90">{castList.join(', ')}</dd>
                         </div>
                       )}
 
                       {studiosList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[136px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.studiosHeading}</dt>
                           <dd className="text-white/75">{studiosList.join(', ')}</dd>
                         </div>
@@ -1388,9 +1463,9 @@ export function TitleDetailsPage({
                       {dp.classificationCardHeading}
                     </h3>
 
-                    <dl className="mt-4 space-y-3.5 text-sm tabular-nums">
+                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm tabular-nums">
                       {ratingText && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.ratingHeading}</dt>
                           <dd>
                             <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/25 bg-white/10 px-2 text-xs font-bold text-white">
@@ -1401,21 +1476,21 @@ export function TitleDetailsPage({
                       )}
 
                       {(details?.releaseDate || yearText) && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.releaseHeading}</dt>
                           <dd className="text-white/90">{details?.releaseDate || yearText}</dd>
                         </div>
                       )}
 
                       {durationText && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.durationHeading}</dt>
                           <dd className="text-white/90">{durationText}</dd>
                         </div>
                       )}
 
                       {isSeries && numberOfEpisodes && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.episodesTotalHeading}</dt>
                           <dd className="text-white/90">
                             {numberOfEpisodes} {dp.episodesCountSuffix}
@@ -1424,7 +1499,7 @@ export function TitleDetailsPage({
                       )}
 
                       {statusText && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.statusHeading}</dt>
                           <dd className="text-white/90">{statusText}</dd>
                         </div>
@@ -1437,23 +1512,23 @@ export function TitleDetailsPage({
                       {dp.languagesCardHeading}
                     </h3>
 
-                    <dl className="mt-4 space-y-3.5 text-sm">
+                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm">
                       {details?.originalLanguage && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.originalLanguageHeading}</dt>
                           <dd className="text-white/90">{details.originalLanguage}</dd>
                         </div>
                       )}
 
                       {spokenLanguages.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.spokenLanguagesHeading}</dt>
                           <dd className="text-white/85">{spokenLanguages.join(', ')}</dd>
                         </div>
                       )}
 
                       {countriesList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 sm:grid-cols-[150px_1fr] sm:gap-4">
+                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.originHeading}</dt>
                           <dd className="text-white/85">{countriesList.join(', ')}</dd>
                         </div>
@@ -1465,19 +1540,25 @@ export function TitleDetailsPage({
             )}
           </div>
 
-          {/* Bottom-Right Back to Top Button (Prime Video pattern) */}
-          <div className="mt-10 flex justify-end">
+          {/* Bottom-Right Back to Top Button */}
+          <div className="mt-8 sm:mt-10 flex justify-end">
             <button
               type="button"
               onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
               aria-label={dp.backToTopAria}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/80 backdrop-blur-md transition-[border-color,background-color,color,transform] duration-150 hover:border-white/40 hover:bg-white/[0.15] hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/80 backdrop-blur-md transition-[border-color,background-color,color,transform] duration-150 hover:border-white/40 hover:bg-white/[0.15] hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
               <ArrowUp className="h-4 w-4" />
             </button>
           </div>
         </section>
       </main>
+
+      <MobileBottomNav
+        activeSection={null}
+        labels={copy.nav}
+        onSelectSection={(section) => onBackToCatalog(section, 'all')}
+      />
     </div>
   );
 }

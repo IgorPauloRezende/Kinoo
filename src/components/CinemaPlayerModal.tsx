@@ -372,7 +372,7 @@ export function CinemaPlayerModal({
           className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-black text-white"
         >
           {/* Fullscreen cinema stage */}
-          <div className="absolute inset-0 overflow-hidden bg-black">
+          <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
             {trailerKey ? (
               <>
                 <iframe
@@ -387,7 +387,7 @@ export function CinemaPlayerModal({
                   }}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   allowFullScreen
-                  className="pointer-events-none absolute inset-x-0 -top-[90px] h-[calc(100%+180px)] w-full border-0"
+                  className="pointer-events-none aspect-video w-full sm:aspect-auto sm:absolute sm:inset-x-0 sm:-top-[90px] sm:h-[calc(100%+180px)] border-0"
                 />
                 <button
                   type="button"
@@ -441,22 +441,22 @@ export function CinemaPlayerModal({
           </div>
 
           {/* Top bar */}
-          <div className="relative z-20 flex items-center justify-between gap-4 px-5 py-5 sm:px-10 sm:py-7">
+          <div className="relative z-20 flex items-center justify-between gap-3 px-4 pt-4 pb-3 pt-safe sm:px-10 sm:py-7">
             <button
               type="button"
               onClick={handleClosePlayer}
               aria-label={closeAria}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/50 hover:bg-black/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/50 hover:bg-black/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
               <span>{copy.backToCatalog}</span>
             </button>
 
-            <KinooWordmark className="h-6 w-auto opacity-85 sm:h-7" />
+            <KinooWordmark className="h-5 w-auto opacity-85 sm:h-7" />
           </div>
 
           {/* Bottom title, playback timeline & controls */}
-          <div className="relative z-20 flex flex-col gap-5 px-5 pb-7 sm:px-10 sm:pb-9">
+          <div className="relative z-20 flex flex-col gap-4 sm:gap-5 px-4 pb-6 pb-safe sm:px-10 sm:pb-9">
             <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
                 <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-white/75">
@@ -565,15 +565,17 @@ export function CinemaPlayerModal({
                 </span>
                 <span>{completed ? copy.completedStatus : remainingText}</span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={durationSec}
-                value={currentTimeSec}
-                aria-label={copy.seekAria}
-                onChange={(e) => handleSeek(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/20 accent-[#E50914] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-              />
+              <div className="flex items-center py-2">
+                <input
+                  type="range"
+                  min={0}
+                  max={durationSec}
+                  value={currentTimeSec}
+                  aria-label={copy.seekAria}
+                  onChange={(e) => handleSeek(Number(e.target.value))}
+                  className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-[#E50914] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                />
+              </div>
             </div>
           </div>
         </motion.div>
