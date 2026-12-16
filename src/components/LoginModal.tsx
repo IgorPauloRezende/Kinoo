@@ -798,7 +798,7 @@ export function LoginModal({
           </div>
 
           {/* Netflix-style Top Header Bar */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-4 py-3.5 pt-safe sm:px-12 sm:py-6">
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-4 pt-[calc(0.875rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-6">
             <button
               type="button"
               onClick={resetAndClose}

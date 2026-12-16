@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Bookmark,
   Check,
   ChevronLeft,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import type {Language, Translations, TrendingItem} from '../i18n';
 import {
   buildCatalogCategoryDefinitions,
@@ -44,6 +46,7 @@ import {
   type TitleReactionValue,
   type WatchHistoryEntry,
 } from '../lib/watchHistory';
+import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
@@ -846,9 +849,39 @@ export function CatalogScreen({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileSearchContainerRef = useRef<HTMLDivElement | null>(null);
   const categoriesRef = useRef<HTMLDivElement | null>(null);
+  const categoriesMobileSheetRef = useRef<HTMLDivElement | null>(null);
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
   const heroTouchStartXRef = useRef<number | null>(null);
+
+  useMobileScrollLock(categoriesOpen);
+
+  const blurSearchInputs = useCallback(() => {
+    mobileSearchInputRef.current?.blur();
+    searchInputRef.current?.blur();
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, []);
+
+  const closeSearch = useCallback(
+    (clearQuery = false) => {
+      blurSearchInputs();
+      if (clearQuery) {
+        setSearchQuery('');
+      }
+      setSearchOpen(false);
+    },
+    [blurSearchInputs],
+  );
+
+  useEffect(() => {
+    if (!searchOpen) {
+      mobileSearchInputRef.current?.blur();
+      searchInputRef.current?.blur();
+    }
+  }, [searchOpen]);
 
   const myListIds = useMemo(() => new Set(myList.map((item) => item.id)), [myList]);
   const {progressMap, remainingMap} = useMemo(() => {
@@ -905,22 +938,35 @@ export function CatalogScreen({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (searchOpen && !searchQuery.trim()) {
-          setSearchOpen(false);
+        if (searchOpen) {
+          if (!searchQuery.trim()) {
+            closeSearch();
+          } else {
+            blurSearchInputs();
+          }
         }
         setCategoriesOpen(false);
       }
     };
     const onOutside = (e: MouseEvent) => {
-      if (
-        searchOpen &&
-        !searchQuery.trim() &&
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
-      ) {
-        setSearchOpen(false);
+      const target = e.target as Node;
+      const inDesktopSearch = Boolean(searchContainerRef.current?.contains(target));
+      const inMobileSearch = Boolean(mobileSearchContainerRef.current?.contains(target));
+
+      if (searchOpen && !inDesktopSearch && !inMobileSearch) {
+        if (!searchQuery.trim()) {
+          closeSearch();
+        } else if (
+          typeof document !== 'undefined' &&
+          document.activeElement === mobileSearchInputRef.current
+        ) {
+          blurSearchInputs();
+        }
       }
-      if (categoriesRef.current && !categoriesRef.current.contains(e.target as Node)) {
+
+      const inCategories = Boolean(categoriesRef.current?.contains(target));
+      const inMobileCategoriesSheet = Boolean(categoriesMobileSheetRef.current?.contains(target));
+      if (!inCategories && !inMobileCategoriesSheet) {
         setCategoriesOpen(false);
       }
     };
@@ -930,7 +976,7 @@ export function CatalogScreen({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mousedown', onOutside);
     };
-  }, [searchOpen, searchQuery]);
+  }, [searchOpen, searchQuery, closeSearch, blurSearchInputs]);
 
   // Fetch catalog shelves & TMDB image configuration on language change or retry
   useEffect(() => {
@@ -1236,15 +1282,32 @@ export function CatalogScreen({
           >
             {/* Mobile Full-Width Inline Search Mode (<md) */}
             {searchOpen && (
-              <div className="flex w-full items-center gap-2 md:hidden">
-                <Search className="h-[18px] w-[18px] shrink-0 text-white/65" />
+              <div
+                ref={mobileSearchContainerRef}
+                className="flex w-full items-center gap-1.5 md:hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => closeSearch(true)}
+                  aria-label={copy.clearSearchAria}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <ArrowLeft className="h-[18px] w-[18px]" />
+                </button>
                 <input
                   ref={mobileSearchInputRef}
                   type="search"
+                  enterKeyHint="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    } else if (e.key === 'Escape') {
+                      closeSearch();
+                    }
+                  }}
                   placeholder={copy.searchPlaceholder}
-                  autoFocus
                   className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/45 focus:outline-none"
                 />
                 <button
@@ -1254,7 +1317,7 @@ export function CatalogScreen({
                       setSearchQuery('');
                       mobileSearchInputRef.current?.focus();
                     } else {
-                      setSearchOpen(false);
+                      closeSearch();
                     }
                   }}
                   aria-label={copy.clearSearchAria}
@@ -1338,7 +1401,7 @@ export function CatalogScreen({
                 onClick={() => {
                   setSearchOpen(true);
                   setCategoriesOpen(false);
-                  window.setTimeout(() => mobileSearchInputRef.current?.focus(), 60);
+                  window.requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
                 }}
                 aria-label={copy.searchOpenAria}
                 aria-expanded={searchOpen}
@@ -1418,7 +1481,7 @@ export function CatalogScreen({
                           setSearchQuery('');
                           searchInputRef.current?.focus();
                         } else {
-                          setSearchOpen(false);
+                          closeSearch();
                         }
                       }}
                       aria-label={copy.clearSearchAria}
@@ -1446,63 +1509,117 @@ export function CatalogScreen({
                   <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
                 </button>
 
+                {/* Desktop Categories Popover (>= sm) */}
                 <AnimatePresence>
                   {categoriesOpen && (
-                    <>
-                      <motion.div
-                        aria-hidden="true"
-                        initial={{opacity: 0}}
-                        animate={{opacity: 1}}
-                        exit={{opacity: 0}}
-                        transition={{duration: 0.16}}
-                        onClick={() => setCategoriesOpen(false)}
-                        className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm sm:hidden"
-                      />
-                      <motion.div
-                        initial={{opacity: 0, y: 20, scale: 0.99}}
-                        animate={{opacity: 1, y: 0, scale: 1}}
-                        exit={{opacity: 0, y: 16, scale: 0.99}}
-                        transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                        className="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-6 pb-safe sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-56 sm:rounded-2xl sm:border sm:border-white/[0.08] sm:bg-[#141416]/[0.86] sm:p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)] sm:shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                      >
-                        <div
-                          aria-hidden="true"
-                          className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25 sm:hidden"
-                        />
-                        <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                          {copy.categoriesHeading}
-                        </p>
-                        <div className="space-y-1 sm:space-y-0.5">
-                          {genreItems.map((genre) => {
-                            const selected = activeGenre === genre.id;
-                            return (
-                              <button
-                                key={genre.id}
-                                type="button"
-                                onClick={() => {
-                                  if (navSection === 'myList') {
-                                    setNavSection('home');
-                                  }
-                                  setActiveGenre(genre.id);
-                                  setSearchQuery('');
-                                  setCategoriesOpen(false);
-                                }}
-                                className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2.5 sm:px-2.5 sm:py-2 text-left text-[15px] sm:text-[13px] transition-colors cursor-pointer ${
-                                  selected
-                                    ? 'bg-white text-black font-semibold'
-                                    : 'text-white/85 hover:bg-white/10 hover:text-white'
-                                }`}
-                              >
-                                <span>{genre.label}</span>
-                                {selected && <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-black" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    </>
+                    <motion.div
+                      initial={{opacity: 0, y: 10, scale: 0.98}}
+                      animate={{opacity: 1, y: 0, scale: 1}}
+                      exit={{opacity: 0, y: 8, scale: 0.98}}
+                      transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                      className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-2.5 sm:w-56 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-white/[0.08] sm:bg-[#141416]/[0.88] sm:p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                    >
+                      <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                        {copy.categoriesHeading}
+                      </p>
+                      <div className="space-y-0.5">
+                        {genreItems.map((genre) => {
+                          const selected = activeGenre === genre.id;
+                          return (
+                            <button
+                              key={genre.id}
+                              type="button"
+                              onClick={() => {
+                                if (navSection === 'myList') {
+                                  setNavSection('home');
+                                }
+                                setActiveGenre(genre.id);
+                                closeSearch(true);
+                                setCategoriesOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-white text-black font-semibold'
+                                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+                              }`}
+                            >
+                              <span>{genre.label}</span>
+                              {selected && <Check className="h-3.5 w-3.5 text-black" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
                   )}
                 </AnimatePresence>
+
+                {/* Mobile Categories Bottom Sheet (< sm) portaled above MobileBottomNav */}
+                {typeof document !== 'undefined' &&
+                  createPortal(
+                    <AnimatePresence>
+                      {categoriesOpen && (
+                        <>
+                          <motion.div
+                            aria-hidden="true"
+                            initial={{opacity: 0}}
+                            animate={{opacity: 1}}
+                            exit={{opacity: 0}}
+                            transition={{duration: 0.16}}
+                            onClick={() => setCategoriesOpen(false)}
+                            className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
+                          />
+                          <div
+                            ref={categoriesMobileSheetRef}
+                            className="fixed inset-x-0 bottom-0 z-[70] sm:hidden"
+                          >
+                            <motion.div
+                              initial={{opacity: 0, y: 20, scale: 0.99}}
+                              animate={{opacity: 1, y: 0, scale: 1}}
+                              exit={{opacity: 0, y: 16, scale: 0.99}}
+                              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                              className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
+                            >
+                              <div
+                                aria-hidden="true"
+                                className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25"
+                              />
+                              <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                                {copy.categoriesHeading}
+                              </p>
+                              <div className="space-y-1">
+                                {genreItems.map((genre) => {
+                                  const selected = activeGenre === genre.id;
+                                  return (
+                                    <button
+                                      key={genre.id}
+                                      type="button"
+                                      onClick={() => {
+                                        if (navSection === 'myList') {
+                                          setNavSection('home');
+                                        }
+                                        setActiveGenre(genre.id);
+                                        closeSearch(true);
+                                        setCategoriesOpen(false);
+                                      }}
+                                      className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors cursor-pointer ${
+                                        selected
+                                          ? 'bg-white text-black font-semibold'
+                                          : 'text-white/85 hover:bg-white/10 hover:text-white'
+                                      }`}
+                                    >
+                                      <span>{genre.label}</span>
+                                      {selected && <Check className="h-4 w-4 text-black" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          </div>
+                        </>
+                      )}
+                    </AnimatePresence>,
+                    document.body,
+                  )}
               </div>
 
               {/* Bookmark / My List Shortcut (Desktop; on mobile this lives in MobileBottomNav) */}
@@ -2011,8 +2128,7 @@ export function CatalogScreen({
         labels={copy.nav}
         onSelectSection={(section) => {
           setNavSection(section);
-          setSearchQuery('');
-          setSearchOpen(false);
+          closeSearch(true);
           setCategoriesOpen(false);
           window.scrollTo({top: 0, behavior: 'smooth'});
         }}

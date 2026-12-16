@@ -763,7 +763,7 @@ export function SubscribeModal({
             animate={{opacity: 1, scale: 1, y: 0}}
             exit={{opacity: 0, scale: 0.95, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-5 sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)] pb-safe"
+            className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
           >
             <button
               type="button"

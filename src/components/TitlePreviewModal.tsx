@@ -414,7 +414,7 @@ export function TitlePreviewModal({
 
             {/* Overlapping content zone; starts directly in CardResize skeleton on Frame 0 until logo artwork is ready */}
             <div
-              className={`relative z-20 px-5 pb-6 pb-safe sm:px-9 sm:pb-9 ${
+              className={`relative z-20 px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:px-9 sm:pb-9 ${
                 showTrailer ? 'pt-4 sm:pt-5' : '-mt-20 sm:-mt-28'
               }`}
             >

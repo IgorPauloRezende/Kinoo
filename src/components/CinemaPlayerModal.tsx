@@ -441,7 +441,7 @@ export function CinemaPlayerModal({
           </div>
 
           {/* Top bar */}
-          <div className="relative z-20 flex items-center justify-between gap-3 px-4 pt-4 pb-3 pt-safe sm:px-10 sm:py-7">
+          <div className="relative z-20 flex items-center justify-between gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:px-10 sm:py-7">
             <button
               type="button"
               onClick={handleClosePlayer}
@@ -456,7 +456,7 @@ export function CinemaPlayerModal({
           </div>
 
           {/* Bottom title, playback timeline & controls */}
-          <div className="relative z-20 flex flex-col gap-4 sm:gap-5 px-4 pb-6 pb-safe sm:px-10 sm:pb-9">
+          <div className="relative z-20 flex flex-col gap-4 sm:gap-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:px-10 sm:pb-9">
             <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
                 <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-white/75">

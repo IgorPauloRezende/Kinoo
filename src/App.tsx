@@ -483,7 +483,7 @@ export default function App() {
         ) : (
           <>
             {/* Hero section with scoped WebGL2 metaball lava lamp background */}
-            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-4 py-5 pt-safe sm:px-10 sm:py-8 md:px-16 md:py-10">
+            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 sm:px-10 sm:py-8 md:px-16 md:py-10">
               <LavaLampCanvas />
 
               <div
