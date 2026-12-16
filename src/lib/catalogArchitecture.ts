@@ -151,7 +151,9 @@ export function buildPersonalizationSignals(
   };
 
   for (const entry of watchHistory) {
-    excludeIdsSet.add(entry.item.id);
+    if (entry.completed) {
+      excludeIdsSet.add(entry.item.id);
+    }
     if (dislikedSet.has(entry.item.id)) continue;
     const baseWeight = entry.completed ? 95 : 70;
     const likeBonus = likedIds.has(entry.item.id) ? 45 : 0;
@@ -159,7 +161,6 @@ export function buildPersonalizationSignals(
   }
 
   for (const listItem of myList) {
-    excludeIdsSet.add(listItem.id);
     if (dislikedSet.has(listItem.id)) continue;
     const likeBonus = likedIds.has(listItem.id) ? 35 : 0;
     registerAnchor(listItem, 55 + likeBonus);

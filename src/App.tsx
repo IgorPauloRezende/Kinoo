@@ -8,6 +8,7 @@ import {
 } from './components/CatalogScreen';
 import {
   readStoredWatchHistory,
+  removeWatchHistoryEntry,
   upsertWatchHistory,
   type WatchHistoryEntry,
   type WatchProgressUpdate,
@@ -331,6 +332,17 @@ export default function App() {
     [activeEmail, profileStorageId],
   );
 
+  const handleRemoveFromContinueWatching = useCallback(
+    (item: TrendingItem) => {
+      setWatchHistory((prev) => {
+        const next = removeWatchHistoryEntry(prev, item.id);
+        writeStoredWatchHistory(activeEmail, profileStorageId, next);
+        return next;
+      });
+    },
+    [activeEmail, profileStorageId],
+  );
+
   useEffect(() => {
     document.documentElement.lang =
       language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en';
@@ -464,6 +476,7 @@ export default function App() {
               genreFilter={catalogGenre}
               onChangeGenreFilter={setCatalogGenre}
               onToggleMyList={handleToggleMyList}
+              onRemoveFromContinue={handleRemoveFromContinueWatching}
               onSelectTitle={handleOpenDetailsPage}
               onPlayTitle={handlePlayTitle}
               onOpenAccount={openAccountWithLaunch}

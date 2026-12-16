@@ -262,6 +262,7 @@ export interface Translations {
     addedToList: string;
     playTooltip: string;
     resumeTooltip: string;
+    removeFromContinueTooltip: string;
     listTooltip: string;
     inListTooltip: string;
     detailsTooltip: string;
@@ -363,6 +364,9 @@ export interface Translations {
       special_originals_exclusives: string;
     };
     emptyShelfNotice: string;
+    myListSubtitle: string;
+    myListCountSingular: string;
+    myListCountPlural: string;
     myListEmptyTitle: string;
     myListEmptyBody: string;
     exploreCatalogButton: string;
@@ -737,6 +741,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addedToList: 'Na Minha Lista',
       playTooltip: 'Assistir',
       resumeTooltip: 'Retomar',
+      removeFromContinueTooltip: 'Remover de Continuar assistindo',
       listTooltip: 'Lista',
       inListTooltip: 'Na lista',
       detailsTooltip: 'Detalhes',
@@ -838,6 +843,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         special_originals_exclusives: 'Originais verificados de plataformas externas de streaming',
       },
       emptyShelfNotice: 'Nenhum título disponível nesta fileira no momento.',
+      myListSubtitle: 'Sua seleção pessoal de filmes e séries para assistir no seu tempo.',
+      myListCountSingular: 'título salvo',
+      myListCountPlural: 'títulos salvos',
       myListEmptyTitle: 'Sua lista ainda está vazia',
       myListEmptyBody: 'Salve filmes e séries para assistir depois clicando no ícone de adicionar em qualquer título.',
       exploreCatalogButton: 'Explorar catálogo',
@@ -1200,6 +1208,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addedToList: 'In My List',
       playTooltip: 'Play',
       resumeTooltip: 'Resume',
+      removeFromContinueTooltip: 'Remove from Continue Watching',
       listTooltip: 'List',
       inListTooltip: 'In list',
       detailsTooltip: 'Details',
@@ -1301,6 +1310,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         special_originals_exclusives: 'Verified originals from external streaming platforms',
       },
       emptyShelfNotice: 'No titles available in this shelf right now.',
+      myListSubtitle: 'Your personal selection of movies and series saved to watch anytime.',
+      myListCountSingular: 'saved title',
+      myListCountPlural: 'saved titles',
       myListEmptyTitle: 'Your list is still empty',
       myListEmptyBody: 'Save movies and series to watch later by clicking the add button on any title.',
       exploreCatalogButton: 'Browse catalog',
@@ -1663,6 +1675,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addedToList: 'En Mi lista',
       playTooltip: 'Reproducir',
       resumeTooltip: 'Reanudar',
+      removeFromContinueTooltip: 'Quitar de Seguir viendo',
       listTooltip: 'Lista',
       inListTooltip: 'En lista',
       detailsTooltip: 'Detalles',
@@ -1764,6 +1777,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         special_originals_exclusives: 'Originales verificados de plataformas externas de streaming',
       },
       emptyShelfNotice: 'No hay títulos disponibles en esta fila por ahora.',
+      myListSubtitle: 'Tu selección personal de películas y series guardadas para ver cuando quieras.',
+      myListCountSingular: 'título guardado',
+      myListCountPlural: 'títulos guardados',
       myListEmptyTitle: 'Tu lista aún está vacía',
       myListEmptyBody: 'Guarda películas y series para ver después haciendo clic en el botón agregar de cualquier título.',
       exploreCatalogButton: 'Explorar catálogo',

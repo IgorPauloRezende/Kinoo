@@ -15,6 +15,8 @@ import {
   Star,
   ThumbsDown,
   ThumbsUp,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
@@ -133,6 +135,9 @@ export function TitleDetailsPage({
   const [episodesLoading, setEpisodesLoading] = useState<boolean>(false);
 
   const [showInlineTrailer, setShowInlineTrailer] = useState(false);
+  const [ambientTrailerActive, setAmbientTrailerActive] = useState(false);
+  const [ambientTrailerReady, setAmbientTrailerReady] = useState(false);
+  const [ambientMuted, setAmbientMuted] = useState(true);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
   const [headerSolid, setHeaderSolid] = useState(false);
 
@@ -151,6 +156,10 @@ export function TitleDetailsPage({
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const categoriesRef = useRef<HTMLDivElement | null>(null);
   const categoriesMobileSheetRef = useRef<HTMLDivElement | null>(null);
+  const ambientIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const ambientReadyFallbackRef = useRef<number | null>(null);
+  const ambientBlockedRef = useRef(false);
+  const ambientPausedByScrollRef = useRef(false);
 
   useMobileScrollLock(categoriesOpen);
 
@@ -282,6 +291,15 @@ export function TitleDetailsPage({
     }
     setLogoError(false);
     setShowInlineTrailer(false);
+    setAmbientTrailerActive(false);
+    setAmbientTrailerReady(false);
+    setAmbientMuted(true);
+    ambientBlockedRef.current = false;
+    ambientPausedByScrollRef.current = false;
+    if (ambientReadyFallbackRef.current !== null) {
+      window.clearTimeout(ambientReadyFallbackRef.current);
+      ambientReadyFallbackRef.current = null;
+    }
     setSelectedSeason(1);
     setSeasonMenuOpen(false);
     setSearchOpen(false);
@@ -468,8 +486,123 @@ export function TitleDetailsPage({
   const originParam =
     typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
 
+  const sendAmbientCommand = useCallback(
+    (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
+      ambientIframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({event: 'command', func, args: []}),
+        '*',
+      );
+    },
+    [],
+  );
+
+  const toggleAmbientMute = useCallback(() => {
+    setAmbientMuted((prev) => {
+      const next = !prev;
+      sendAmbientCommand(next ? 'mute' : 'unMute');
+      return next;
+    });
+  }, [sendAmbientCommand]);
+
+  // Auto-start ambient background trailer after 2.6s when available (Prime Video style)
+  useEffect(() => {
+    if (detailsLoading || !trailerKey || showInlineTrailer) {
+      setAmbientTrailerActive(false);
+      setAmbientTrailerReady(false);
+      if (ambientReadyFallbackRef.current !== null) {
+        window.clearTimeout(ambientReadyFallbackRef.current);
+        ambientReadyFallbackRef.current = null;
+      }
+      return;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      ambientBlockedRef.current = false;
+      ambientPausedByScrollRef.current = false;
+      setAmbientMuted(true);
+      setAmbientTrailerReady(false);
+      setAmbientTrailerActive(true);
+    }, 2600);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [detailsLoading, trailerKey, showInlineTrailer]);
+
+  // Listen to YouTube IFrame state & mute updates + handle embed errors gracefully
+  useEffect(() => {
+    if (!ambientTrailerActive) return;
+
+    const handlePlayerMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== 'https://www.youtube-nocookie.com' &&
+        event.origin !== 'https://www.youtube.com'
+      ) {
+        return;
+      }
+      if (typeof event.data !== 'string') return;
+      try {
+        const parsed = JSON.parse(event.data) as {
+          event?: string;
+          info?: {playerState?: number; muted?: boolean};
+        };
+        if (parsed.event === 'onError') {
+          ambientBlockedRef.current = true;
+          setAmbientTrailerReady(false);
+          setAmbientTrailerActive(false);
+          return;
+        }
+        if (parsed.event === 'infoDelivery' && parsed.info) {
+          if (typeof parsed.info.playerState === 'number') {
+            if (parsed.info.playerState === 1 && !ambientBlockedRef.current) {
+              if (ambientReadyFallbackRef.current !== null) {
+                window.clearTimeout(ambientReadyFallbackRef.current);
+                ambientReadyFallbackRef.current = null;
+              }
+              setAmbientTrailerReady(true);
+            }
+          }
+          if (typeof parsed.info.muted === 'boolean') {
+            setAmbientMuted(parsed.info.muted);
+          }
+        }
+      } catch {
+        // Ignore non-JSON iframe messages
+      }
+    };
+
+    const handleScrollPause = () => {
+      const farDown = window.scrollY > 540;
+      if (farDown && !ambientPausedByScrollRef.current) {
+        ambientPausedByScrollRef.current = true;
+        sendAmbientCommand('pauseVideo');
+      } else if (!farDown && ambientPausedByScrollRef.current) {
+        ambientPausedByScrollRef.current = false;
+        sendAmbientCommand('playVideo');
+      }
+    };
+
+    window.addEventListener('message', handlePlayerMessage);
+    window.addEventListener('scroll', handleScrollPause, {passive: true});
+    return () => {
+      window.removeEventListener('message', handlePlayerMessage);
+      window.removeEventListener('scroll', handleScrollPause);
+      if (ambientReadyFallbackRef.current !== null) {
+        window.clearTimeout(ambientReadyFallbackRef.current);
+        ambientReadyFallbackRef.current = null;
+      }
+    };
+  }, [ambientTrailerActive, sendAmbientCommand]);
+
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#050507] text-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#050508] text-white">
       {/* Shared Sticky Top Bar (compact 48px mobile bar + floating 3-zone desktop bar) */}
       <header
         className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
@@ -860,7 +993,7 @@ export function TitleDetailsPage({
 
       {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
       <main>
-        <section className="relative w-full overflow-hidden bg-[#050507] pb-7 sm:flex sm:min-h-[82vh] sm:flex-col sm:justify-between sm:pt-28 sm:pb-14">
+        <section className="relative w-full overflow-hidden bg-[#050508] pb-7 sm:flex sm:min-h-[82vh] sm:flex-col sm:justify-between sm:pt-28 sm:pb-14">
           {showInlineTrailer && trailerKey ? (
             <div className="relative z-20 mx-3 mt-[calc(3.25rem+env(safe-area-inset-top,0px))] mb-4 aspect-video overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-0 sm:mt-0 sm:mb-0 sm:aspect-auto sm:rounded-none sm:border-0 sm:absolute sm:inset-0 sm:z-10">
               <iframe
@@ -890,36 +1023,89 @@ export function TitleDetailsPage({
                 includeOriginalInSrcSet
                 sizes="100vw"
                 alt={titleText}
-                wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                wrapperClassName={`pointer-events-none absolute inset-0 h-full w-full overflow-hidden transition-opacity duration-700 ease-out ${
+                  ambientTrailerReady ? 'opacity-0' : 'opacity-100'
+                }`}
                 className="h-full w-full object-cover object-[50%_15%] sm:object-[58%_18%]"
                 fallback={
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-[#050507]"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-[#050508]"
                   />
                 }
               />
 
-              {/* Mobile: soft top blend under header & deep fade into #050507 bottom without darkening faces */}
+              {/* Auto-playing muted background trailer (crossfades smoothly over backdrop) */}
+              {ambientTrailerActive && trailerKey && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 ease-out ${
+                    ambientTrailerReady ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <iframe
+                    ref={ambientIframeRef}
+                    src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&loop=1&playlist=${trailerKey}&enablejsapi=1${originParam}`}
+                    title={`${titleText} — ${dp.trailerTooltip}`}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    tabIndex={-1}
+                    onLoad={() => {
+                      ambientIframeRef.current?.contentWindow?.postMessage(
+                        JSON.stringify({event: 'listening'}),
+                        '*',
+                      );
+                      if (ambientReadyFallbackRef.current !== null) {
+                        window.clearTimeout(ambientReadyFallbackRef.current);
+                      }
+                      ambientReadyFallbackRef.current = window.setTimeout(() => {
+                        ambientReadyFallbackRef.current = null;
+                        if (!ambientBlockedRef.current) {
+                          setAmbientTrailerReady(true);
+                        }
+                      }, 1200);
+                    }}
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-[115%] w-[177.78vh] min-w-[115%] -translate-x-1/2 -translate-y-1/2 border-0"
+                  />
+                </div>
+              )}
+
+              {/* Mobile: soft top blend under header & deep fade into #050508 bottom without darkening faces */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#050507] via-[#050507]/35 to-transparent sm:hidden"
+                className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#050508] via-[#050508]/35 to-transparent sm:hidden"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050507] via-[#050507]/65 via-45% to-transparent sm:hidden"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050508] via-[#050508]/65 via-45% to-transparent sm:hidden"
               />
 
-              {/* Desktop Directional Scrims ensuring effortless legibility over vivid backdrops */}
+              {/* Desktop Directional Scrims ensuring effortless legibility over vivid backdrops/trailers */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-r from-[#050507] via-[#050507]/76 via-42% to-transparent"
+                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-r from-[#050508] via-[#050508]/76 via-42% to-transparent"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/48 via-36% to-transparent"
+                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-t from-[#050508] via-[#050508]/48 via-36% to-transparent"
               />
             </div>
+          )}
+
+          {/* Top-right Mute/Unmute toggle when background trailer is rolling (Prime Video style) */}
+          {ambientTrailerActive && ambientTrailerReady && !showInlineTrailer && (
+            <button
+              type="button"
+              onClick={toggleAmbientMute}
+              aria-label={ambientMuted ? copy.player.unmute : copy.player.mute}
+              title={ambientMuted ? copy.player.unmute : copy.player.mute}
+              className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top,0px))] sm:right-8 sm:top-20 z-30 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition-[transform,border-color,background-color] duration-150 hover:scale-105 hover:border-white hover:bg-black/75 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+            >
+              {ambientMuted ? (
+                <VolumeX className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+              ) : (
+                <Volume2 className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+              )}
+            </button>
           )}
 
           {/* Monumental Title Artwork cleanly anchored below top artwork frame */}
@@ -1453,6 +1639,8 @@ export function TitleDetailsPage({
                       inList={myListIds.has(rel.id)}
                       fluidWidth
                       watchLabel={copy.watchNow}
+                      resumeLabel={copy.resumeTooltip}
+                      includedLabel={dp.includedLabel}
                       infoLabel={copy.moreInfo}
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}

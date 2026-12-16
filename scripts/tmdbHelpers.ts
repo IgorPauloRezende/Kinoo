@@ -1460,9 +1460,6 @@ export async function fetchPersonalizedRecommendations(
     ...(params.excludeIds ?? []),
     ...(params.dislikedIds ?? []),
   ]);
-  for (const anchor of validAnchors) {
-    excludeSet.add(`${anchor.mediaType}-${anchor.tmdbId}`);
-  }
 
   const [imageConfig, anchorSignals] = await Promise.all([
     fetchTmdbImageConfiguration(apiKey),

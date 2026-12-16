@@ -50,6 +50,7 @@ import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
+import {PrimeRatingBadge} from './PrimeRatingBadge';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
 
@@ -79,11 +80,21 @@ interface CatalogScreenProps {
   genreFilter?: CatalogGenreFilter;
   onChangeGenreFilter?: (genre: CatalogGenreFilter) => void;
   onToggleMyList: (item: TrendingItem) => void;
+  onRemoveFromContinue?: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
   onPlayTitle: (item: TrendingItem) => void;
   onOpenAccount: (launch?: AccountModalLaunch) => void;
   onViewLanding: () => void;
   onSignOut: () => void;
+}
+
+const HOVER_CARD_OPEN_EVENT = 'kinoo:hover-card-open';
+
+interface HoverCardAnchor {
+  left: number;
+  top: number;
+  width: number;
+  originY: 'top' | 'bottom';
 }
 
 export interface LandscapeTitleCardProps {
@@ -94,6 +105,8 @@ export interface LandscapeTitleCardProps {
   showProgress?: boolean;
   fluidWidth?: boolean;
   watchLabel: string;
+  resumeLabel?: string;
+  includedLabel?: string;
   infoLabel: string;
   addLabel: string;
   addedLabel: string;
@@ -101,9 +114,11 @@ export interface LandscapeTitleCardProps {
   listTooltip: string;
   inListTooltip: string;
   detailsTooltip: string;
+  removeFromContinueTooltip?: string;
   onPlay: (item: TrendingItem) => void;
   onSelect: (item: TrendingItem) => void;
   onToggleList: (item: TrendingItem) => void;
+  onRemoveFromContinue?: (item: TrendingItem) => void;
 }
 
 export function LandscapeTitleCard({
@@ -114,6 +129,8 @@ export function LandscapeTitleCard({
   showProgress = false,
   fluidWidth = false,
   watchLabel,
+  resumeLabel,
+  includedLabel = 'Incluído no Kinoo',
   infoLabel,
   addLabel,
   addedLabel,
@@ -121,14 +138,133 @@ export function LandscapeTitleCard({
   listTooltip,
   inListTooltip,
   detailsTooltip,
+  removeFromContinueTooltip = 'Remover de Continuar assistindo',
   onPlay,
   onSelect,
   onToggleList,
+  onRemoveFromContinue,
 }: LandscapeTitleCardProps) {
   const [logoFailed, setLogoFailed] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [hoverAnchor, setHoverAnchor] = useState<HoverCardAnchor | null>(null);
+  const cardBoxRef = useRef<HTMLDivElement | null>(null);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const instanceId = useId();
+
   const cardImage = item.backdropCard || item.backdrop || item.poster;
   const cardCategory = item.backdropCard || item.backdrop ? 'backdrop' : 'poster';
   const logoUrl = !logoFailed ? item.titleLogo : undefined;
+  const hasProgress = showProgress && progress > 0;
+  const normalizedProgress = Math.max(1, Math.min(99, progress));
+
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const closeImmediately = useCallback(() => {
+    clearTimers();
+    setIsHovered(false);
+  }, [clearTimers]);
+
+  const scheduleClose = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setIsHovered(false);
+    }, 95);
+  }, []);
+
+  const handleCardMouseEnter = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    if (window.innerWidth < 640 || !window.matchMedia('(hover: hover)').matches) return;
+
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+    }
+
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
+      const el = cardBoxRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (rect.width <= 0 || rect.bottom <= 0 || rect.top >= vh) return;
+
+      const expandedWidth = Math.min(Math.max(Math.round(rect.width * 1.18), 328), 356, vw - 24);
+      const centerLeft = rect.left + (rect.width - expandedWidth) / 2;
+      const left = Math.max(12, Math.min(vw - expandedWidth - 12, Math.round(centerLeft)));
+      const imgHeight = Math.round((expandedWidth * 10) / 16);
+      const panelEstimate = item.synopsis ? 226 : 164;
+      const idealTop = Math.round(rect.top - 12);
+      const maxTop = Math.max(66, vh - (imgHeight + panelEstimate) - 14);
+      const top = Math.max(66, Math.min(idealTop, maxTop));
+      const originY: 'top' | 'bottom' = top < idealTop ? 'bottom' : 'top';
+
+      window.dispatchEvent(new CustomEvent<string>(HOVER_CARD_OPEN_EVENT, {detail: instanceId}));
+      setHoverAnchor({left, top, width: expandedWidth, originY});
+      setIsHovered(true);
+    }, 180);
+  }, [instanceId, item.synopsis]);
+
+  const handlePortalMouseEnter = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    const onOtherHoverOpen = (event: Event) => {
+      const custom = event as CustomEvent<string>;
+      if (custom.detail !== instanceId) {
+        closeImmediately();
+      }
+    };
+    window.addEventListener(HOVER_CARD_OPEN_EVENT, onOtherHoverOpen);
+    return () => {
+      window.removeEventListener(HOVER_CARD_OPEN_EVENT, onOtherHoverOpen);
+      clearTimers();
+    };
+  }, [instanceId, closeImmediately, clearTimers]);
+
+  useEffect(() => {
+    if (!isHovered) return;
+
+    const handleDismiss = () => closeImmediately();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeImmediately();
+    };
+
+    window.addEventListener('scroll', handleDismiss, {capture: true, passive: true});
+    window.addEventListener('resize', handleDismiss, {passive: true});
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', handleDismiss, {capture: true});
+      window.removeEventListener('resize', handleDismiss);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isHovered, closeImmediately]);
+
+  const primaryActionLabel = hasProgress ? resumeLabel || playTooltip : watchLabel;
 
   return (
     <article
@@ -138,7 +274,12 @@ export function LandscapeTitleCard({
           : 'w-[68vw] min-w-[208px] max-w-[268px] sm:w-[276px] md:w-[296px] shrink-0'
       }`}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11] transition-[border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:border-white/45 sm:group-hover/card:shadow-[0_14px_34px_rgba(0,0,0,0.75)]">
+      <div
+        ref={cardBoxRef}
+        onMouseEnter={handleCardMouseEnter}
+        onMouseLeave={scheduleClose}
+        className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11] transition-[border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:border-white/30"
+      >
         <button
           type="button"
           onClick={() => onSelect(item)}
@@ -152,7 +293,7 @@ export function LandscapeTitleCard({
             sizes="(max-width: 639px) 68vw, 296px"
             maxSrcSetWidth={1280}
             alt={item.title}
-            className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out sm:group-hover/card:scale-105"
+            className="h-full w-full object-cover object-[50%_26%] transition-transform duration-500 ease-out sm:group-hover/card:scale-[1.03]"
             fallback={
               <div className="flex h-full w-full items-center justify-center bg-[#141416]">
                 <Film className="h-7 w-7 text-white/50" />
@@ -165,74 +306,7 @@ export function LandscapeTitleCard({
           />
         </button>
 
-        <KinooCardMark className="transition-opacity duration-200 sm:group-hover/card:opacity-0 sm:group-focus-within/card:opacity-0" />
-
-        {/* Quick hover actions (desktop pointer) with Prime-style hover tooltips */}
-        <div className="hidden sm:flex absolute right-2.5 top-2.5 z-20 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100 group-focus-within/card:opacity-100">
-          <div className="relative group/btn">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPlay(item);
-              }}
-              aria-label={`${watchLabel}: ${item.title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform duration-150 hover:scale-110 hover:bg-white/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-            >
-              <Play className="h-3.5 w-3.5 fill-current translate-x-[1px]" />
-            </button>
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-            >
-              {playTooltip}
-            </span>
-          </div>
-
-          <div className="relative group/btn">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleList(item);
-              }}
-              aria-label={inList ? addedLabel : addLabel}
-              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                inList
-                  ? 'border-white bg-white text-black'
-                  : 'border-white/25 bg-black/75 text-white hover:border-white'
-              }`}
-            >
-              {inList ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            </button>
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-            >
-              {inList ? inListTooltip : listTooltip}
-            </span>
-          </div>
-
-          <div className="relative group/btn">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item);
-              }}
-              aria-label={`${infoLabel}: ${item.title}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white backdrop-blur-md transition-transform duration-150 hover:scale-110 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-            >
-              <Info className="h-3.5 w-3.5" />
-            </button>
-            <span
-              role="tooltip"
-              className="pointer-events-none absolute right-0 top-full mt-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-            >
-              {detailsTooltip}
-            </span>
-          </div>
-        </div>
+        <KinooCardMark />
 
         {/* Title artwork image only */}
         <div
@@ -264,13 +338,228 @@ export function LandscapeTitleCard({
 
         {showProgress && (
           <progress
-            value={Math.max(1, Math.min(99, progress))}
+            value={normalizedProgress}
             max={100}
             aria-label={`${item.title} (${progress}%)`}
             className="pointer-events-none absolute inset-x-0 bottom-0 z-20 block h-1 w-full appearance-none overflow-hidden bg-white/20 [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:bg-[#E50914]"
           />
         )}
       </div>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {isHovered && hoverAnchor && (
+              <motion.div
+                key={`hover-${instanceId}`}
+                initial={{opacity: 0, scale: 0.94}}
+                animate={{opacity: 1, scale: 1}}
+                exit={{opacity: 0, scale: 0.96, transition: {duration: 0.12, ease: [0.16, 1, 0.3, 1]}}}
+                transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                onMouseEnter={handlePortalMouseEnter}
+                onMouseLeave={scheduleClose}
+                style={{
+                  left: hoverAnchor.left,
+                  top: hoverAnchor.top,
+                  width: hoverAnchor.width,
+                  transformOrigin: hoverAnchor.originY === 'bottom' ? 'center bottom' : 'center top',
+                  pointerEvents: isHovered ? 'auto' : 'none',
+                }}
+                className="fixed z-[55] hidden sm:block overflow-hidden rounded-xl border border-white/15 bg-[#0e0e13] shadow-[0_26px_64px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)]"
+              >
+                {/* Top artwork preview */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141418]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeImmediately();
+                      onSelect(item);
+                    }}
+                    aria-label={item.title}
+                    className="group/portal-img block h-full w-full text-left focus-visible:outline-none cursor-pointer"
+                  >
+                    <TmdbImage
+                      src={cardImage}
+                      fallbackSrcs={[item.backdrop, item.poster, item.posterThumb]}
+                      category={cardCategory}
+                      sizes="360px"
+                      maxSrcSetWidth={1280}
+                      alt={item.title}
+                      className="h-full w-full object-cover object-[50%_24%] transition-transform duration-500 ease-out group-hover/portal-img:scale-[1.03]"
+                      fallback={
+                        <div className="flex h-full w-full items-center justify-center bg-[#141416]">
+                          <Film className="h-8 w-8 text-white/50" />
+                        </div>
+                      }
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e13] via-black/25 via-42% to-transparent"
+                    />
+                  </button>
+
+                  <KinooCardMark />
+
+                  {logoUrl && (
+                    <div
+                      className={`pointer-events-none absolute inset-x-3.5 z-10 flex items-end justify-between gap-2 ${
+                        hasProgress ? 'bottom-3' : 'bottom-2.5'
+                      }`}
+                    >
+                      <img
+                        src={logoUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => setLogoFailed(true)}
+                        className="max-h-10 max-w-[70%] w-auto object-contain object-left select-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)]"
+                      />
+                    </div>
+                  )}
+
+                  {hasProgress && (
+                    <progress
+                      value={normalizedProgress}
+                      max={100}
+                      aria-label={`${item.title} (${progress}%)`}
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 block h-[3.5px] w-full appearance-none overflow-hidden bg-white/25 [&::-webkit-progress-bar]:bg-white/25 [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:bg-[#E50914]"
+                    />
+                  )}
+                </div>
+
+                {/* Obsidian expanded info panel */}
+                <div className="px-4 pt-2.5 pb-4">
+                  <h4 className="font-display text-[17px] font-bold leading-snug tracking-tight text-white truncate">
+                    {item.title}
+                  </h4>
+
+                  <div className="mt-1 flex items-center gap-1.5 text-[12px] font-medium text-white/90">
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E50914] text-white"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                    <span className="truncate">{includedLabel}</span>
+                  </div>
+
+                  {/* Primary white Play/Resume CTA + circular actions */}
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        closeImmediately();
+                        onPlay(item);
+                      }}
+                      className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 text-[13.5px] font-bold tracking-tight text-black shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                    >
+                      <Play className="h-4 w-4 fill-current shrink-0" />
+                      <span>{primaryActionLabel}</span>
+                    </button>
+
+                    <div className="relative group/hoverbtn">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeImmediately();
+                          onSelect(item);
+                        }}
+                        aria-label={`${infoLabel}: ${item.title}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/12 text-white transition-[background-color,border-color,transform] duration-150 hover:bg-white/22 hover:border-white/35 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      >
+                        <Info className="h-4 w-4" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 bottom-full mb-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                      >
+                        {detailsTooltip}
+                      </span>
+                    </div>
+
+                    <div className="relative group/hoverbtn">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleList(item);
+                        }}
+                        aria-label={inList ? addedLabel : addLabel}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                          inList
+                            ? 'border-white bg-white text-black hover:bg-white/90'
+                            : 'border-white/15 bg-white/12 text-white hover:bg-white/22 hover:border-white/35'
+                        }`}
+                      >
+                        {inList ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className={`pointer-events-none absolute bottom-full mb-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0 ${
+                          showProgress && onRemoveFromContinue ? 'left-1/2 -translate-x-1/2' : 'right-0'
+                        }`}
+                      >
+                        {inList ? inListTooltip : listTooltip}
+                      </span>
+                    </div>
+
+                    {showProgress && onRemoveFromContinue && (
+                      <div className="relative group/hoverbtn">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeImmediately();
+                            onRemoveFromContinue(item);
+                          }}
+                          aria-label={`${removeFromContinueTooltip}: ${item.title}`}
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/12 text-white transition-[background-color,border-color,color,transform] duration-150 hover:bg-white hover:text-black hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none absolute right-0 bottom-full mb-1.5 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                        >
+                          {removeFromContinueTooltip}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Metadata row: ClassInd + CC + Year + Duration + Rating */}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-white/75 tabular-nums">
+                    {item.rating && (
+                      <PrimeRatingBadge rating={item.rating} showSubtitlesBadge size="sm" />
+                    )}
+                    {item.year && <span>{item.year}</span>}
+                    {item.duration && <span>{item.duration}</span>}
+                    {typeof item.voteAverage === 'number' && item.voteAverage > 0 && (
+                      <span className="inline-flex items-center gap-1 text-white/85">
+                        <Star className="h-3 w-3 fill-[#F5C518] text-[#F5C518]" />
+                        {item.voteAverage.toFixed(1)}
+                      </span>
+                    )}
+                    {hasProgress && remainingLabel && (
+                      <span className="font-semibold text-white/90">{remainingLabel}</span>
+                    )}
+                  </div>
+
+                  {/* 3-line synopsis */}
+                  {item.synopsis && (
+                    <p className="mt-2 line-clamp-3 text-[12px] leading-[1.45] text-white/70">
+                      {item.synopsis}
+                    </p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </article>
   );
 }
@@ -372,6 +661,7 @@ interface ShelfRowProps {
   scrollLeftAria: string;
   scrollRightAria: string;
   watchLabel: string;
+  includedLabel: string;
   infoLabel: string;
   addLabel: string;
   addedLabel: string;
@@ -380,10 +670,12 @@ interface ShelfRowProps {
   listTooltip: string;
   inListTooltip: string;
   detailsTooltip: string;
+  removeFromContinueTooltip: string;
   emptyShelfNotice: string;
   onPlay: (item: TrendingItem) => void;
   onSelect: (item: TrendingItem) => void;
   onToggleList: (item: TrendingItem) => void;
+  onRemoveFromContinue?: (item: TrendingItem) => void;
 }
 
 function CatalogShelfRow({
@@ -396,6 +688,7 @@ function CatalogShelfRow({
   scrollLeftAria,
   scrollRightAria,
   watchLabel,
+  includedLabel,
   infoLabel,
   addLabel,
   addedLabel,
@@ -404,11 +697,15 @@ function CatalogShelfRow({
   listTooltip,
   inListTooltip,
   detailsTooltip,
+  removeFromContinueTooltip,
   emptyShelfNotice,
   onPlay,
   onSelect,
   onToggleList,
+  onRemoveFromContinue,
 }: ShelfRowProps) {
+  const signalsRef = useRef(signals);
+  signalsRef.current = signals;
   const sectionRef = useRef<HTMLElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canLeft, setCanLeft] = useState(false);
@@ -473,14 +770,16 @@ function CatalogShelfRow({
 
   const fetchShelfPage = useCallback(
     async (targetPage: number, signal?: AbortSignal) => {
+      const currentSignals = signalsRef.current;
+
       if (category.dataSource === 'tmdb_personalized_movies') {
         return fetchPersonalizedRecommendations(
           {
             targetType: 'movie',
-            anchors: signals.anchors,
-            preferredGenreIds: signals.preferredGenreIds,
-            excludeIds: signals.excludeIds,
-            dislikedIds: signals.dislikedIds,
+            anchors: currentSignals.anchors,
+            preferredGenreIds: currentSignals.preferredGenreIds,
+            excludeIds: currentSignals.excludeIds,
+            dislikedIds: currentSignals.dislikedIds,
             lang: language,
             page: targetPage,
           },
@@ -492,10 +791,10 @@ function CatalogShelfRow({
         return fetchPersonalizedRecommendations(
           {
             targetType: 'tv',
-            anchors: signals.anchors,
-            preferredGenreIds: signals.preferredGenreIds,
-            excludeIds: signals.excludeIds,
-            dislikedIds: signals.dislikedIds,
+            anchors: currentSignals.anchors,
+            preferredGenreIds: currentSignals.preferredGenreIds,
+            excludeIds: currentSignals.excludeIds,
+            dislikedIds: currentSignals.dislikedIds,
             lang: language,
             page: targetPage,
           },
@@ -513,7 +812,7 @@ function CatalogShelfRow({
           category.anchorItem.tmdbId,
           language,
           targetPage,
-          [...signals.dislikedIds, ...signals.excludeIds],
+          [...currentSignals.dislikedIds, ...currentSignals.excludeIds],
           signal,
         );
       }
@@ -540,10 +839,6 @@ function CatalogShelfRow({
       category.anchorItem?.tmdbId,
       category.anchorItem?.mediaType,
       language,
-      signals.anchors,
-      signals.preferredGenreIds,
-      signals.excludeIds,
-      signals.dislikedIds,
     ],
   );
 
@@ -758,6 +1053,8 @@ function CatalogShelfRow({
                     remainingLabel={remainingMap?.[item.id] ?? ''}
                     showProgress={category.kind === 'continue'}
                     watchLabel={watchLabel}
+                    resumeLabel={resumeTooltip}
+                    includedLabel={includedLabel}
                     infoLabel={infoLabel}
                     addLabel={addLabel}
                     addedLabel={addedLabel}
@@ -765,9 +1062,13 @@ function CatalogShelfRow({
                     listTooltip={listTooltip}
                     inListTooltip={inListTooltip}
                     detailsTooltip={detailsTooltip}
+                    removeFromContinueTooltip={removeFromContinueTooltip}
                     onPlay={onPlay}
                     onSelect={onSelect}
                     onToggleList={onToggleList}
+                    onRemoveFromContinue={
+                      category.kind === 'continue' ? onRemoveFromContinue : undefined
+                    }
                   />
                 );
               })}
@@ -801,6 +1102,7 @@ export function CatalogScreen({
   genreFilter: controlledGenre,
   onChangeGenreFilter,
   onToggleMyList,
+  onRemoveFromContinue,
   onSelectTitle,
   onPlayTitle,
   onOpenAccount,
@@ -1256,8 +1558,39 @@ export function CatalogScreen({
     [myList, navSection, activeGenre],
   );
 
+  const myListStageItem = filteredMyListRow[0] ?? myList[0] ?? activeFeatured ?? null;
+  const catalogStageItem =
+    navSection === 'myList' && !isSearchMode
+      ? myListStageItem
+      : isSearchMode
+        ? (searchResults[0] ?? activeFeatured ?? null)
+        : (activeFeatured ?? null);
+  const catalogStageBackdrop =
+    catalogStageItem?.backdrop ?? catalogStageItem?.backdropCard ?? catalogStageItem?.poster ?? '';
+  const catalogStageCategory: 'backdrop' | 'poster' =
+    catalogStageItem?.backdrop || catalogStageItem?.backdropCard ? 'backdrop' : 'poster';
+
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-black text-white">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#050508] text-white">
+      {/* Unified Atmospheric Kinoo Studio Backdrop across the Catalog */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[560px] sm:h-[680px] overflow-hidden"
+      >
+        {catalogStageBackdrop && (
+          <TmdbImage
+            src={catalogStageBackdrop}
+            fallbackSrcs={[catalogStageItem?.poster, catalogStageItem?.posterThumb]}
+            category={catalogStageCategory}
+            sizes="100vw"
+            maxSrcSetWidth={1280}
+            alt=""
+            className="h-full w-full scale-110 object-cover object-[50%_22%] opacity-[0.22] blur-3xl saturate-125"
+          />
+        )}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_78%_64%_at_18%_0%,rgba(229,9,20,0.22),transparent_68%),radial-gradient(ellipse_62%_50%_at_84%_8%,rgba(229,9,20,0.11),transparent_72%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-[#050508]/78 to-[#050508]" />
+      </div>
       {/* Sticky Top Bar (compact 48px bar on mobile + floating 3-zone bar on md+) */}
       <header
         className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
@@ -1624,12 +1957,13 @@ export function CatalogScreen({
               <button
                 type="button"
                 onClick={() => {
-                  setNavSection('myList');
+                  setNavSection(navSection === 'myList' && !isSearchMode ? 'home' : 'myList');
                   setSearchQuery('');
                   setCategoriesOpen(false);
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
                 aria-label={copy.myListShortcutAria}
+                aria-pressed={navSection === 'myList' && !isSearchMode}
                 className={`hidden md:flex group h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                   navSection === 'myList' && !isSearchMode
                     ? 'bg-white text-black'
@@ -1665,7 +1999,7 @@ export function CatalogScreen({
       </header>
 
       {/* Main Catalog Stage */}
-      <main className="pb-24 md:pb-20">
+      <main className="relative z-10 pb-24 md:pb-20">
         {isSearchMode ? (
           <section className="w-full px-4 pt-20 sm:px-6 sm:pt-28 md:px-7">
             <div className="mb-5 sm:mb-6 flex items-center justify-between gap-4">
@@ -1712,6 +2046,8 @@ export function CatalogScreen({
                     inList={myListIds.has(item.id)}
                     fluidWidth
                     watchLabel={copy.watchNow}
+                    resumeLabel={copy.resumeTooltip}
+                    includedLabel={copy.detailsPage.includedLabel}
                     infoLabel={copy.moreInfo}
                     addLabel={copy.addToList}
                     addedLabel={copy.addedToList}
@@ -1973,9 +2309,22 @@ export function CatalogScreen({
               } relative z-20`}
             >
               {navSection === 'myList' && (
-                <h1 className="mb-3 sm:mb-4 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  {copy.nav.myList}
-                </h1>
+                <div className="mb-5 sm:mb-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+                    <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                      {copy.nav.myList}
+                    </h1>
+                    <p className="text-xs sm:text-sm font-medium text-white/65 tabular-nums">
+                      {filteredMyListRow.length}{' '}
+                      {filteredMyListRow.length === 1
+                        ? copy.myListCountSingular
+                        : copy.myListCountPlural}
+                    </p>
+                  </div>
+                  <p className="mt-1.5 max-w-2xl text-xs sm:text-sm text-white/60">
+                    {copy.myListSubtitle}
+                  </p>
+                </div>
               )}
 
               <div
@@ -1998,7 +2347,11 @@ export function CatalogScreen({
                     >
                       <span>{genre.label}</span>
                       {selected && (
-                        <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white" />
+                        <span
+                          className={`absolute inset-x-0 bottom-0 h-0.5 ${
+                            navSection === 'myList' ? 'bg-[#E50914]' : 'bg-white'
+                          }`}
+                        />
                       )}
                     </button>
                   );
@@ -2007,24 +2360,46 @@ export function CatalogScreen({
             </div>
 
             {/* Catalog Content Area */}
-            <div className="mt-6 sm:mt-8 space-y-8 sm:space-y-10">
+            <div className="relative z-10 mt-6 sm:mt-8 space-y-8 sm:space-y-10">
               {navSection === 'myList' ? (
-                filteredMyListRow.length === 0 ? (
-                  <div className="mx-auto max-w-xl px-5 py-16 text-center">
-                    <h2 className="font-display text-xl font-bold text-white">
-                      {copy.myListEmptyTitle}
-                    </h2>
-                    <p className="mt-2 text-sm text-white/65">{copy.myListEmptyBody}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNavSection('home');
-                        setActiveGenre('all');
-                      }}
-                      className="mt-6 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
-                    >
-                      {copy.exploreCatalogButton}
-                    </button>
+                myList.length === 0 ? (
+                  <div className="mx-auto max-w-xl px-4 py-8 sm:py-14">
+                    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d13]/85 px-6 py-12 text-center backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(229,9,20,0.2),transparent_75%)]"
+                      />
+                      <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-[#E50914]">
+                        <Bookmark className="h-5 w-5" />
+                      </div>
+                      <h2 className="relative mt-4 font-display text-xl font-bold text-white">
+                        {copy.myListEmptyTitle}
+                      </h2>
+                      <p className="relative mt-2 text-sm text-white/65">{copy.myListEmptyBody}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNavSection('home');
+                          setActiveGenre('all');
+                        }}
+                        className="relative mt-6 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
+                      >
+                        {copy.exploreCatalogButton}
+                      </button>
+                    </div>
+                  </div>
+                ) : filteredMyListRow.length === 0 ? (
+                  <div className="mx-auto max-w-xl px-4 py-10 sm:py-14">
+                    <div className="rounded-2xl border border-white/10 bg-[#0d0d13]/80 px-6 py-10 text-center backdrop-blur-xl">
+                      <p className="text-sm text-white/75">{copy.filteredEmpty}</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGenre('all')}
+                        className="mt-4 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
+                      >
+                        {copy.clearFiltersButton}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="grid w-full grid-cols-1 gap-3.5 sm:gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 xl:grid-cols-4 md:px-7">
@@ -2035,6 +2410,8 @@ export function CatalogScreen({
                         inList
                         fluidWidth
                         watchLabel={copy.watchNow}
+                        resumeLabel={copy.resumeTooltip}
+                        includedLabel={copy.detailsPage.includedLabel}
                         infoLabel={copy.moreInfo}
                         addLabel={copy.addToList}
                         addedLabel={copy.addedToList}
@@ -2070,6 +2447,8 @@ export function CatalogScreen({
                         inList={myListIds.has(item.id)}
                         fluidWidth
                         watchLabel={copy.watchNow}
+                        resumeLabel={copy.resumeTooltip}
+                        includedLabel={copy.detailsPage.includedLabel}
                         infoLabel={copy.moreInfo}
                         addLabel={copy.addToList}
                         addedLabel={copy.addedToList}
@@ -2098,6 +2477,7 @@ export function CatalogScreen({
                       scrollLeftAria={copy.scrollLeftAria}
                       scrollRightAria={copy.scrollRightAria}
                       watchLabel={copy.watchNow}
+                      includedLabel={copy.detailsPage.includedLabel}
                       infoLabel={copy.moreInfo}
                       addLabel={copy.addToList}
                       addedLabel={copy.addedToList}
@@ -2106,10 +2486,12 @@ export function CatalogScreen({
                       listTooltip={copy.listTooltip}
                       inListTooltip={copy.inListTooltip}
                       detailsTooltip={copy.detailsTooltip}
+                      removeFromContinueTooltip={copy.removeFromContinueTooltip}
                       emptyShelfNotice={copy.emptyShelfNotice}
                       onPlay={onPlayTitle}
                       onSelect={onSelectTitle}
                       onToggleList={onToggleMyList}
+                      onRemoveFromContinue={onRemoveFromContinue}
                     />
                   ))}
                 </>
