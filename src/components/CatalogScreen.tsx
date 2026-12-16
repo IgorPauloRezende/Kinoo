@@ -50,6 +50,7 @@ import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
+import {MobileBottomSheet} from './MobileBottomSheet';
 import {PrimeRatingBadge} from './PrimeRatingBadge';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
@@ -1884,73 +1885,45 @@ export function CatalogScreen({
                   )}
                 </AnimatePresence>
 
-                {/* Mobile Categories Bottom Sheet (< sm) portaled above MobileBottomNav */}
-                {typeof document !== 'undefined' &&
-                  createPortal(
-                    <AnimatePresence>
-                      {categoriesOpen && (
-                        <>
-                          <motion.div
-                            aria-hidden="true"
-                            initial={{opacity: 0}}
-                            animate={{opacity: 1}}
-                            exit={{opacity: 0}}
-                            transition={{duration: 0.16}}
-                            onClick={() => setCategoriesOpen(false)}
-                            className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
-                          />
-                          <div
-                            ref={categoriesMobileSheetRef}
-                            className="fixed inset-x-0 bottom-0 z-[70] sm:hidden"
-                          >
-                            <motion.div
-                              initial={{opacity: 0, y: 20, scale: 0.99}}
-                              animate={{opacity: 1, y: 0, scale: 1}}
-                              exit={{opacity: 0, y: 16, scale: 0.99}}
-                              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                              className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
-                            >
-                              <div
-                                aria-hidden="true"
-                                className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25"
-                              />
-                              <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                                {copy.categoriesHeading}
-                              </p>
-                              <div className="space-y-1">
-                                {genreItems.map((genre) => {
-                                  const selected = activeGenre === genre.id;
-                                  return (
-                                    <button
-                                      key={genre.id}
-                                      type="button"
-                                      onClick={() => {
-                                        if (navSection === 'myList') {
-                                          setNavSection('home');
-                                        }
-                                        setActiveGenre(genre.id);
-                                        closeSearch(true);
-                                        setCategoriesOpen(false);
-                                      }}
-                                      className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors cursor-pointer ${
-                                        selected
-                                          ? 'bg-white text-black font-semibold'
-                                          : 'text-white/85 hover:bg-white/10 hover:text-white'
-                                      }`}
-                                    >
-                                      <span>{genre.label}</span>
-                                      {selected && <Check className="h-4 w-4 text-black" />}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </motion.div>
-                          </div>
-                        </>
-                      )}
-                    </AnimatePresence>,
-                    document.body,
-                  )}
+                {/* Mobile Categories Bottom Sheet (< sm) portaled above MobileBottomNav & draggable */}
+                <MobileBottomSheet
+                  open={categoriesOpen}
+                  onClose={() => setCategoriesOpen(false)}
+                  role="dialog"
+                  ariaLabel={copy.categoriesHeading}
+                  sheetRef={categoriesMobileSheetRef}
+                >
+                  <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                    {copy.categoriesHeading}
+                  </p>
+                  <div className="space-y-1">
+                    {genreItems.map((genre) => {
+                      const selected = activeGenre === genre.id;
+                      return (
+                        <button
+                          key={genre.id}
+                          type="button"
+                          onClick={() => {
+                            if (navSection === 'myList') {
+                              setNavSection('home');
+                            }
+                            setActiveGenre(genre.id);
+                            closeSearch(true);
+                            setCategoriesOpen(false);
+                          }}
+                          className={`flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-white text-black font-semibold'
+                              : 'text-white/85 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <span>{genre.label}</span>
+                          {selected && <Check className="h-4 w-4 text-black" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </MobileBottomSheet>
               </div>
 
               {/* Bookmark / My List Shortcut (Desktop; on mobile this lives in MobileBottomNav) */}

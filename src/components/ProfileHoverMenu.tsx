@@ -1,11 +1,11 @@
 import {ChevronDown, Plus} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
-import {createPortal} from 'react-dom';
 import {useAuth} from '../context/AuthContext';
 import type {Translations} from '../i18n';
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
+import {MobileBottomSheet} from './MobileBottomSheet';
 import {ProfileAvatar} from './ProfileAvatar';
 
 interface ProfileHoverMenuProps {
@@ -320,48 +320,19 @@ export function ProfileHoverMenu({
         )}
       </AnimatePresence>
 
-      {/* Mobile Bottom Sheet (< sm) portaled above MobileBottomNav */}
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <AnimatePresence>
-            {open && (
-              <>
-                <motion.div
-                  aria-hidden="true"
-                  initial={{opacity: 0}}
-                  animate={{opacity: 1}}
-                  exit={{opacity: 0}}
-                  transition={{duration: 0.18}}
-                  onClick={() => {
-                    cancelScheduledClose();
-                    setOpen(false);
-                  }}
-                  className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
-                />
-                <div
-                  ref={mobileSheetRef}
-                  className="fixed inset-x-0 bottom-0 z-[70] sm:hidden"
-                >
-                  <motion.div
-                    role="menu"
-                    initial={{opacity: 0, y: 24, scale: 0.99}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: 18, scale: 0.99}}
-                    transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
-                    className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-white/25"
-                    />
-                    {menuContent}
-                  </motion.div>
-                </div>
-              </>
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
+      {/* Mobile Bottom Sheet (< sm) portaled above MobileBottomNav & draggable to dismiss */}
+      <MobileBottomSheet
+        open={open}
+        onClose={() => {
+          cancelScheduledClose();
+          setOpen(false);
+        }}
+        role="menu"
+        ariaLabel={activeDisplayName || copy.manageProfiles}
+        sheetRef={mobileSheetRef}
+      >
+        {menuContent}
+      </MobileBottomSheet>
     </div>
   );
 }
