@@ -42,8 +42,9 @@ import {
   type WatchProgressUpdate,
 } from '../lib/watchHistory';
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
-import {KinooScrollLogo, KinooWordmark} from './KinooWordmark';
+import {KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
+import {PrimeRatingBadge} from './PrimeRatingBadge';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
 
@@ -53,7 +54,6 @@ type DetailsTab = 'episodes' | 'related' | 'details';
 interface TitleDetailsPageProps {
   item: TrendingItem;
   language: Language;
-  onChangeLanguage: (lang: Language) => void;
   copy: Translations['catalog'];
   homeAria: string;
   activeAvatarUrl: string | null;
@@ -102,7 +102,6 @@ function mapGenreNameToFilter(genreName: string): CatalogGenreFilter {
 export function TitleDetailsPage({
   item,
   language,
-  onChangeLanguage,
   copy,
   homeAria,
   activeAvatarUrl,
@@ -550,7 +549,7 @@ export function TitleDetailsPage({
                 aria-label={homeAria}
                 className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
               >
-                <KinooScrollLogo expanded={headerSolid} heightClass="h-5 sm:h-6 md:h-7" />
+                <KinooScrollLogo expanded={headerSolid} heightClass="h-7 sm:h-8" />
               </button>
 
               <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
@@ -785,8 +784,6 @@ export function TitleDetailsPage({
               </button>
 
               <ProfileHoverMenu
-                language={language}
-                onChangeLanguage={onChangeLanguage}
                 copy={copy.profileMenu}
                 activeAvatarUrl={activeAvatarUrl}
                 activeDisplayName={activeDisplayName}
@@ -863,9 +860,9 @@ export function TitleDetailsPage({
 
       {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
       <main>
-        <section className="relative flex min-h-[68svh] lg:min-h-[82vh] w-full flex-col justify-between overflow-hidden bg-[#050507] pt-16 pb-7 sm:pt-24 sm:pb-14">
+        <section className="relative w-full overflow-hidden bg-[#050507] pb-7 sm:flex sm:min-h-[82vh] sm:flex-col sm:justify-between sm:pt-28 sm:pb-14">
           {showInlineTrailer && trailerKey ? (
-            <div className="relative z-20 mx-3 mb-4 aspect-video overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-0 sm:mb-0 sm:aspect-auto sm:rounded-none sm:border-0 sm:absolute sm:inset-0 sm:z-10">
+            <div className="relative z-20 mx-3 mt-[calc(3.25rem+env(safe-area-inset-top,0px))] mb-4 aspect-video overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-0 sm:mt-0 sm:mb-0 sm:aspect-auto sm:rounded-none sm:border-0 sm:absolute sm:inset-0 sm:z-10">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0&modestbranding=1${originParam}`}
                 title={`${titleText} — ${dp.trailerTooltip}`}
@@ -884,7 +881,7 @@ export function TitleDetailsPage({
               </button>
             </div>
           ) : (
-            <>
+            <div className="relative mt-[calc(3rem+env(safe-area-inset-top,0px))] h-[40svh] min-h-[250px] max-h-[350px] w-full overflow-hidden sm:mt-0 sm:absolute sm:inset-0 sm:h-full sm:max-h-none">
               <TmdbImage
                 priority
                 src={backdropUrl}
@@ -894,7 +891,7 @@ export function TitleDetailsPage({
                 sizes="100vw"
                 alt={titleText}
                 wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
-                className="h-full w-full object-cover object-[58%_18%]"
+                className="h-full w-full object-cover object-[50%_15%] sm:object-[58%_18%]"
                 fallback={
                   <div
                     aria-hidden="true"
@@ -903,58 +900,51 @@ export function TitleDetailsPage({
                 }
               />
 
-              {/* Directional Scrims ensuring effortless legibility over vivid backdrops */}
+              {/* Mobile: soft top blend under header & deep fade into #050507 bottom without darkening faces */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050507] via-[#050507]/76 via-42% to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#050507] via-[#050507]/35 to-transparent sm:hidden"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/70 via-44% sm:via-[#050507]/48 sm:via-36% to-transparent"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050507] via-[#050507]/65 via-45% to-transparent sm:hidden"
               />
-            </>
+
+              {/* Desktop Directional Scrims ensuring effortless legibility over vivid backdrops */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-r from-[#050507] via-[#050507]/76 via-42% to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/48 via-36% to-transparent"
+              />
+            </div>
           )}
 
-          {/* Top-Left Back Navigation & Monumental Title Artwork */}
-          <div className="relative z-20 w-full px-4 sm:px-6 md:px-10 lg:px-12">
-            <button
-              type="button"
-              onClick={() => onBackToCatalog()}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-[13px] font-medium text-white/80 transition-colors duration-150 hover:text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
-            >
-              <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span>{dp.backToCatalog}</span>
-            </button>
-
-            <div className="mt-3 sm:mt-8 max-w-3xl">
-              <div className="flex items-center gap-2.5 text-xs sm:text-[13px] font-semibold tracking-wide text-white/80">
-                <KinooWordmark className="h-4 w-auto" />
-                <span aria-hidden="true" className="text-white/35">
-                  ·
-                </span>
-                <span>{copy.featuredEyebrow}</span>
-              </div>
-
+          {/* Monumental Title Artwork cleanly anchored below top artwork frame */}
+          <div className="relative z-20 -mt-12 w-full px-4 sm:mt-4 sm:px-6 md:px-10 lg:px-12">
+            <div className="max-w-3xl">
               {titleLogoUrl ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="mt-3 sm:mt-5">
+                  <div>
                     <img
                       src={titleLogoUrl}
                       alt={titleText}
                       referrerPolicy="no-referrer"
                       onError={() => setLogoError(true)}
-                      className="max-h-20 sm:max-h-36 lg:max-h-40 max-w-[78vw] sm:max-w-[500px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_12px_38px_rgba(0,0,0,0.96)]"
+                      className="max-h-16 sm:max-h-36 lg:max-h-40 max-w-[78vw] sm:max-w-[500px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_12px_38px_rgba(0,0,0,0.96)]"
                     />
                   </div>
                 </>
               ) : detailsLoading ? (
                 <>
                   <h1 className="sr-only">{titleText}</h1>
-                  <div className="t-card-skeleton mt-3 sm:mt-5 h-16 sm:h-32 w-56 sm:w-96 rounded-xl border border-white/10" />
+                  <div className="t-card-skeleton h-14 sm:h-32 w-52 sm:w-96 rounded-xl border border-white/10" />
                 </>
               ) : (
-                <h1 className="mt-3 sm:mt-5 font-display text-[clamp(1.85rem,7.5vw,4.35rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
+                <h1 className="font-display text-[clamp(1.85rem,7.5vw,4.35rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
                   {titleText}
                 </h1>
               )}
@@ -962,11 +952,11 @@ export function TitleDetailsPage({
           </div>
 
           {/* Bottom Split: Left Action Column + Center Narrative & Right Credits */}
-          <div className="relative z-20 mt-6 sm:mt-16 flex w-full flex-col gap-6 sm:gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
-            {/* Left Action Stack (Prime Video layout in Kinoo Crimson & Glass) */}
-            <div className="w-full lg:w-[316px] shrink-0">
-              {/* Circular Icon Toolbar (clean spacing on mobile, tooltips on sm+) */}
-              <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-2.5">
+          <div className="relative z-20 mt-4 sm:mt-16 flex w-full flex-col gap-6 sm:gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
+            {/* Left Action Stack (Prime Video mobile reference order -> desktop order) */}
+            <div className="flex w-full flex-col lg:w-[316px] shrink-0">
+              {/* Circular Icon Toolbar (under CTAs on mobile matching reference, above primary CTA on sm+) */}
+              <div className="order-3 sm:order-1 mt-4 sm:mt-0 flex items-center justify-start gap-3 sm:gap-2.5">
                 <div className="relative group/btn">
                   <button
                     type="button"
@@ -1017,13 +1007,20 @@ export function TitleDetailsPage({
                     onClick={() => onSetReaction(item, reaction === 'like' ? null : 'like')}
                     aria-label={dp.likeTooltip}
                     aria-pressed={reaction === 'like'}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                    className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'like'
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/25 bg-black/55 text-white hover:border-white'
+                        ? 'border-2 border-white/50 bg-[#0b0d12]/80 text-white hover:border-white/75'
+                        : 'border border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
-                    <ThumbsUp className="h-4 w-4" />
+                    {reaction === 'like' ? (
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
+                        <rect x="2.5" y="10" width="4" height="11" rx="1" />
+                        <path d="M8.5 10.3l3.1-7a1.85 1.85 0 0 1 1.75-1.15c1.1 0 1.9.9 1.8 2l-.45 4.85h4.7a2.1 2.1 0 0 1 2.05 2.45l-1.25 7.1a2.3 2.3 0 0 1-2.25 1.95H8.5V10.3z" />
+                      </svg>
+                    ) : (
+                      <ThumbsUp className="h-4 w-4" />
+                    )}
                   </button>
                   <span
                     role="tooltip"
@@ -1039,13 +1036,20 @@ export function TitleDetailsPage({
                     onClick={() => onSetReaction(item, reaction === 'dislike' ? null : 'dislike')}
                     aria-label={dp.dislikeTooltip}
                     aria-pressed={reaction === 'dislike'}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                    className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                       reaction === 'dislike'
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/25 bg-black/55 text-white hover:border-white'
+                        ? 'border-2 border-white/50 bg-[#0b0d12]/80 text-white hover:border-white/75'
+                        : 'border border-white/25 bg-black/55 text-white hover:border-white'
                     }`}
                   >
-                    <ThumbsDown className="h-4 w-4" />
+                    {reaction === 'dislike' ? (
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
+                        <rect x="2.5" y="3" width="4" height="11" rx="1" />
+                        <path d="M8.5 13.7l3.1 7a1.85 1.85 0 0 0 1.75 1.15c1.1 0 1.9-.9 1.8-2l-.45-4.85h4.7a2.1 2.1 0 0 0 2.05-2.45l-1.25-7.1a2.3 2.3 0 0 0-2.25-1.95H8.5v10.2z" />
+                      </svg>
+                    ) : (
+                      <ThumbsDown className="h-4 w-4" />
+                    )}
                   </button>
                   <span
                     role="tooltip"
@@ -1078,7 +1082,7 @@ export function TitleDetailsPage({
               </div>
 
               {/* High-Contrast Primary Play / Resume CTA + Optional Resume Bar */}
-              <div className="mt-4 sm:mt-5">
+              <div className="order-1 sm:order-2 mt-0 sm:mt-5">
                 <button
                   type="button"
                   onClick={() =>
@@ -1110,14 +1114,14 @@ export function TitleDetailsPage({
                 <button
                   type="button"
                   onClick={() => setShowInlineTrailer((prev) => !prev)}
-                  className="mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
+                  className="order-2 sm:order-3 mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
                 >
                   <span>{showInlineTrailer ? dp.closeTrailerAction : dp.trailerAction}</span>
                   <Clapperboard className="h-4 w-4 text-white/75 shrink-0" />
                 </button>
               )}
 
-              <div className="mt-3 sm:mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
+              <div className="order-4 mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
                 <span>{dp.includedLabel}</span>
               </div>
@@ -1168,9 +1172,7 @@ export function TitleDetailsPage({
                                 ·
                               </span>
                             )}
-                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/30 bg-white/10 px-2 text-xs font-bold tracking-wide text-white">
-                              {ratingText}
-                            </span>
+                            <PrimeRatingBadge rating={ratingText} showCapabilityBadges />
                           </span>
                         )}
                       </div>
@@ -1572,9 +1574,7 @@ export function TitleDetailsPage({
                         <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.ratingHeading}</dt>
                           <dd>
-                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/25 bg-white/10 px-2 text-xs font-bold text-white">
-                              {ratingText}
-                            </span>
+                            <PrimeRatingBadge rating={ratingText} />
                           </dd>
                         </div>
                       )}

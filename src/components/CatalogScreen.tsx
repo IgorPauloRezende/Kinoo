@@ -67,7 +67,6 @@ export type ContinueWatchingEntry = WatchHistoryEntry;
 
 interface CatalogScreenProps {
   language: Language;
-  onChangeLanguage: (lang: Language) => void;
   copy: Translations['catalog'];
   homeAria: string;
   activeAvatarUrl: string | null;
@@ -790,7 +789,6 @@ function CatalogShelfRow({
 
 export function CatalogScreen({
   language,
-  onChangeLanguage,
   copy,
   homeAria,
   activeAvatarUrl,
@@ -1345,7 +1343,7 @@ export function CatalogScreen({
                 aria-label={homeAria}
                 className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
               >
-                <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-5 sm:h-6 md:h-7" />
+                <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-7 sm:h-8" />
               </button>
 
               <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
@@ -1649,8 +1647,6 @@ export function CatalogScreen({
               </button>
 
               <ProfileHoverMenu
-                language={language}
-                onChangeLanguage={onChangeLanguage}
                 copy={copy.profileMenu}
                 activeAvatarUrl={activeAvatarUrl}
                 activeDisplayName={activeDisplayName}

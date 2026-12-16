@@ -149,8 +149,6 @@ export function HeaderControls({
       {isAuthenticated ? (
         profileMenuCopy && onOpenAccountLaunch && onSignOut ? (
           <ProfileHoverMenu
-            language={language}
-            onChangeLanguage={onChangeLanguage}
             copy={profileMenuCopy}
             activeAvatarUrl={activeAvatarUrl}
             activeDisplayName={activeDisplayName}

@@ -3,14 +3,12 @@ import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useAuth} from '../context/AuthContext';
-import {LANGUAGE_OPTIONS, type Language, type Translations} from '../i18n';
+import type {Translations} from '../i18n';
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {ProfileAvatar} from './ProfileAvatar';
 
 interface ProfileHoverMenuProps {
-  language: Language;
-  onChangeLanguage: (lang: Language) => void;
   copy: Translations['catalog']['profileMenu'];
   activeAvatarUrl: string | null;
   activeDisplayName: string;
@@ -22,8 +20,6 @@ interface ProfileHoverMenuProps {
 }
 
 export function ProfileHoverMenu({
-  language,
-  onChangeLanguage,
   copy,
   activeAvatarUrl,
   activeDisplayName,
@@ -169,26 +165,6 @@ export function ProfileHoverMenu({
               {copy.signOut}
             </button>
           </div>
-        </div>
-
-        <div className="mt-4 sm:mt-6 flex items-center gap-2 sm:gap-1 px-2">
-          {LANGUAGE_OPTIONS.map((opt) => {
-            const selected = opt.code === language;
-            return (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => onChangeLanguage(opt.code)}
-                className={`min-h-[40px] sm:min-h-0 rounded-lg sm:rounded-md px-3.5 py-2 sm:px-2.5 sm:py-1 text-xs sm:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  selected
-                    ? 'bg-white/[0.16] text-white'
-                    : 'text-white/60 hover:bg-white/[0.08] hover:text-white'
-                }`}
-              >
-                {opt.code.toUpperCase()}
-              </button>
-            );
-          })}
         </div>
       </div>
 

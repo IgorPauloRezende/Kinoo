@@ -423,7 +423,6 @@ export default function App() {
             <TitleDetailsPage
               item={detailsTitle}
               language={language}
-              onChangeLanguage={setLanguage}
               copy={t.catalog}
               homeAria={t.homeAria}
               activeAvatarUrl={activeAvatarUrl}
@@ -453,7 +452,6 @@ export default function App() {
           ) : (
             <CatalogScreen
               language={language}
-              onChangeLanguage={setLanguage}
               copy={t.catalog}
               homeAria={t.homeAria}
               activeAvatarUrl={activeAvatarUrl}
