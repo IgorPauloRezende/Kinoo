@@ -428,8 +428,11 @@ function CatalogShelfRow({
       setIsLoading(false);
       setHasLoaded(true);
       setIsActivated(true);
-      return;
     }
+  }, [isStaticSource, category.initialItems]);
+
+  useEffect(() => {
+    if (isStaticSource) return;
 
     setItems([]);
     setPage(1);
@@ -441,7 +444,6 @@ function CatalogShelfRow({
   }, [
     isStaticSource,
     category.cacheKey,
-    category.initialItems,
     category.loadingStrategy,
     category.pagination.enabled,
   ]);

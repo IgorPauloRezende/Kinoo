@@ -30,6 +30,8 @@ interface TmdbImageProps {
   onAllFailed?: () => void;
 }
 
+const EMPTY_FALLBACKS: Array<string | undefined> = [];
+
 export function TmdbImage({
   src,
   fallbackSrcs,
@@ -51,9 +53,10 @@ export function TmdbImage({
   onLoad,
   onAllFailed,
 }: TmdbImageProps) {
+  const normalizedFallbackSrcs = fallbackSrcs ?? EMPTY_FALLBACKS;
   const candidates = useMemo(
-    () => buildTmdbFallbackCandidates(src, category, fallbackSrcs ?? []),
-    [src, category, fallbackSrcs],
+    () => buildTmdbFallbackCandidates(src, category, normalizedFallbackSrcs),
+    [src, category, normalizedFallbackSrcs],
   );
   const candidatesKey = candidates.join('|');
 

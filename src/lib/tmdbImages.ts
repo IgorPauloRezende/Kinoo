@@ -283,9 +283,20 @@ export function buildTmdbFallbackCandidates(
 }
 
 // Client-side image load/failure & deduplicated preload registry
+const MAX_IMAGE_REGISTRY_ENTRIES = 1500;
 const loadedImageUrls = new Set<string>();
 const failedImageUrls = new Set<string>();
 const inFlightPreloads = new Map<string, Promise<boolean>>();
+
+function addBoundedUrl(set: Set<string>, url: string): void {
+  if (set.has(url)) {
+    set.delete(url);
+  } else if (set.size >= MAX_IMAGE_REGISTRY_ENTRIES) {
+    const oldest = set.keys().next().value;
+    if (oldest !== undefined) set.delete(oldest);
+  }
+  set.add(url);
+}
 
 export function isImageUrlLoaded(url: string | undefined): boolean {
   return Boolean(url && loadedImageUrls.has(url));
@@ -298,13 +309,13 @@ export function isImageUrlFailed(url: string | undefined): boolean {
 export function markImageUrlLoaded(url: string): void {
   if (!url) return;
   failedImageUrls.delete(url);
-  loadedImageUrls.add(url);
+  addBoundedUrl(loadedImageUrls, url);
 }
 
 export function markImageUrlFailed(url: string): void {
   if (!url) return;
   loadedImageUrls.delete(url);
-  failedImageUrls.add(url);
+  addBoundedUrl(failedImageUrls, url);
 }
 
 /**
