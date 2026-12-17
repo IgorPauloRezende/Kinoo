@@ -393,6 +393,7 @@ export interface Translations {
       backToCatalog: string;
       nowPlaying: string;
       trailerFallbackNotice: string;
+      trailerBadge: string;
       play: string;
       pause: string;
       mute: string;
@@ -401,6 +402,25 @@ export interface Translations {
       completedStatus: string;
       restart: string;
       seekAria: string;
+      subtitlesOnTooltip: string;
+      subtitlesOffTooltip: string;
+      enterPipTooltip: string;
+      exitPipTooltip: string;
+      fullscreenTooltip: string;
+      exitFullscreenTooltip: string;
+      settingsTooltip: string;
+      settingsTitle: string;
+      subtitlesLabel: string;
+      subtitlesOff: string;
+      audioLabel: string;
+      speedLabel: string;
+      qualityLabel: string;
+      qualityAuto: string;
+      inSceneLabel: string;
+      episodesLabel: string;
+      nextEpisodeLabel: string;
+      rewind10Aria: string;
+      forward10Aria: string;
     };
     categoriesAria: string;
     categoriesHeading: string;
@@ -872,6 +892,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         backToCatalog: 'Voltar ao catálogo',
         nowPlaying: 'Reproduzindo agora',
         trailerFallbackNotice: 'Trailer indisponível no momento para este título.',
+        trailerBadge: 'Trailer oficial',
         play: 'Reproduzir',
         pause: 'Pausar',
         mute: 'Silenciar',
@@ -880,6 +901,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         completedStatus: 'Concluído',
         restart: 'Assistir do início',
         seekAria: 'Progresso da reprodução',
+        subtitlesOnTooltip: 'Ativar legendas',
+        subtitlesOffTooltip: 'Desativar legendas',
+        enterPipTooltip: 'Entrar em PIP',
+        exitPipTooltip: 'Sair do PIP',
+        fullscreenTooltip: 'Tela cheia',
+        exitFullscreenTooltip: 'Sair da tela cheia',
+        settingsTooltip: 'Configurações',
+        settingsTitle: 'Configurações',
+        subtitlesLabel: 'Legendas',
+        subtitlesOff: 'Desativadas',
+        audioLabel: 'Áudio',
+        speedLabel: 'Velocidade',
+        qualityLabel: 'Qualidade do vídeo',
+        qualityAuto: 'Automática',
+        inSceneLabel: 'Em cena',
+        episodesLabel: 'Episódios',
+        nextEpisodeLabel: 'Próximo episódio',
+        rewind10Aria: 'Voltar 10 segundos',
+        forward10Aria: 'Avançar 10 segundos',
       },
       categoriesAria: 'Explorar categorias',
       categoriesHeading: 'Categorias',
@@ -1339,6 +1379,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         backToCatalog: 'Back to catalog',
         nowPlaying: 'Now playing',
         trailerFallbackNotice: 'Trailer playback is currently unavailable for this title.',
+        trailerBadge: 'Official trailer',
         play: 'Play',
         pause: 'Pause',
         mute: 'Mute',
@@ -1347,6 +1388,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         completedStatus: 'Completed',
         restart: 'Watch from start',
         seekAria: 'Playback progress',
+        subtitlesOnTooltip: 'Turn on subtitles',
+        subtitlesOffTooltip: 'Turn off subtitles',
+        enterPipTooltip: 'Picture in Picture',
+        exitPipTooltip: 'Exit Picture in Picture',
+        fullscreenTooltip: 'Fullscreen',
+        exitFullscreenTooltip: 'Exit fullscreen',
+        settingsTooltip: 'Settings',
+        settingsTitle: 'Settings',
+        subtitlesLabel: 'Subtitles',
+        subtitlesOff: 'Off',
+        audioLabel: 'Audio',
+        speedLabel: 'Playback speed',
+        qualityLabel: 'Video quality',
+        qualityAuto: 'Auto',
+        inSceneLabel: 'In scene',
+        episodesLabel: 'Episodes',
+        nextEpisodeLabel: 'Next episode',
+        rewind10Aria: 'Rewind 10 seconds',
+        forward10Aria: 'Forward 10 seconds',
       },
       categoriesAria: 'Browse categories',
       categoriesHeading: 'Categories',
@@ -1806,6 +1866,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         backToCatalog: 'Volver al catálogo',
         nowPlaying: 'Reproduciendo ahora',
         trailerFallbackNotice: 'El tráiler no está disponible en este momento para este título.',
+        trailerBadge: 'Tráiler oficial',
         play: 'Reproducir',
         pause: 'Pausar',
         mute: 'Silenciar',
@@ -1814,6 +1875,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         completedStatus: 'Completado',
         restart: 'Ver desde el principio',
         seekAria: 'Progreso de reproducción',
+        subtitlesOnTooltip: 'Activar subtítulos',
+        subtitlesOffTooltip: 'Desactivar subtítulos',
+        enterPipTooltip: 'Entrar en PIP',
+        exitPipTooltip: 'Salir de PIP',
+        fullscreenTooltip: 'Pantalla completa',
+        exitFullscreenTooltip: 'Salir de pantalla completa',
+        settingsTooltip: 'Configuración',
+        settingsTitle: 'Configuración',
+        subtitlesLabel: 'Subtítulos',
+        subtitlesOff: 'Desactivados',
+        audioLabel: 'Audio',
+        speedLabel: 'Velocidad',
+        qualityLabel: 'Calidad del video',
+        qualityAuto: 'Automática',
+        inSceneLabel: 'En escena',
+        episodesLabel: 'Episodios',
+        nextEpisodeLabel: 'Siguiente episodio',
+        rewind10Aria: 'Retroceder 10 segundos',
+        forward10Aria: 'Adelantar 10 segundos',
       },
       categoriesAria: 'Explorar categorías',
       categoriesHeading: 'Categorías',

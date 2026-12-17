@@ -205,6 +205,7 @@ export default function App() {
   );
   const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>(() => initialNav.genre);
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
+  const [playerMode, setPlayerMode] = useState<'watch' | 'trailer'>('watch');
   const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
 
   const profileStorageId = activeProfile?.id ?? 'primary';
@@ -322,6 +323,7 @@ export default function App() {
 
   const handlePlayTitle = useCallback(
     (item: TrendingItem, initialUpdate?: WatchProgressUpdate) => {
+      setPlayerMode('watch');
       setWatchHistory((prev) => {
         const next = upsertWatchHistory(prev, item, initialUpdate ?? {});
         writeStoredWatchHistory(activeEmail, profileStorageId, next);
@@ -331,6 +333,11 @@ export default function App() {
     },
     [activeEmail, profileStorageId],
   );
+
+  const handlePlayTrailer = useCallback((item: TrendingItem) => {
+    setPlayerMode('trailer');
+    setPlayerItem(item);
+  }, []);
 
   const handleRemoveFromContinueWatching = useCallback(
     (item: TrendingItem) => {
@@ -448,6 +455,7 @@ export default function App() {
               onSetReaction={handleSetReaction}
               onToggleMyList={handleToggleMyList}
               onPlayTitle={handlePlayTitle}
+              onPlayTrailer={handlePlayTrailer}
               onSelectTitle={handleOpenDetailsPage}
               onBackToCatalog={handleBackFromDetails}
               onOpenAccount={openAccountWithLaunch}
@@ -681,6 +689,12 @@ export default function App() {
               openSubscribe('email', '', 'premium');
             }
           }}
+          onWatchTrailer={() => {
+            const current = selectedTitle;
+            if (current) {
+              handlePlayTrailer(current);
+            }
+          }}
           watchCta={t.landing.watchCta}
           trailerCta={t.landing.trailerCta}
           closeTrailerCta={t.landing.closeTrailerCta}
@@ -690,6 +704,7 @@ export default function App() {
 
         <CinemaPlayerModal
           item={playerItem}
+          playbackMode={playerMode}
           language={language}
           copy={t.catalog.player}
           closeAria={t.subscribe.closeAria}
@@ -698,7 +713,7 @@ export default function App() {
               ? watchHistory.find((entry) => entry.item.id === playerItem.id)
               : undefined
           }
-          onUpdateProgress={handleUpdateWatchProgress}
+          onUpdateProgress={playerMode === 'watch' ? handleUpdateWatchProgress : undefined}
           onClose={() => setPlayerItem(null)}
         />
       </div>

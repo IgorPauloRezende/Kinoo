@@ -1,30 +1,45 @@
 import {
-  ArrowLeft,
-  CheckCircle2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Film,
+  Maximize2,
+  Minimize2,
+  MoreVertical,
   Pause,
+  PictureInPicture2,
   Play,
-  RotateCcw,
-  Star,
+  SlidersHorizontal,
+  Subtitles,
+  Tv,
+  Volume1,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {Language, Translations, TrendingItem} from '../i18n';
-import {fetchTmdbDetails, type TmdbDetailsPayload} from '../lib/tmdbClient';
+import {
+  fetchTmdbDetails,
+  fetchTmdbSeason,
+  type TmdbCastProfile,
+  type TmdbDetailsPayload,
+  type TmdbEpisodeItem,
+} from '../lib/tmdbClient';
 import {
   COMPLETION_THRESHOLD_PERCENT,
-  formatRemainingTime,
   inferDurationSeconds,
   type WatchHistoryEntry,
   type WatchProgressUpdate,
 } from '../lib/watchHistory';
-import {KinooWordmark} from './KinooWordmark';
 import {TmdbImage} from './TmdbImage';
+
+export type CinemaPlayerMode = 'watch' | 'trailer';
 
 interface CinemaPlayerModalProps {
   item: TrendingItem | null;
+  playbackMode?: CinemaPlayerMode;
   language: Language;
   copy: Translations['catalog']['player'];
   closeAria: string;
@@ -32,6 +47,30 @@ interface CinemaPlayerModalProps {
   onUpdateProgress?: (item: TrendingItem, update: WatchProgressUpdate) => void;
   onClose: () => void;
 }
+
+type SettingsView = 'main' | 'subtitles' | 'audio' | 'speed' | 'quality';
+
+const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+
+const SUBTITLE_OPTIONS: ReadonlyArray<{id: string; label: string}> = [
+  {id: 'off', label: ''},
+  {id: 'pt-BR', label: 'Português (BR)'},
+  {id: 'en', label: 'English'},
+  {id: 'es', label: 'Español'},
+];
+
+const AUDIO_OPTIONS: ReadonlyArray<{id: string; label: string}> = [
+  {id: 'pt-BR', label: 'Português (BR)'},
+  {id: 'en', label: 'English'},
+  {id: 'es', label: 'Español'},
+];
+
+const QUALITY_OPTIONS: ReadonlyArray<{id: string; yt: string; label: string}> = [
+  {id: 'auto', yt: 'default', label: ''},
+  {id: '1080p', yt: 'hd1080', label: '1080p Full HD'},
+  {id: '720p', yt: 'hd720', label: '720p HD'},
+  {id: '480p', yt: 'large', label: '480p'},
+];
 
 function formatClock(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
@@ -43,8 +82,81 @@ function formatClock(seconds: number): string {
   return `${mins}:${pad(secs)}`;
 }
 
+function Rewind10Icon({className = 'h-7 w-7'}: {className?: string}) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M14 5.5a8.5 8.5 0 1 1-7.45 4.4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6.2 4.3v5.1h5.1"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text
+        x="14"
+        y="17.2"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="8.5"
+        fontWeight="700"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        10
+      </text>
+    </svg>
+  );
+}
+
+function Forward10Icon({className = 'h-7 w-7'}: {className?: string}) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M14 5.5a8.5 8.5 0 1 0 7.45 4.4"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M21.8 4.3v5.1h-5.1"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text
+        x="14"
+        y="17.2"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="8.5"
+        fontWeight="700"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        10
+      </text>
+    </svg>
+  );
+}
+
 export function CinemaPlayerModal({
   item,
+  playbackMode = 'watch',
   language,
   copy,
   closeAria,
@@ -52,161 +164,537 @@ export function CinemaPlayerModal({
   onUpdateProgress,
   onClose,
 }: CinemaPlayerModalProps) {
+  const isTrailerMode = playbackMode === 'trailer';
   const [details, setDetails] = useState<TmdbDetailsPayload | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [logoError, setLogoError] = useState(false);
+  const [volume, setVolume] = useState<number>(85);
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const [subtitlesOn, setSubtitlesOn] = useState(false);
+  const [subtitleLang, setSubtitleLang] = useState<string>('off');
+  const [audioLang, setAudioLang] = useState<string>(
+    language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en',
+  );
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [videoQuality, setVideoQuality] = useState<string>('auto');
+  const [isPip, setIsPip] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsView, setSettingsView] = useState<SettingsView>('main');
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+  const [castDrawerOpen, setCastDrawerOpen] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [ytFallbackHost, setYtFallbackHost] = useState(false);
 
-  const initialDurationSec = watchEntry?.durationSec || (item ? inferDurationSeconds(item) : 5400);
+  const [activeSeason, setActiveSeason] = useState<number>(watchEntry?.seasonNumber ?? 1);
+  const [activeEpisode, setActiveEpisode] = useState<number>(watchEntry?.episodeNumber ?? 1);
+  const [seasonEpisodes, setSeasonEpisodes] = useState<TmdbEpisodeItem[]>([]);
+
+  const initialDurationSec = isTrailerMode
+    ? 150
+    : watchEntry?.durationSec || (item ? inferDurationSeconds(item) : 7200);
   const initialTimeSec =
-    watchEntry && !watchEntry.completed && watchEntry.progress > 0
+    !isTrailerMode && watchEntry && !watchEntry.completed && watchEntry.progress > 0
       ? Math.min(initialDurationSec, watchEntry.currentTimeSec)
       : 0;
 
   const [durationSec, setDurationSec] = useState<number>(initialDurationSec);
   const [currentTimeSec, setCurrentTimeSec] = useState<number>(initialTimeSec);
-  const [completed, setCompleted] = useState<boolean>(Boolean(watchEntry?.completed));
+  const [completed, setCompleted] = useState<boolean>(
+    !isTrailerMode && Boolean(watchEntry?.completed),
+  );
 
+  // Scrubber hover preview state
+  const [hoverTimeSec, setHoverTimeSec] = useState<number | null>(null);
+  const [hoverPercent, setHoverPercent] = useState<number>(0);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+  const volumeRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+  const lastPointerRef = useRef<{x: number; y: number} | null>(null);
+  const listeningPingRef = useRef<number[]>([]);
+  const infoReceivedRef = useRef<boolean>(false);
+
   const currentTimeRef = useRef<number>(initialTimeSec);
   const durationRef = useRef<number>(initialDurationSec);
-  const completedRef = useRef<boolean>(Boolean(watchEntry?.completed));
+  const completedRef = useRef<boolean>(completed);
+  const activeSeasonRef = useRef<number>(activeSeason);
+  const activeEpisodeRef = useRef<number>(activeEpisode);
 
   currentTimeRef.current = currentTimeSec;
   durationRef.current = durationSec;
   completedRef.current = completed;
+  activeSeasonRef.current = activeSeason;
+  activeEpisodeRef.current = activeEpisode;
 
   const persistSnapshot = useCallback(
     (override?: Partial<WatchProgressUpdate>) => {
-      if (!item || !onUpdateProgress) return;
+      if (!item || !onUpdateProgress || isTrailerMode) return;
       onUpdateProgress(item, {
         currentTimeSec: override?.currentTimeSec ?? currentTimeRef.current,
         durationSec: override?.durationSec ?? durationRef.current,
         completed: override?.completed ?? completedRef.current,
         restart: override?.restart,
-        seasonNumber: watchEntry?.seasonNumber,
-        episodeNumber: watchEntry?.episodeNumber,
+        seasonNumber: override?.seasonNumber ?? (item.mediaType === 'tv' ? activeSeasonRef.current : undefined),
+        episodeNumber: override?.episodeNumber ?? (item.mediaType === 'tv' ? activeEpisodeRef.current : undefined),
       });
     },
-    [item, onUpdateProgress, watchEntry?.seasonNumber, watchEntry?.episodeNumber],
+    [item, onUpdateProgress, isTrailerMode],
   );
 
   const handleClosePlayer = useCallback(() => {
     persistSnapshot();
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    setIsPip(false);
+    setSettingsOpen(false);
+    setEpisodesOpen(false);
+    setCastDrawerOpen(false);
     onClose();
   }, [persistSnapshot, onClose]);
 
+  const sendCommand = useCallback(
+    (func: string, args: unknown[] = []) => {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({event: 'command', func, args}),
+        '*',
+      );
+    },
+    [],
+  );
+
+  const prevSessionKeyRef = useRef<string | null>(
+    item ? `${item.id}:${playbackMode}` : null,
+  );
+
+  // Sync state when opening a new item or toggling between watch <-> trailer
   useEffect(() => {
-    setDetails(null);
-    setIsPaused(false);
-    setIsMuted(false);
-    setLogoError(false);
-
-    if (!item) return;
-
-    const nextDuration = watchEntry?.durationSec || inferDurationSeconds(item);
-    const nextTime =
-      watchEntry && !watchEntry.completed && watchEntry.progress > 0
-        ? Math.min(nextDuration, watchEntry.currentTimeSec)
-        : Math.max(30, Math.round(nextDuration * 0.03));
-    setDurationSec(nextDuration);
-    setCurrentTimeSec(nextTime);
-    setCompleted(Boolean(watchEntry?.completed));
-
-    if (!item.tmdbId || !item.mediaType) {
-      setIsLoading(false);
+    if (!item) {
+      prevSessionKeyRef.current = null;
       return;
     }
 
+    const sessionKey = `${item.id}:${playbackMode}`;
+    if (prevSessionKeyRef.current !== sessionKey) {
+      prevSessionKeyRef.current = sessionKey;
+      const nextDur =
+        playbackMode === 'trailer'
+          ? 150
+          : watchEntry?.durationSec || inferDurationSeconds(item);
+      const nextTime =
+        playbackMode === 'watch' &&
+        watchEntry &&
+        !watchEntry.completed &&
+        watchEntry.progress > 0
+          ? Math.min(nextDur, watchEntry.currentTimeSec)
+          : 0;
+
+      setDurationSec(nextDur);
+      setCurrentTimeSec(nextTime);
+      setCompleted(playbackMode === 'watch' && Boolean(watchEntry?.completed));
+      setActiveSeason(watchEntry?.seasonNumber ?? 1);
+      setActiveEpisode(watchEntry?.episodeNumber ?? 1);
+      setIsPaused(false);
+      setIsMuted(false);
+      setVolume(85);
+      setPlaybackSpeed(1);
+      setVideoQuality('auto');
+      setSubtitlesOn(false);
+      setSubtitleLang('off');
+      setIsPip(false);
+      setSettingsOpen(false);
+      setSettingsView('main');
+      setEpisodesOpen(false);
+      setCastDrawerOpen(false);
+      setYtFallbackHost(false);
+      setDetails(null);
+      setSeasonEpisodes([]);
+      infoReceivedRef.current = false;
+    }
+
+    if (!item.tmdbId || !item.mediaType) return;
+
     let cancelled = false;
     const controller = new AbortController();
-    setIsLoading(true);
 
     fetchTmdbDetails(item.mediaType, item.tmdbId, language, controller.signal)
       .then((data) => {
         if (cancelled) return;
         if (data && data.configured !== false) {
           setDetails(data);
-          if (typeof data.runtimeMinutes === 'number' && data.runtimeMinutes > 0) {
-            const realDuration = Math.round(data.runtimeMinutes * 60);
-            setDurationSec(realDuration);
-            setCurrentTimeSec((prev) => Math.min(realDuration, prev));
+          if (
+            playbackMode !== 'trailer' &&
+            typeof data.runtimeMinutes === 'number' &&
+            data.runtimeMinutes > 0
+          ) {
+            setDurationSec(Math.round(data.runtimeMinutes * 60));
           }
         }
       })
-      .catch(() => {
-        // Fallback smoothly to summary item fields
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [item, playbackMode, language, watchEntry]);
+
+  // Load season episodes for series when watching
+  useEffect(() => {
+    if (!item || item.mediaType !== 'tv' || !item.tmdbId || isTrailerMode) {
+      setSeasonEpisodes([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    fetchTmdbSeason(item.tmdbId, activeSeason, language, controller.signal)
+      .then((payload) => {
+        if (cancelled) return;
+        const eps = payload?.episodes ?? [];
+        setSeasonEpisodes(eps);
+        const currentEp = eps.find((ep) => ep.episodeNumber === activeEpisode);
+        if (currentEp?.runtime && currentEp.runtime > 0) {
+          setDurationSec(Math.round(currentEp.runtime * 60));
+        }
       })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
+      .catch(() => {
+        if (!cancelled) setSeasonEpisodes([]);
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [item?.id, item?.tmdbId, item?.mediaType, language]);
+  }, [item, activeSeason, activeEpisode, language, isTrailerMode]);
 
-  // Real playback progression ticker & periodic persistence
+  // Keep fullscreen state synchronized with browser
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Playback progression ticker (fallback / watch mode tracking)
   useEffect(() => {
     if (!item || isPaused || completed) return;
 
     let ticksSinceSync = 0;
+    const intervalMs = Math.max(250, Math.round(1000 / playbackSpeed));
+
     const timer = window.setInterval(() => {
+      if (isTrailerMode && infoReceivedRef.current) {
+        // Request live position when watching real YouTube trailer
+        sendCommand('getCurrentTime');
+        sendCommand('getDuration');
+      }
+
       setCurrentTimeSec((prev) => {
-        const dur = Math.max(60, durationRef.current);
+        const dur = Math.max(15, durationRef.current);
         const next = Math.min(dur, prev + 1);
         const pct = Math.round((next / dur) * 100);
-        const reachedCompletion = pct >= COMPLETION_THRESHOLD_PERCENT;
+        const reachedCompletion = !isTrailerMode && pct >= COMPLETION_THRESHOLD_PERCENT;
+
         if (reachedCompletion) {
           setCompleted(true);
           setIsPaused(true);
-          onUpdateProgress?.(item, {
-            currentTimeSec: dur,
-            durationSec: dur,
-            completed: true,
-            seasonNumber: watchEntry?.seasonNumber,
-            episodeNumber: watchEntry?.episodeNumber,
-          });
+          if (onUpdateProgress) {
+            onUpdateProgress(item, {
+              currentTimeSec: dur,
+              durationSec: dur,
+              completed: true,
+              seasonNumber: item.mediaType === 'tv' ? activeSeasonRef.current : undefined,
+              episodeNumber: item.mediaType === 'tv' ? activeEpisodeRef.current : undefined,
+            });
+          }
           return dur;
         }
-        ticksSinceSync += 1;
-        if (ticksSinceSync >= 5) {
-          ticksSinceSync = 0;
-          onUpdateProgress?.(item, {
-            currentTimeSec: next,
-            durationSec: dur,
-            completed: false,
-            seasonNumber: watchEntry?.seasonNumber,
-            episodeNumber: watchEntry?.episodeNumber,
-          });
+
+        if (!isTrailerMode) {
+          ticksSinceSync += 1;
+          if (ticksSinceSync >= 5) {
+            ticksSinceSync = 0;
+            onUpdateProgress?.(item, {
+              currentTimeSec: next,
+              durationSec: dur,
+              completed: false,
+              seasonNumber: item.mediaType === 'tv' ? activeSeasonRef.current : undefined,
+              episodeNumber: item.mediaType === 'tv' ? activeEpisodeRef.current : undefined,
+            });
+          }
         }
+
         return next;
       });
-    }, 1000);
+    }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [
-    item,
-    isPaused,
-    completed,
-    onUpdateProgress,
-    watchEntry?.seasonNumber,
-    watchEntry?.episodeNumber,
-  ]);
+  }, [item, isPaused, completed, playbackSpeed, isTrailerMode, onUpdateProgress, sendCommand]);
 
+  // Auto-hide all HUD & cursor after 2.4s of cursor inactivity
+  const scheduleHideControls = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    setControlsVisible(true);
+    if (!settingsOpen && !episodesOpen && !castDrawerOpen && !volumeOpen && !isScrubbing) {
+      hideTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+      }, 2400);
+    }
+  }, [settingsOpen, episodesOpen, castDrawerOpen, volumeOpen, isScrubbing]);
+
+  useEffect(() => {
+    if (!item || isPip) return;
+    const onMouseMove = (e: MouseEvent) => {
+      const prev = lastPointerRef.current;
+      if (prev && Math.abs(e.clientX - prev.x) < 2 && Math.abs(e.clientY - prev.y) < 2) {
+        return;
+      }
+      lastPointerRef.current = {x: e.clientX, y: e.clientY};
+      scheduleHideControls();
+    };
+    const onTouch = () => scheduleHideControls();
+    window.addEventListener('mousemove', onMouseMove, {passive: true});
+    window.addEventListener('touchstart', onTouch, {passive: true});
+    scheduleHideControls();
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('touchstart', onTouch);
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+    };
+  }, [item, isPip, scheduleHideControls]);
+
+  // Outside click closes popovers
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (settingsOpen && settingsRef.current && !settingsRef.current.contains(target)) {
+        setSettingsOpen(false);
+        setSettingsView('main');
+      }
+      if (volumeOpen && volumeRef.current && !volumeRef.current.contains(target)) {
+        setVolumeOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onOutside, {passive: true});
+    return () => window.removeEventListener('mousedown', onOutside);
+  }, [settingsOpen, volumeOpen]);
+
+  const togglePlay = useCallback(() => {
+    if (isPaused) {
+      if (completed) {
+        setCompleted(false);
+        setCurrentTimeSec(0);
+        sendCommand('seekTo', [0, true]);
+        persistSnapshot({currentTimeSec: 0, completed: false, restart: true});
+      }
+      sendCommand('playVideo');
+      setIsPaused(false);
+    } else {
+      sendCommand('pauseVideo');
+      setIsPaused(true);
+      persistSnapshot();
+    }
+    scheduleHideControls();
+  }, [isPaused, completed, sendCommand, persistSnapshot, scheduleHideControls]);
+
+  const toggleMute = useCallback(() => {
+    if (isMuted || volume === 0) {
+      const restored = volume === 0 ? 75 : volume;
+      setVolume(restored);
+      setIsMuted(false);
+      sendCommand('unMute');
+      sendCommand('setVolume', [restored]);
+    } else {
+      setIsMuted(true);
+      sendCommand('mute');
+    }
+    scheduleHideControls();
+  }, [isMuted, volume, sendCommand, scheduleHideControls]);
+
+  const handleVolumeChange = useCallback(
+    (nextVol: number) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(nextVol)));
+      setVolume(clamped);
+      if (clamped === 0) {
+        setIsMuted(true);
+        sendCommand('mute');
+      } else {
+        setIsMuted(false);
+        sendCommand('unMute');
+        sendCommand('setVolume', [clamped]);
+      }
+      scheduleHideControls();
+    },
+    [sendCommand, scheduleHideControls],
+  );
+
+  const handleSeek = useCallback(
+    (nextSeconds: number) => {
+      const dur = Math.max(15, durationRef.current);
+      const bounded = Math.max(0, Math.min(dur, Math.round(nextSeconds)));
+      const pct = Math.round((bounded / dur) * 100);
+      const isNowCompleted = !isTrailerMode && pct >= COMPLETION_THRESHOLD_PERCENT;
+
+      setCurrentTimeSec(isNowCompleted ? dur : bounded);
+      setCompleted(isNowCompleted);
+      sendCommand('seekTo', [bounded, true]);
+
+      if (!isTrailerMode) {
+        persistSnapshot({
+          currentTimeSec: isNowCompleted ? dur : bounded,
+          durationSec: dur,
+          completed: isNowCompleted,
+        });
+      }
+      scheduleHideControls();
+    },
+    [isTrailerMode, sendCommand, persistSnapshot, scheduleHideControls],
+  );
+
+  const handleSkipTime = useCallback(
+    (deltaSec: number) => {
+      handleSeek(currentTimeRef.current + deltaSec);
+    },
+    [handleSeek],
+  );
+
+  const toggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (!document.fullscreenElement) {
+      const target = containerRef.current ?? document.documentElement;
+      target.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+    scheduleHideControls();
+  }, [scheduleHideControls]);
+
+  const toggleSubtitles = useCallback(() => {
+    setSubtitlesOn((prev) => {
+      const next = !prev;
+      if (next) {
+        const nextLang = subtitleLang === 'off' ? (language === 'pt' ? 'pt-BR' : language) : subtitleLang;
+        setSubtitleLang(nextLang);
+        sendCommand('loadModule', ['captions']);
+      } else {
+        sendCommand('unloadModule', ['captions']);
+      }
+      return next;
+    });
+    scheduleHideControls();
+  }, [subtitleLang, language, sendCommand, scheduleHideControls]);
+
+  const handleSelectSpeed = useCallback(
+    (rate: number) => {
+      setPlaybackSpeed(rate);
+      sendCommand('setPlaybackRate', [rate]);
+      scheduleHideControls();
+    },
+    [sendCommand, scheduleHideControls],
+  );
+
+  const handleSelectQuality = useCallback(
+    (qualityId: string, ytQuality: string) => {
+      setVideoQuality(qualityId);
+      sendCommand('setPlaybackQuality', [ytQuality]);
+      scheduleHideControls();
+    },
+    [sendCommand, scheduleHideControls],
+  );
+
+  const handleSwitchEpisode = useCallback(
+    (seasonNumber: number, episodeNumber: number, runtimeMinutes?: number) => {
+      if (!item) return;
+      const nextDur =
+        runtimeMinutes && runtimeMinutes > 0
+          ? Math.round(runtimeMinutes * 60)
+          : inferDurationSeconds(item);
+      setActiveSeason(seasonNumber);
+      setActiveEpisode(episodeNumber);
+      setDurationSec(nextDur);
+      setCurrentTimeSec(0);
+      setCompleted(false);
+      setIsPaused(false);
+      setEpisodesOpen(false);
+      sendCommand('seekTo', [0, true]);
+      sendCommand('playVideo');
+      persistSnapshot({
+        seasonNumber,
+        episodeNumber,
+        currentTimeSec: 0,
+        durationSec: nextDur,
+        completed: false,
+        restart: true,
+      });
+      scheduleHideControls();
+    },
+    [item, sendCommand, persistSnapshot, scheduleHideControls],
+  );
+
+  // Keyboard shortcuts
   useEffect(() => {
     if (!item) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        handleClosePlayer();
+        if (settingsOpen) {
+          setSettingsOpen(false);
+          setSettingsView('main');
+        } else if (episodesOpen) {
+          setEpisodesOpen(false);
+        } else if (castDrawerOpen) {
+          setCastDrawerOpen(false);
+        } else {
+          handleClosePlayer();
+        }
+      } else if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        toggleSubtitles();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleSkipTime(-10);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleSkipTime(10);
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [item, handleClosePlayer]);
+  }, [
+    item,
+    settingsOpen,
+    episodesOpen,
+    castDrawerOpen,
+    handleClosePlayer,
+    togglePlay,
+    toggleMute,
+    toggleFullscreen,
+    toggleSubtitles,
+    handleSkipTime,
+  ]);
 
+  // Listen to YouTube IFrame JS API state & live time/duration
   useEffect(() => {
     if (!item) return;
 
@@ -221,363 +709,1116 @@ export function CinemaPlayerModal({
       try {
         const parsed = JSON.parse(event.data) as {
           event?: string;
-          info?: {playerState?: number; muted?: boolean};
+          info?: {
+            playerState?: number;
+            muted?: boolean;
+            volume?: number;
+            currentTime?: number;
+            duration?: number;
+          };
         };
+
+        if (parsed.event === 'onError' && !ytFallbackHost) {
+          setYtFallbackHost(true);
+          return;
+        }
+
         if (parsed.event === 'infoDelivery' && parsed.info) {
+          infoReceivedRef.current = true;
           if (typeof parsed.info.playerState === 'number') {
             if (parsed.info.playerState === 1) setIsPaused(false);
-            else if (parsed.info.playerState === 2 || parsed.info.playerState === 0) {
+            else if (parsed.info.playerState === 2) setIsPaused(true);
+            else if (parsed.info.playerState === 0 && isTrailerMode) {
               setIsPaused(true);
+              setCurrentTimeSec(durationRef.current);
             }
           }
           if (typeof parsed.info.muted === 'boolean') {
             setIsMuted(parsed.info.muted);
           }
+          if (typeof parsed.info.volume === 'number' && Number.isFinite(parsed.info.volume)) {
+            setVolume(Math.round(parsed.info.volume));
+          }
+          if (
+            isTrailerMode &&
+            typeof parsed.info.duration === 'number' &&
+            parsed.info.duration > 5
+          ) {
+            setDurationSec(Math.round(parsed.info.duration));
+          }
+          if (
+            isTrailerMode &&
+            !isScrubbing &&
+            typeof parsed.info.currentTime === 'number' &&
+            Number.isFinite(parsed.info.currentTime)
+          ) {
+            setCurrentTimeSec(Math.max(0, Math.round(parsed.info.currentTime)));
+          }
         }
       } catch {
-        // Ignore non-JSON player messages
+        // Ignore non-JSON iframe messages
       }
     };
 
     window.addEventListener('message', handlePlayerMessage);
-    return () => window.removeEventListener('message', handlePlayerMessage);
-  }, [item]);
-
-  const sendCommand = (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
-    iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({event: 'command', func, args: []}),
-      '*',
-    );
-  };
-
-  const togglePlay = () => {
-    if (isPaused) {
-      if (completed) {
-        setCompleted(false);
-        const startSec = Math.max(15, Math.round(durationSec * 0.02));
-        setCurrentTimeSec(startSec);
-        persistSnapshot({currentTimeSec: startSec, completed: false, restart: true});
-      }
-      sendCommand('playVideo');
-      setIsPaused(false);
-    } else {
-      sendCommand('pauseVideo');
-      setIsPaused(true);
-      persistSnapshot();
-    }
-  };
-
-  const toggleMute = () => {
-    if (isMuted) {
-      sendCommand('unMute');
-      setIsMuted(false);
-    } else {
-      sendCommand('mute');
-      setIsMuted(true);
-    }
-  };
-
-  const handleSeek = (nextSeconds: number) => {
-    const bounded = Math.max(0, Math.min(durationSec, Math.round(nextSeconds)));
-    const pct = Math.round((bounded / Math.max(60, durationSec)) * 100);
-    const isNowCompleted = pct >= COMPLETION_THRESHOLD_PERCENT;
-    setCurrentTimeSec(isNowCompleted ? durationSec : bounded);
-    setCompleted(isNowCompleted);
-    persistSnapshot({
-      currentTimeSec: isNowCompleted ? durationSec : bounded,
-      durationSec,
-      completed: isNowCompleted,
-    });
-  };
-
-  const handleMarkCompleted = () => {
-    setCompleted(true);
-    setCurrentTimeSec(durationSec);
-    setIsPaused(true);
-    sendCommand('pauseVideo');
-    persistSnapshot({currentTimeSec: durationSec, durationSec, completed: true});
-  };
-
-  const handleRestart = () => {
-    const startSec = Math.max(15, Math.round(durationSec * 0.02));
-    setCompleted(false);
-    setCurrentTimeSec(startSec);
-    setIsPaused(false);
-    sendCommand('playVideo');
-    persistSnapshot({currentTimeSec: startSec, durationSec, completed: false, restart: true});
-  };
+    return () => {
+      window.removeEventListener('message', handlePlayerMessage);
+      listeningPingRef.current.forEach((id) => window.clearTimeout(id));
+      listeningPingRef.current = [];
+    };
+  }, [item, isTrailerMode, isScrubbing, ytFallbackHost]);
 
   const title = details?.title ?? item?.title ?? '';
-  const year = details?.year ?? item?.year ?? '';
-  const rating = details?.rating ?? item?.rating ?? '';
-  const duration = details?.duration ?? item?.duration ?? '';
-  const genre = details?.genre ?? item?.genre ?? '';
-  const synopsis = details?.synopsis ?? item?.synopsis ?? '';
-  const voteAverage = details?.voteAverage ?? item?.voteAverage;
   const trailerKey = details?.trailerKey;
+  const isSeries = item?.mediaType === 'tv';
+
+  const currentEpisodeMeta = useMemo(
+    () => seasonEpisodes.find((ep) => ep.episodeNumber === activeEpisode),
+    [seasonEpisodes, activeEpisode],
+  );
+
+  const nextEpisodeMeta = useMemo(() => {
+    if (!isSeries || isTrailerMode || seasonEpisodes.length === 0) return null;
+    const idx = seasonEpisodes.findIndex((ep) => ep.episodeNumber === activeEpisode);
+    if (idx >= 0 && idx + 1 < seasonEpisodes.length) {
+      return {
+        seasonNumber: activeSeason,
+        episode: seasonEpisodes[idx + 1],
+      };
+    }
+    return null;
+  }, [isSeries, isTrailerMode, seasonEpisodes, activeEpisode, activeSeason]);
+
+  const headerSubtitle = useMemo(() => {
+    if (isTrailerMode) return copy.trailerBadge;
+    if (isSeries) {
+      const epCode = `T${activeSeason} Ep.${activeEpisode}`;
+      return currentEpisodeMeta?.name ? `${epCode} ${currentEpisodeMeta.name}` : epCode;
+    }
+    if (completed) return copy.completedStatus;
+    return '';
+  }, [
+    isTrailerMode,
+    isSeries,
+    activeSeason,
+    activeEpisode,
+    currentEpisodeMeta?.name,
+    completed,
+    copy.trailerBadge,
+    copy.completedStatus,
+  ]);
+
+  const castProfiles: TmdbCastProfile[] = useMemo(() => {
+    if (details?.castProfiles && details.castProfiles.length > 0) {
+      return details.castProfiles;
+    }
+    if (details?.cast && details.cast.length > 0) {
+      return details.cast.map((name) => ({name}));
+    }
+    return [];
+  }, [details?.castProfiles, details?.cast]);
+
+  const leadCast = castProfiles[0] ?? null;
+
   const heroImage =
-    details?.backdrop ??
-    item?.backdrop ??
-    details?.posterOriginal ??
-    details?.poster ??
-    item?.poster ??
+    (!isTrailerMode && (currentEpisodeMeta?.stillUrl || currentEpisodeMeta?.stillThumbUrl)) ||
+    details?.backdrop ||
+    item?.backdrop ||
+    details?.posterOriginal ||
+    details?.poster ||
+    item?.poster ||
     '';
-  const logoUrl = !logoError
-    ? (details?.titleLogo ?? item?.titleLogoHigh ?? item?.titleLogo ?? '')
-    : '';
 
-  const originParam =
-    typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+  const previewThumbnail =
+    (isTrailerMode && trailerKey
+      ? `https://i.ytimg.com/vi/${trailerKey}/hqdefault.jpg`
+      : currentEpisodeMeta?.stillUrl ||
+        currentEpisodeMeta?.stillThumbUrl ||
+        details?.backdropCard ||
+        item?.backdropCard ||
+        heroImage) || '';
+
+  const isTopFrame = typeof window !== 'undefined' && window.self === window.top;
+  const originParam = isTopFrame
+    ? `&origin=${encodeURIComponent(window.location.origin)}`
+    : '';
+  const ytHost = ytFallbackHost ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
+  const loopParam = !isTrailerMode && trailerKey ? `&loop=1&playlist=${trailerKey}` : '';
   const trailerSrc = trailerKey
-    ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&enablejsapi=1${originParam}`
+    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&enablejsapi=1${loopParam}${originParam}`
     : '';
 
-  const metadataParts = [
-    year,
-    rating,
-    duration,
-    typeof voteAverage === 'number' && voteAverage > 0 ? voteAverage.toFixed(1) : '',
-    genre.split('·')[0]?.trim() ?? '',
-  ].filter(Boolean);
+  const safeDuration = Math.max(15, durationSec);
+  const progressPct = Math.max(0, Math.min(100, (currentTimeSec / safeDuration) * 100));
 
-  const progressPercent =
-    durationSec > 0 ? Math.min(100, Math.round((currentTimeSec / durationSec) * 100)) : 0;
+  const computeScrubAtClientX = (clientX: number) => {
+    const el = scrubberRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    return {
+      ratio,
+      percent: ratio * 100,
+      sec: Math.round(ratio * safeDuration),
+    };
+  };
 
-  const remainingText = item
-    ? formatRemainingTime(
-        {
-          item,
-          progress: progressPercent,
-          currentTimeSec,
-          durationSec,
-          completed,
-          startedAt: watchEntry?.startedAt ?? Date.now(),
-          updatedAt: Date.now(),
-        },
-        language,
-      )
-    : '';
+  const activeSubtitleLabel =
+    subtitleLang === 'off' || !subtitlesOn
+      ? copy.subtitlesOff
+      : SUBTITLE_OPTIONS.find((opt) => opt.id === subtitleLang)?.label ?? 'Português (BR)';
+
+  const activeAudioLabel =
+    AUDIO_OPTIONS.find((opt) => opt.id === audioLang)?.label ?? 'Original';
+
+  const activeQualityLabel =
+    videoQuality === 'auto'
+      ? copy.qualityAuto
+      : QUALITY_OPTIONS.find((opt) => opt.id === videoQuality)?.label ?? copy.qualityAuto;
 
   return (
     <AnimatePresence>
       {item && (
         <motion.div
+          ref={containerRef}
           role="dialog"
           aria-modal="true"
           aria-label={title}
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}
-          transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-black text-white"
+          transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+          onMouseMove={!isPip ? (e) => {
+            const prev = lastPointerRef.current;
+            if (prev && Math.abs(e.clientX - prev.x) < 2 && Math.abs(e.clientY - prev.y) < 2) {
+              return;
+            }
+            lastPointerRef.current = {x: e.clientX, y: e.clientY};
+            scheduleHideControls();
+          } : undefined}
+          onMouseLeave={!isPip ? () => {
+            if (!settingsOpen && !episodesOpen && !castDrawerOpen && !volumeOpen && !isScrubbing) {
+              if (hideTimerRef.current !== null) {
+                window.clearTimeout(hideTimerRef.current);
+              }
+              hideTimerRef.current = window.setTimeout(() => {
+                setControlsVisible(false);
+              }, 500);
+            }
+          } : undefined}
+          className={
+            isPip
+              ? 'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[100] w-[300px] sm:w-[390px] aspect-video overflow-hidden rounded-2xl border border-white/[0.12] bg-[#141416] text-white shadow-[0_24px_65px_rgba(0,0,0,0.9)] select-none'
+              : `fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-black text-white select-none ${
+                  controlsVisible ? '' : 'cursor-none'
+                }`
+          }
         >
-          {/* Fullscreen cinema stage */}
+          {/* Fullscreen Video / Artwork Stage */}
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
             {trailerKey ? (
-              <>
-                <iframe
-                  ref={iframeRef}
-                  src={trailerSrc}
-                  title={title}
-                  onLoad={() => {
+              <iframe
+                ref={iframeRef}
+                key={`${trailerKey}-${ytHost}`}
+                src={trailerSrc}
+                title={title}
+                referrerPolicy="strict-origin-when-cross-origin"
+                onLoad={() => {
+                  const ping = () => {
                     iframeRef.current?.contentWindow?.postMessage(
                       JSON.stringify({event: 'listening'}),
                       '*',
                     );
-                  }}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                  className="pointer-events-none aspect-video w-full sm:aspect-auto sm:absolute sm:inset-x-0 sm:-top-[90px] sm:h-[calc(100%+180px)] border-0"
-                />
-                <button
-                  type="button"
-                  onClick={togglePlay}
-                  aria-label={isPaused ? copy.play : copy.pause}
-                  className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-none"
-                >
-                  <AnimatePresence>
-                    {isPaused && (
-                      <motion.span
-                        initial={{opacity: 0, scale: 0.85}}
-                        animate={{opacity: 1, scale: 1}}
-                        exit={{opacity: 0, scale: 0.9}}
-                        transition={{duration: 0.2}}
-                        className="flex h-20 w-20 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-[0_0_40px_rgba(0,0,0,0.8)] backdrop-blur-md"
-                      >
-                        <Play className="h-8 w-8 fill-current translate-x-0.5" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </button>
-              </>
+                  };
+                  ping();
+                  listeningPingRef.current = [
+                    window.setTimeout(ping, 250),
+                    window.setTimeout(ping, 750),
+                    window.setTimeout(() => {
+                      sendCommand('setVolume', [volume]);
+                      if (playbackSpeed !== 1) sendCommand('setPlaybackRate', [playbackSpeed]);
+                    }, 900),
+                  ];
+                }}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-[124%] w-[177.78vh] min-w-[124%] -translate-x-1/2 -translate-y-1/2 border-0"
+              />
             ) : (
               <TmdbImage
                 priority
                 src={heroImage}
-                fallbackSrcs={[details?.backdropCard, item?.backdropCard, details?.poster, item?.poster]}
-                category={details?.backdrop || item?.backdrop ? 'backdrop' : 'poster'}
+                fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
+                category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
                 includeOriginalInSrcSet
                 sizes="100vw"
                 alt={title}
                 wrapperClassName="relative h-full w-full overflow-hidden"
-                className="h-full w-full object-cover object-center opacity-90"
-                fallback={
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#161618] to-black">
-                    <Film className="h-14 w-14 text-white/60" />
-                  </div>
-                }
+                className="h-full w-full object-cover object-center opacity-95"
               />
             )}
 
-            {/* Contrast scrims */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-72 bg-gradient-to-t from-black via-black/80 to-transparent"
-            />
+            {/* Top & bottom gradients for effortless Prime-Video-matched legibility */}
+            {!isPip && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-32 bg-gradient-to-b from-black/85 via-black/35 to-transparent transition-opacity duration-300 ${
+                    controlsVisible ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-black/95 via-black/60 to-transparent transition-opacity duration-300 ${
+                    controlsVisible ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </>
+            )}
           </div>
 
-          {/* Top bar */}
-          <div className="relative z-20 flex items-center justify-between gap-3 px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:px-10 sm:py-7">
+          {/* Clickable stage to play/pause without any cluttering center Play circle */}
+          {!isPip && (
             <button
               type="button"
-              onClick={handleClosePlayer}
-              aria-label={closeAria}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/50 hover:bg-black/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
-              <span>{copy.backToCatalog}</span>
-            </button>
+              onClick={() => {
+                if (settingsOpen) {
+                  setSettingsOpen(false);
+                  setSettingsView('main');
+                } else if (volumeOpen) {
+                  setVolumeOpen(false);
+                } else {
+                  togglePlay();
+                }
+              }}
+              aria-label={isPaused ? copy.play : copy.pause}
+              className={`absolute inset-0 z-15 bg-transparent focus-visible:outline-none ${
+                controlsVisible ? 'cursor-pointer' : 'cursor-none'
+              }`}
+            />
+          )}
 
-            <KinooWordmark className="h-5 w-auto opacity-85 sm:h-7" />
-          </div>
-
-          {/* Bottom title, playback timeline & controls */}
-          <div className="relative z-20 flex flex-col gap-4 sm:gap-5 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:px-10 sm:pb-9">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-              <div className="max-w-2xl">
-                <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-white/75">
-                  {trailerKey || isLoading ? copy.nowPlaying : copy.trailerFallbackNotice}
-                </p>
-
-                <h2 className="sr-only">{title}</h2>
-                {logoUrl ? (
-                  <div className="mt-2.5">
-                    <img
-                      src={logoUrl}
-                      alt={title}
-                      referrerPolicy="no-referrer"
-                      onError={() => setLogoError(true)}
-                      className="max-h-20 sm:max-h-24 max-w-[300px] sm:max-w-[380px] w-auto object-contain object-left drop-shadow-[0_6px_26px_rgba(0,0,0,0.95)]"
-                    />
-                  </div>
-                ) : isLoading ? (
-                  <div className="t-card-skeleton mt-2.5 h-16 sm:h-20 w-56 sm:w-72 rounded-xl border border-white/10" />
-                ) : null}
-
-                {metadataParts.length > 0 && (
-                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-white/80 tabular-nums">
-                    {metadataParts.map((part, idx) => {
-                      const isVote =
-                        typeof voteAverage === 'number' &&
-                        voteAverage > 0 &&
-                        part === voteAverage.toFixed(1);
-                      return (
-                        <span key={`${part}-${idx}`} className="inline-flex items-center gap-1.5">
-                          {idx > 0 && (
-                            <span aria-hidden="true" className="text-white/35">
-                              ·
-                            </span>
-                          )}
-                          {isVote && <Star className="h-3.5 w-3.5 fill-white text-white" />}
-                          <span className={part === rating ? 'font-semibold text-white' : ''}>
-                            {part}
-                          </span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {synopsis && (
-                  <p className="mt-2.5 line-clamp-2 max-w-xl text-sm text-white/75 leading-relaxed">
-                    {synopsis}
-                  </p>
-                )}
+          {/* Compact Picture-in-Picture Floating Controls */}
+          {isPip ? (
+            <div className="group absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-t from-black/85 via-transparent to-black/75 p-3 opacity-100 sm:opacity-0 sm:hover:opacity-100 transition-opacity duration-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-bold text-white drop-shadow">
+                  {title}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsPip(false)}
+                    aria-label={copy.exitPipTooltip}
+                    title={copy.exitPipTooltip}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white hover:bg-white/20 cursor-pointer"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClosePlayer}
+                    aria-label={closeAria}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white hover:text-black transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 self-start md:self-end shrink-0">
+              <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPaused ? copy.play : copy.pause}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/75 px-5 text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 cursor-pointer"
                 >
                   {isPaused ? (
-                    <Play className="h-4 w-4 fill-current" />
+                    <Play className="h-4 w-4 fill-current translate-x-[1px]" />
                   ) : (
                     <Pause className="h-4 w-4 fill-current" />
                   )}
-                  <span>{isPaused ? copy.play : copy.pause}</span>
                 </button>
-
-                {completed ? (
-                  <button
-                    type="button"
-                    onClick={handleRestart}
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/75 px-4 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>{copy.restart}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleMarkCompleted}
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-black/75 px-4 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer whitespace-nowrap"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-white/85" />
-                    <span>{copy.markCompleted}</span>
-                  </button>
-                )}
-
-                {trailerKey && (
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    aria-label={isMuted ? copy.unmute : copy.mute}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-white/55 hover:bg-black/95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-pointer"
-                  >
-                    {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  </button>
-                )}
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+                  <div
+                    className="h-full bg-white"
+                    style={{width: `${progressPct}%`}}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isMuted ? copy.unmute : copy.mute}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white hover:bg-white/20 cursor-pointer"
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
             </div>
+          ) : (
+            <>
+              {/* TOP BAR (Amazon Prime Video exact arrangement, Kinoo style) */}
+              <div
+                className={`relative z-30 flex items-start justify-between gap-4 px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:px-8 sm:pt-6 transition-opacity duration-300 ${
+                  controlsVisible
+                    ? 'opacity-100 pointer-events-auto'
+                    : 'opacity-0 pointer-events-none'
+                }`}
+              >
+                {/* Left: Clean X Close + Title + Episode / Trailer Subtitle */}
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={handleClosePlayer}
+                    aria-label={closeAria}
+                    className="flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                  >
+                    <X className="h-5 w-5 sm:h-5 sm:w-5" strokeWidth={2.2} />
+                  </button>
 
-            {/* Interactive Scrubbing Timeline & Real Remaining Time */}
-            <div className="space-y-2 border-t border-white/10 pt-3">
-              <div className="flex items-center justify-between text-xs font-medium text-white/75 tabular-nums">
-                <span>
-                  {formatClock(currentTimeSec)} / {formatClock(durationSec)}
-                </span>
-                <span>{completed ? copy.completedStatus : remainingText}</span>
+                  <div className="min-w-0 pt-0.5">
+                    <div className="flex items-center gap-2.5">
+                      <h1 className="font-display truncate text-lg sm:text-[22px] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                        {title}
+                      </h1>
+                    </div>
+                    {headerSubtitle && (
+                      <p className="mt-0.5 truncate text-xs sm:text-[14px] font-medium text-white/80 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                        {headerSubtitle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Toolbar: Subtitles · Volume + Vertical Slider · PiP · Fullscreen · Speed · Settings */}
+                <div className="flex items-center gap-1 sm:gap-2 text-white/90 shrink-0">
+                  {/* Subtitles Button + Tooltip */}
+                  <div className="relative group/ctrl">
+                    <button
+                      type="button"
+                      onClick={toggleSubtitles}
+                      aria-label={subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
+                      aria-pressed={subtitlesOn}
+                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                        subtitlesOn
+                          ? 'bg-white/20 text-white'
+                          : 'hover:bg-white/15 text-white/90'
+                      }`}
+                    >
+                      <Subtitles className="h-5 w-5" strokeWidth={1.9} />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="hidden sm:block pointer-events-none absolute right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                    >
+                      {subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
+                    </span>
+                  </div>
+
+                  {/* Volume Button + Vertical Slider Popover */}
+                  <div
+                    ref={volumeRef}
+                    className="relative"
+                    onMouseEnter={() => setVolumeOpen(true)}
+                    onMouseLeave={() => setVolumeOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      onClick={toggleMute}
+                      onFocus={() => setVolumeOpen(true)}
+                      aria-label={isMuted || volume === 0 ? copy.unmute : copy.mute}
+                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                        volumeOpen ? 'bg-white/15 text-white' : 'hover:bg-white/15 text-white/90'
+                      }`}
+                    >
+                      {isMuted || volume === 0 ? (
+                        <VolumeX className="h-5 w-5" strokeWidth={1.9} />
+                      ) : volume < 45 ? (
+                        <Volume1 className="h-5 w-5" strokeWidth={1.9} />
+                      ) : (
+                        <Volume2 className="h-5 w-5" strokeWidth={1.9} />
+                      )}
+                    </button>
+
+                    <AnimatePresence>
+                      {volumeOpen && (
+                        <motion.div
+                          initial={{opacity: 0, y: -4, scale: 0.96}}
+                          animate={{opacity: 1, y: 0, scale: 1}}
+                          exit={{opacity: 0, y: -4, scale: 0.96}}
+                          transition={{duration: 0.14}}
+                          className="absolute left-1/2 top-full mt-2 z-40 flex -translate-x-1/2 flex-col items-center rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] px-3 py-3.5 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                        >
+                          <div className="relative flex h-28 w-5 items-center justify-center">
+                            <div className="relative h-24 w-1 overflow-hidden rounded-full bg-white/25">
+                              <div
+                                className="absolute inset-x-0 bottom-0 rounded-full bg-white transition-[height] duration-75"
+                                style={{height: `${isMuted ? 0 : volume}%`}}
+                              />
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={isMuted ? 0 : volume}
+                              aria-label={copy.mute}
+                              onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                              style={{writingMode: 'vertical-lr', direction: 'rtl'}}
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute left-1/2 h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-white shadow"
+                              style={{bottom: `${isMuted ? 0 : volume}%`}}
+                            />
+                          </div>
+                          <span className="mt-2 text-[10px] font-semibold text-white/75 tabular-nums">
+                            {isMuted ? 0 : volume}%
+                          </span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Picture-in-Picture Toggle + Tooltip */}
+                  <div className="relative group/ctrl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        setEpisodesOpen(false);
+                        setCastDrawerOpen(false);
+                        setIsPip(true);
+                      }}
+                      aria-label={copy.enterPipTooltip}
+                      className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
+                    >
+                      <PictureInPicture2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                    >
+                      {copy.enterPipTooltip}
+                    </span>
+                  </div>
+
+                  {/* Fullscreen Toggle + Tooltip */}
+                  <div className="relative group/ctrl">
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      aria-label={isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
+                      className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
+                    >
+                      {isFullscreen ? (
+                        <Minimize2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                      ) : (
+                        <Maximize2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
+                      )}
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                    >
+                      {isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
+                    </span>
+                  </div>
+
+                  {/* Speed Indicator Button (1x) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(true);
+                      setSettingsView('speed');
+                      scheduleHideControls();
+                    }}
+                    aria-label={copy.speedLabel}
+                    className="hidden sm:flex h-10 min-w-[40px] items-center justify-center rounded-full px-2 text-xs font-bold tracking-tight text-white/95 hover:bg-white/15 transition-colors tabular-nums cursor-pointer"
+                  >
+                    {playbackSpeed}x
+                  </button>
+
+                  {/* Settings Popover Trigger (⋮) + Kinoo Obsidian Menu */}
+                  <div ref={settingsRef} className="relative group/ctrl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsOpen((prev) => {
+                          const next = !prev;
+                          if (next) setSettingsView('main');
+                          return next;
+                        });
+                        scheduleHideControls();
+                      }}
+                      aria-label={copy.settingsTooltip}
+                      aria-expanded={settingsOpen}
+                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                        settingsOpen ? 'bg-white/20 text-white' : 'hover:bg-white/15 text-white/90'
+                      }`}
+                    >
+                      <MoreVertical className="h-5 w-5" />
+                    </button>
+
+                    {!settingsOpen && (
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute right-0 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                      >
+                        {copy.settingsTooltip}
+                      </span>
+                    )}
+
+                    <AnimatePresence>
+                      {settingsOpen && (
+                        <motion.div
+                          initial={{opacity: 0, y: 8, scale: 0.97}}
+                          animate={{opacity: 1, y: 0, scale: 1}}
+                          exit={{opacity: 0, y: 6, scale: 0.97}}
+                          transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                          className="absolute right-0 top-full mt-2.5 z-50 w-72 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-2 text-sm text-white backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                        >
+                          {settingsView === 'main' ? (
+                            <div>
+                              <p className="px-3 py-2 text-center text-[13px] font-bold tracking-tight text-white">
+                                {copy.settingsTitle}
+                              </p>
+
+                              <div className="mt-1 space-y-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSettingsView('subtitles')}
+                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-3 font-semibold text-white">
+                                    <Subtitles className="h-4 w-4 text-white/80" />
+                                    <span>{copy.subtitlesLabel}</span>
+                                  </span>
+                                  <span className="flex items-center gap-1 text-xs text-white/60">
+                                    <span>{activeSubtitleLabel}</span>
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setSettingsView('audio')}
+                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-3 font-semibold text-white">
+                                    <Volume2 className="h-4 w-4 text-white/80" />
+                                    <span>{copy.audioLabel}</span>
+                                  </span>
+                                  <span className="flex items-center gap-1 text-xs text-white/60">
+                                    <span>{activeAudioLabel}</span>
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </span>
+                                </button>
+                              </div>
+
+                              <div className="my-2 border-t border-white/10" />
+
+                              <div className="space-y-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSettingsView('speed')}
+                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-3 font-semibold text-white">
+                                    <SlidersHorizontal className="h-4 w-4 text-white/80" />
+                                    <span>{copy.speedLabel}</span>
+                                  </span>
+                                  <span className="flex items-center gap-1 text-xs text-white/60 tabular-nums">
+                                    <span>{playbackSpeed}x</span>
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setSettingsView('quality')}
+                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                >
+                                  <span className="flex items-center gap-3 font-semibold text-white">
+                                    <Tv className="h-4 w-4 text-white/80" />
+                                    <span>{copy.qualityLabel}</span>
+                                  </span>
+                                  <span className="flex items-center gap-1 text-xs text-white/60">
+                                    <span>{activeQualityLabel}</span>
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => setSettingsView('main')}
+                                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-white/85 hover:bg-white/10 cursor-pointer"
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                                <span>
+                                  {settingsView === 'subtitles'
+                                    ? copy.subtitlesLabel
+                                    : settingsView === 'audio'
+                                      ? copy.audioLabel
+                                      : settingsView === 'speed'
+                                        ? copy.speedLabel
+                                        : copy.qualityLabel}
+                                </span>
+                              </button>
+
+                              <div className="my-1.5 border-t border-white/10" />
+
+                              {settingsView === 'subtitles' && (
+                                <div className="space-y-0.5">
+                                  {SUBTITLE_OPTIONS.map((opt) => {
+                                    const active =
+                                      opt.id === 'off'
+                                        ? !subtitlesOn || subtitleLang === 'off'
+                                        : subtitlesOn && subtitleLang === opt.id;
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => {
+                                          if (opt.id === 'off') {
+                                            setSubtitlesOn(false);
+                                            setSubtitleLang('off');
+                                            sendCommand('unloadModule', ['captions']);
+                                          } else {
+                                            setSubtitlesOn(true);
+                                            setSubtitleLang(opt.id);
+                                            sendCommand('loadModule', ['captions']);
+                                          }
+                                          setSettingsView('main');
+                                        }}
+                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <span>{opt.id === 'off' ? copy.subtitlesOff : opt.label}</span>
+                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {settingsView === 'audio' && (
+                                <div className="space-y-0.5">
+                                  {AUDIO_OPTIONS.map((opt) => {
+                                    const active = audioLang === opt.id;
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setAudioLang(opt.id);
+                                          setSettingsView('main');
+                                        }}
+                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <span>{opt.label}</span>
+                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {settingsView === 'speed' && (
+                                <div className="space-y-0.5">
+                                  {SPEED_OPTIONS.map((rate) => {
+                                    const active = playbackSpeed === rate;
+                                    return (
+                                      <button
+                                        key={rate}
+                                        type="button"
+                                        onClick={() => {
+                                          handleSelectSpeed(rate);
+                                          setSettingsView('main');
+                                        }}
+                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 tabular-nums cursor-pointer"
+                                      >
+                                        <span>{rate}x</span>
+                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {settingsView === 'quality' && (
+                                <div className="space-y-0.5">
+                                  {QUALITY_OPTIONS.map((opt) => {
+                                    const active = videoQuality === opt.id;
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => {
+                                          handleSelectQuality(opt.id, opt.yt);
+                                          setSettingsView('main');
+                                        }}
+                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <span>{opt.id === 'auto' ? copy.qualityAuto : opt.label}</span>
+                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center py-2">
-                <input
-                  type="range"
-                  min={0}
-                  max={durationSec}
-                  value={currentTimeSec}
-                  aria-label={copy.seekAria}
-                  onChange={(e) => handleSeek(Number(e.target.value))}
-                  className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/25 accent-[#E50914] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                />
+
+              {/* BOTTOM HUD CONTAINER (Cast X-Ray Overlay + Hover Preview Scrubber + Bottom Transport Bar + Episodes Drawer) */}
+              <div
+                className={`relative z-30 flex flex-col gap-3 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:pb-7 transition-opacity duration-300 ${
+                  controlsVisible
+                    ? 'opacity-100 pointer-events-auto'
+                    : 'opacity-0 pointer-events-none'
+                }`}
+              >
+                {/* "Em cena" Cast Bar & Expandable Drawer (Prime Video X-Ray style adapted to Kinoo) */}
+                {castProfiles.length > 0 && !episodesOpen && (
+                  <div className="relative flex flex-col items-start gap-2.5">
+                    <AnimatePresence>
+                      {castDrawerOpen && (
+                        <motion.div
+                          initial={{opacity: 0, y: 10}}
+                          animate={{opacity: 1, y: 0}}
+                          exit={{opacity: 0, y: 8}}
+                          transition={{duration: 0.16}}
+                          className="mb-1 flex max-w-full gap-2.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-2.5 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
+                        >
+                          {castProfiles.slice(0, 8).map((person, idx) => (
+                            <div
+                              key={`${person.name}-${idx}`}
+                              className="flex shrink-0 items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 pr-3.5"
+                            >
+                              {person.profileUrl ? (
+                                <img
+                                  src={person.profileUrl}
+                                  alt={person.name}
+                                  className="h-10 w-10 rounded-full object-cover object-top bg-white/10"
+                                />
+                              ) : (
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/75">
+                                  {person.name.charAt(0)}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="max-w-[140px] truncate text-xs font-bold text-white">
+                                  {person.name}
+                                </p>
+                                {person.character && (
+                                  <p className="max-w-[140px] truncate text-[11px] text-white/60">
+                                    {person.character}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {leadCast && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCastDrawerOpen((prev) => !prev)}
+                          className={`rounded-lg border px-3 py-2 text-xs font-semibold backdrop-blur-[32px] backdrop-saturate-150 transition-colors cursor-pointer ${
+                            castDrawerOpen
+                              ? 'border-white/30 bg-white/20 text-white'
+                              : 'border-white/[0.08] bg-[#141416]/[0.82] text-white/95 hover:bg-[#141416]/[0.94]'
+                          }`}
+                        >
+                          {copy.inSceneLabel}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setCastDrawerOpen((prev) => !prev)}
+                          className="group/cast flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#141416]/[0.82] py-1.5 pl-2 pr-3 text-left backdrop-blur-[32px] backdrop-saturate-150 transition-colors hover:bg-[#141416]/[0.94] cursor-pointer"
+                        >
+                          {leadCast.profileUrl ? (
+                            <img
+                              src={leadCast.profileUrl}
+                              alt={leadCast.name}
+                              className="h-8 w-8 rounded-full object-cover object-top bg-white/10"
+                            />
+                          ) : (
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/80">
+                              {leadCast.name.charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0 max-w-[175px]">
+                            <p className="truncate text-xs font-bold leading-tight text-white">
+                              {leadCast.name}
+                            </p>
+                            {leadCast.character && (
+                              <p className="truncate text-[11px] leading-tight text-white/65">
+                                {leadCast.character}
+                              </p>
+                            )}
+                          </div>
+                          <ChevronRight className="ml-0.5 h-3.5 w-3.5 shrink-0 text-white/65 transition-transform group-hover/cast:translate-x-0.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Custom Timeline Scrubber + Floating Thumbnail Preview Card */}
+                <div className="flex items-center gap-3.5 sm:gap-4">
+                  <span className="min-w-[44px] sm:min-w-[54px] text-left text-xs font-semibold text-white/90 tabular-nums">
+                    {formatClock(currentTimeSec)}
+                  </span>
+
+                  <div
+                    ref={scrubberRef}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={copy.seekAria}
+                    aria-valuemin={0}
+                    aria-valuemax={safeDuration}
+                    aria-valuenow={currentTimeSec}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        handleSkipTime(-10);
+                      } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        handleSkipTime(10);
+                      }
+                    }}
+                    onPointerMove={(e) => {
+                      const info = computeScrubAtClientX(e.clientX);
+                      if (!info) return;
+                      setHoverPercent(info.percent);
+                      setHoverTimeSec(info.sec);
+                      if (isScrubbing) {
+                        setCurrentTimeSec(info.sec);
+                      }
+                    }}
+                    onPointerLeave={() => {
+                      if (!isScrubbing) setHoverTimeSec(null);
+                    }}
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setIsScrubbing(true);
+                      const info = computeScrubAtClientX(e.clientX);
+                      if (info) {
+                        setHoverPercent(info.percent);
+                        setHoverTimeSec(info.sec);
+                        setCurrentTimeSec(info.sec);
+                      }
+                    }}
+                    onPointerUp={(e) => {
+                      if (isScrubbing) {
+                        setIsScrubbing(false);
+                        const info = computeScrubAtClientX(e.clientX);
+                        if (info) handleSeek(info.sec);
+                      }
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      }
+                    }}
+                    className="group/scrub relative flex h-6 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-sm"
+                  >
+                    {/* Floating Frame Preview Card (Prime Video style) */}
+                    {hoverTimeSec !== null && previewThumbnail && (
+                      <div
+                        className="pointer-events-none absolute bottom-7 z-40 -translate-x-1/2 overflow-hidden rounded-xl border border-white/[0.12] bg-[#141416] shadow-[0_14px_38px_rgba(0,0,0,0.88)]"
+                        style={{
+                          left: `${Math.max(9, Math.min(91, hoverPercent))}%`,
+                        }}
+                      >
+                        <div className="relative h-[82px] w-[146px] sm:h-[96px] sm:w-[172px] bg-[#141416]">
+                          <img
+                            src={previewThumbnail}
+                            alt=""
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/90 to-transparent" />
+                          <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-md bg-[#141416]/85 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums backdrop-blur-sm">
+                            {formatClock(hoverTimeSec)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Track Bar */}
+                    <div className="relative h-[3px] w-full rounded-full bg-white/30 transition-[height] duration-150 group-hover/scrub:h-[5px]">
+                      {hoverTimeSec !== null && (
+                        <div
+                          className="absolute inset-y-0 left-0 rounded-full bg-white/35"
+                          style={{width: `${hoverPercent}%`}}
+                        />
+                      )}
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-full bg-white"
+                        style={{width: `${progressPct}%`}}
+                      />
+                      <span
+                        className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.65)] transition-transform duration-150 group-hover/scrub:scale-110"
+                        style={{left: `${progressPct}%`}}
+                      />
+                    </div>
+                  </div>
+
+                  <span className="min-w-[44px] sm:min-w-[54px] text-right text-xs font-semibold text-white/90 tabular-nums">
+                    {formatClock(safeDuration)}
+                  </span>
+                </div>
+
+                {/* Bottom Transport Row: Left Episodes/Restart · Center -10 / Play / +10 · Right Next Episode */}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pt-0.5">
+                  {/* Left Slot */}
+                  <div className="flex items-center justify-start gap-2 min-w-0">
+                    {isSeries && !isTrailerMode ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEpisodesOpen((prev) => !prev);
+                          scheduleHideControls();
+                        }}
+                        aria-expanded={episodesOpen}
+                        className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold backdrop-blur-[32px] backdrop-saturate-150 transition-colors cursor-pointer ${
+                          episodesOpen
+                            ? 'border-white bg-white text-black'
+                            : 'border-white/[0.08] bg-[#141416]/[0.82] text-white hover:bg-[#141416]/[0.95]'
+                        }`}
+                      >
+                        <span>{copy.episodesLabel}</span>
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {/* Center Transport Controls (-10s · Translucent Play/Pause · +10s) */}
+                  <div className="flex items-center justify-center gap-5 sm:gap-7">
+                    <button
+                      type="button"
+                      onClick={() => handleSkipTime(-10)}
+                      aria-label={copy.rewind10Aria}
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      <Rewind10Icon className="h-7 w-7" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-label={isPaused ? copy.play : copy.pause}
+                      className="flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-white/25 bg-white/[0.16] text-white backdrop-blur-md shadow-[0_8px_28px_rgba(0,0,0,0.7)] transition-[transform,background-color,border-color] duration-150 hover:scale-105 hover:bg-white/[0.26] hover:border-white/45 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      {isPaused ? (
+                        <Play className="h-6 w-6 translate-x-[1.5px] fill-current" />
+                      ) : (
+                        <Pause className="h-6 w-6 fill-current" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSkipTime(10)}
+                      aria-label={copy.forward10Aria}
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      <Forward10Icon className="h-7 w-7" />
+                    </button>
+                  </div>
+
+                  {/* Right Slot: Next Episode */}
+                  <div className="flex items-center justify-end min-w-0">
+                    {nextEpisodeMeta && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSwitchEpisode(
+                            nextEpisodeMeta.seasonNumber,
+                            nextEpisodeMeta.episode.episodeNumber,
+                            nextEpisodeMeta.episode.runtime,
+                          )
+                        }
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141416]/[0.82] px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-white backdrop-blur-[32px] backdrop-saturate-150 transition-colors hover:bg-[#141416]/[0.95] cursor-pointer whitespace-nowrap"
+                      >
+                        <span className="truncate">{copy.nextEpisodeLabel}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Expandable Episodes Strip (Bottom of Player like Prime Video) */}
+                <AnimatePresence>
+                  {episodesOpen && isSeries && !isTrailerMode && (
+                    <motion.div
+                      initial={{opacity: 0, height: 0}}
+                      animate={{opacity: 1, height: 'auto'}}
+                      exit={{opacity: 0, height: 0}}
+                      transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
+                      className="overflow-hidden pt-2"
+                    >
+                      <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+                        {seasonEpisodes.map((ep) => {
+                          const isCurrent = ep.episodeNumber === activeEpisode;
+                          return (
+                            <button
+                              key={ep.episodeNumber}
+                              type="button"
+                              onClick={() =>
+                                handleSwitchEpisode(activeSeason, ep.episodeNumber, ep.runtime)
+                              }
+                              className={`group/ep relative w-52 sm:w-60 shrink-0 overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                                isCurrent
+                                  ? 'border-white bg-[#141416]/[0.92] shadow-[0_0_24px_rgba(255,255,255,0.18)]'
+                                  : 'border-white/[0.08] bg-[#141416]/[0.85] hover:border-white/30'
+                              }`}
+                            >
+                              <div className="relative aspect-video w-full overflow-hidden bg-[#141416]">
+                                <TmdbImage
+                                  src={ep.stillUrl || ep.stillThumbUrl || heroImage}
+                                  fallbackSrcs={[ep.stillThumbUrl, heroImage]}
+                                  category={ep.stillUrl || ep.stillThumbUrl ? 'still' : 'backdrop'}
+                                  sizes="240px"
+                                  alt={ep.name}
+                                  className="h-full w-full object-cover transition-transform duration-300 group-hover/ep:scale-105"
+                                  fallback={
+                                    <div className="flex h-full w-full items-center justify-center bg-[#141416]">
+                                      <Film className="h-5 w-5 text-white/45" />
+                                    </div>
+                                  }
+                                />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                                <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold text-white/95 truncate">
+                                    Ep.{ep.episodeNumber} · {ep.name}
+                                  </span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

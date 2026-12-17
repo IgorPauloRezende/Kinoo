@@ -210,7 +210,10 @@ export function LandscapeTitleCard({
       const vh = window.innerHeight;
       if (rect.width <= 0 || rect.bottom <= 0 || rect.top >= vh) return;
 
-      const expandedWidth = Math.min(Math.max(Math.round(rect.width * 1.18), 328), 356, vw - 24);
+      const expandedWidth = Math.min(
+        Math.max(Math.round(rect.width * 1.12), Math.round(rect.width) + 28, 328),
+        vw - 24,
+      );
       const centerLeft = rect.left + (rect.width - expandedWidth) / 2;
       const left = Math.max(12, Math.min(vw - expandedWidth - 12, Math.round(centerLeft)));
       const imgHeight = Math.round((expandedWidth * 10) / 16);
@@ -383,7 +386,7 @@ export function LandscapeTitleCard({
                       src={cardImage}
                       fallbackSrcs={[item.backdrop, item.poster, item.posterThumb]}
                       category={cardCategory}
-                      sizes="360px"
+                      sizes={`${hoverAnchor.width}px`}
                       maxSrcSetWidth={1280}
                       alt={item.title}
                       className="h-full w-full object-cover object-[50%_24%] transition-transform duration-500 ease-out group-hover/portal-img:scale-[1.03]"

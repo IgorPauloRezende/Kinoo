@@ -15,6 +15,7 @@ interface TitlePreviewModalProps {
   language: Language;
   onClose: () => void;
   onWatch: () => void;
+  onWatchTrailer?: () => void;
   watchCta: string;
   trailerCta: string;
   closeTrailerCta: string;
@@ -51,6 +52,7 @@ export function TitlePreviewModal({
   language,
   onClose,
   onWatch,
+  onWatchTrailer,
   watchCta,
   trailerCta,
   closeTrailerCta,
@@ -555,6 +557,11 @@ export function TitlePreviewModal({
                           <button
                             type="button"
                             onClick={() => {
+                              if (onWatchTrailer) {
+                                onClose();
+                                window.setTimeout(() => onWatchTrailer(), 180);
+                                return;
+                              }
                               setShowTrailer((prev) => {
                                 const next = !prev;
                                 if (next) {
