@@ -40,6 +40,8 @@ export type CinemaPlayerMode = 'watch' | 'trailer';
 interface CinemaPlayerModalProps {
   item: TrendingItem | null;
   playbackMode?: CinemaPlayerMode;
+  isPip?: boolean;
+  onPipChange?: (nextPip: boolean) => void;
   language: Language;
   copy: Translations['catalog']['player'];
   closeAria: string;
@@ -157,6 +159,8 @@ function Forward10Icon({className = 'h-7 w-7'}: {className?: string}) {
 export function CinemaPlayerModal({
   item,
   playbackMode = 'watch',
+  isPip: isPipProp,
+  onPipChange,
   language,
   copy,
   closeAria,
@@ -177,7 +181,16 @@ export function CinemaPlayerModal({
   );
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
   const [videoQuality, setVideoQuality] = useState<string>('auto');
-  const [isPip, setIsPip] = useState(false);
+  const [internalPip, setInternalPip] = useState(false);
+  const isPip = isPipProp ?? internalPip;
+  const setPipState = useCallback(
+    (next: boolean) => {
+      setInternalPip(next);
+      onPipChange?.(next);
+    },
+    [onPipChange],
+  );
+  const [pipPos, setPipPos] = useState<{x: number; y: number} | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsView, setSettingsView] = useState<SettingsView>('main');
@@ -185,6 +198,7 @@ export function CinemaPlayerModal({
   const [castDrawerOpen, setCastDrawerOpen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [ytFallbackHost, setYtFallbackHost] = useState(false);
+  const [ytIsPlaying, setYtIsPlaying] = useState(false);
 
   const [activeSeason, setActiveSeason] = useState<number>(watchEntry?.seasonNumber ?? 1);
   const [activeEpisode, setActiveEpisode] = useState<number>(watchEntry?.episodeNumber ?? 1);
@@ -216,6 +230,17 @@ export function CinemaPlayerModal({
   const volumeRef = useRef<HTMLDivElement | null>(null);
   const hideTimerRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{x: number; y: number} | null>(null);
+  const lastInputTouchRef = useRef<boolean>(false);
+  const lastStageTouchTapRef = useRef<number>(0);
+  const pipDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originLeft: number;
+    originTop: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const listeningPingRef = useRef<number[]>([]);
   const infoReceivedRef = useRef<boolean>(false);
 
@@ -224,12 +249,18 @@ export function CinemaPlayerModal({
   const completedRef = useRef<boolean>(completed);
   const activeSeasonRef = useRef<number>(activeSeason);
   const activeEpisodeRef = useRef<number>(activeEpisode);
+  const ytIsPlayingRef = useRef<boolean>(ytIsPlaying);
+  const isPausedRef = useRef<boolean>(isPaused);
+  const subtitlesOnRef = useRef<boolean>(subtitlesOn);
 
   currentTimeRef.current = currentTimeSec;
   durationRef.current = durationSec;
   completedRef.current = completed;
   activeSeasonRef.current = activeSeason;
   activeEpisodeRef.current = activeEpisode;
+  ytIsPlayingRef.current = ytIsPlaying;
+  isPausedRef.current = isPaused;
+  subtitlesOnRef.current = subtitlesOn;
 
   const persistSnapshot = useCallback(
     (override?: Partial<WatchProgressUpdate>) => {
@@ -251,12 +282,14 @@ export function CinemaPlayerModal({
     if (typeof document !== 'undefined' && document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
-    setIsPip(false);
+    setPipState(false);
+    setPipPos(null);
     setSettingsOpen(false);
     setEpisodesOpen(false);
     setCastDrawerOpen(false);
+    setYtIsPlaying(false);
     onClose();
-  }, [persistSnapshot, onClose]);
+  }, [persistSnapshot, setPipState, onClose]);
 
   const sendCommand = useCallback(
     (func: string, args: unknown[] = []) => {
@@ -306,12 +339,14 @@ export function CinemaPlayerModal({
       setVideoQuality('auto');
       setSubtitlesOn(false);
       setSubtitleLang('off');
-      setIsPip(false);
+      setPipState(false);
+      setPipPos(null);
       setSettingsOpen(false);
       setSettingsView('main');
       setEpisodesOpen(false);
       setCastDrawerOpen(false);
       setYtFallbackHost(false);
+      setYtIsPlaying(false);
       setDetails(null);
       setSeasonEpisodes([]);
       infoReceivedRef.current = false;
@@ -381,6 +416,26 @@ export function CinemaPlayerModal({
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Clamp draggable PiP position within viewport on resize/orientation change
+  useEffect(() => {
+    if (!isPip || !pipPos || typeof window === 'undefined') return;
+    const onResize = () => {
+      const el = containerRef.current;
+      const w = el?.offsetWidth || 320;
+      const h = el?.offsetHeight || 180;
+      setPipPos((prev) =>
+        prev
+          ? {
+              x: Math.max(12, Math.min(window.innerWidth - w - 12, prev.x)),
+              y: Math.max(12, Math.min(window.innerHeight - h - 12, prev.y)),
+            }
+          : null,
+      );
+    };
+    window.addEventListener('resize', onResize, {passive: true});
+    return () => window.removeEventListener('resize', onResize);
+  }, [isPip, pipPos]);
 
   // Playback progression ticker (fallback / watch mode tracking)
   useEffect(() => {
@@ -504,6 +559,7 @@ export function CinemaPlayerModal({
       setIsPaused(false);
     } else {
       sendCommand('pauseVideo');
+      setYtIsPlaying(false);
       setIsPaused(true);
       persistSnapshot();
     }
@@ -644,9 +700,9 @@ export function CinemaPlayerModal({
     [item, sendCommand, persistSnapshot, scheduleHideControls],
   );
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (active only when fullscreen player owns focus, not minimized PiP)
   useEffect(() => {
-    if (!item) return;
+    if (!item || isPip) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (settingsOpen) {
@@ -683,6 +739,7 @@ export function CinemaPlayerModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [
     item,
+    isPip,
     settingsOpen,
     episodesOpen,
     castDrawerOpen,
@@ -709,13 +766,15 @@ export function CinemaPlayerModal({
       try {
         const parsed = JSON.parse(event.data) as {
           event?: string;
-          info?: {
-            playerState?: number;
-            muted?: boolean;
-            volume?: number;
-            currentTime?: number;
-            duration?: number;
-          };
+          info?:
+            | number
+            | {
+                playerState?: number;
+                muted?: boolean;
+                volume?: number;
+                currentTime?: number;
+                duration?: number;
+              };
         };
 
         if (parsed.event === 'onError' && !ytFallbackHost) {
@@ -723,36 +782,66 @@ export function CinemaPlayerModal({
           return;
         }
 
-        if (parsed.event === 'infoDelivery' && parsed.info) {
+        if (parsed.event === 'onStateChange' && typeof parsed.info === 'number') {
           infoReceivedRef.current = true;
-          if (typeof parsed.info.playerState === 'number') {
-            if (parsed.info.playerState === 1) setIsPaused(false);
-            else if (parsed.info.playerState === 2) setIsPaused(true);
-            else if (parsed.info.playerState === 0 && isTrailerMode) {
+          if (parsed.info === 1) {
+            setYtIsPlaying(true);
+            setIsPaused(false);
+          } else if (parsed.info === 2) {
+            setYtIsPlaying(false);
+            setIsPaused(true);
+          } else if (parsed.info === 0) {
+            setYtIsPlaying(false);
+            if (isTrailerMode) {
               setIsPaused(true);
               setCurrentTimeSec(durationRef.current);
             }
           }
-          if (typeof parsed.info.muted === 'boolean') {
-            setIsMuted(parsed.info.muted);
+          return;
+        }
+
+        if (
+          (parsed.event === 'infoDelivery' || parsed.event === 'initialDelivery') &&
+          parsed.info &&
+          typeof parsed.info === 'object'
+        ) {
+          const info = parsed.info;
+          infoReceivedRef.current = true;
+          if (typeof info.playerState === 'number') {
+            if (info.playerState === 1) {
+              setYtIsPlaying(true);
+              setIsPaused(false);
+            } else if (info.playerState === 2) {
+              setYtIsPlaying(false);
+              setIsPaused(true);
+            } else if (info.playerState === 0) {
+              setYtIsPlaying(false);
+              if (isTrailerMode) {
+                setIsPaused(true);
+                setCurrentTimeSec(durationRef.current);
+              }
+            }
           }
-          if (typeof parsed.info.volume === 'number' && Number.isFinite(parsed.info.volume)) {
-            setVolume(Math.round(parsed.info.volume));
+          if (typeof info.muted === 'boolean') {
+            setIsMuted(info.muted);
+          }
+          if (typeof info.volume === 'number' && Number.isFinite(info.volume)) {
+            setVolume(Math.round(info.volume));
           }
           if (
             isTrailerMode &&
-            typeof parsed.info.duration === 'number' &&
-            parsed.info.duration > 5
+            typeof info.duration === 'number' &&
+            info.duration > 5
           ) {
-            setDurationSec(Math.round(parsed.info.duration));
+            setDurationSec(Math.round(info.duration));
           }
           if (
             isTrailerMode &&
             !isScrubbing &&
-            typeof parsed.info.currentTime === 'number' &&
-            Number.isFinite(parsed.info.currentTime)
+            typeof info.currentTime === 'number' &&
+            Number.isFinite(info.currentTime)
           ) {
-            setCurrentTimeSec(Math.max(0, Math.round(parsed.info.currentTime)));
+            setCurrentTimeSec(Math.max(0, Math.round(info.currentTime)));
           }
         }
       } catch {
@@ -845,7 +934,7 @@ export function CinemaPlayerModal({
   const ytHost = ytFallbackHost ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
   const loopParam = !isTrailerMode && trailerKey ? `&loop=1&playlist=${trailerKey}` : '';
   const trailerSrc = trailerKey
-    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&enablejsapi=1${loopParam}${originParam}`
+    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${loopParam}${originParam}`
     : '';
 
   const safeDuration = Math.max(15, durationSec);
@@ -882,12 +971,17 @@ export function CinemaPlayerModal({
         <motion.div
           ref={containerRef}
           role="dialog"
-          aria-modal="true"
+          aria-modal={!isPip}
           aria-label={title}
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.22, ease: [0.16, 1, 0.3, 1]}}
+          style={
+            isPip && pipPos
+              ? {left: pipPos.x, top: pipPos.y, right: 'auto', bottom: 'auto'}
+              : undefined
+          }
           onMouseMove={!isPip ? (e) => {
             const prev = lastPointerRef.current;
             if (prev && Math.abs(e.clientX - prev.x) < 2 && Math.abs(e.clientY - prev.y) < 2) {
@@ -906,9 +1000,50 @@ export function CinemaPlayerModal({
               }, 500);
             }
           } : undefined}
+          onPointerDown={isPip ? (e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            const el = containerRef.current;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pipDragRef.current = {
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              originLeft: rect.left,
+              originTop: rect.top,
+              width: rect.width,
+              height: rect.height,
+            };
+          } : undefined}
+          onPointerMove={isPip ? (e) => {
+            const drag = pipDragRef.current;
+            if (!drag || drag.pointerId !== e.pointerId) return;
+            const dx = e.clientX - drag.startX;
+            const dy = e.clientY - drag.startY;
+            const maxX = Math.max(12, window.innerWidth - drag.width - 12);
+            const maxY = Math.max(12, window.innerHeight - drag.height - 12);
+            setPipPos({
+              x: Math.max(12, Math.min(maxX, Math.round(drag.originLeft + dx))),
+              y: Math.max(12, Math.min(maxY, Math.round(drag.originTop + dy))),
+            });
+          } : undefined}
+          onPointerUp={isPip ? (e) => {
+            if (pipDragRef.current?.pointerId === e.pointerId) {
+              pipDragRef.current = null;
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+            }
+          } : undefined}
+          onPointerCancel={isPip ? (e) => {
+            if (pipDragRef.current?.pointerId === e.pointerId) {
+              pipDragRef.current = null;
+            }
+          } : undefined}
           className={
             isPip
-              ? 'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[100] w-[300px] sm:w-[390px] aspect-video overflow-hidden rounded-2xl border border-white/[0.12] bg-[#141416] text-white shadow-[0_24px_65px_rgba(0,0,0,0.9)] select-none'
+              ? 'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[100] w-[250px] sm:w-[360px] aspect-video overflow-hidden rounded-2xl border border-white/[0.14] bg-[#141416] text-white shadow-[0_24px_65px_rgba(0,0,0,0.92)] select-none touch-none cursor-grab active:cursor-grabbing'
               : `fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-black text-white select-none ${
                   controlsVisible ? '' : 'cursor-none'
                 }`
@@ -916,47 +1051,77 @@ export function CinemaPlayerModal({
         >
           {/* Fullscreen Video / Artwork Stage */}
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black">
-            {trailerKey ? (
-              <iframe
-                ref={iframeRef}
-                key={`${trailerKey}-${ytHost}`}
-                src={trailerSrc}
-                title={title}
-                referrerPolicy="strict-origin-when-cross-origin"
-                onLoad={() => {
-                  const ping = () => {
-                    iframeRef.current?.contentWindow?.postMessage(
-                      JSON.stringify({event: 'listening'}),
-                      '*',
-                    );
-                  };
-                  ping();
-                  listeningPingRef.current = [
-                    window.setTimeout(ping, 250),
-                    window.setTimeout(ping, 750),
-                    window.setTimeout(() => {
-                      sendCommand('setVolume', [volume]);
-                      if (playbackSpeed !== 1) sendCommand('setPlaybackRate', [playbackSpeed]);
-                    }, 900),
-                  ];
-                }}
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-[124%] w-[177.78vh] min-w-[124%] -translate-x-1/2 -translate-y-1/2 border-0"
-              />
-            ) : (
+            <div
+              className={
+                isPip
+                  ? 'relative h-full w-full overflow-hidden bg-black'
+                  : 'relative overflow-hidden bg-black portrait:w-full portrait:aspect-video portrait:max-h-full landscape:h-[56.25vw] landscape:min-h-full landscape:w-[177.78vh] landscape:min-w-full landscape:shrink-0'
+              }
+            >
+              {/* Crisp base backdrop/still: visible while loading, paused, or ended so YouTube's 3-icon pause screen never appears */}
               <TmdbImage
                 priority
                 src={heroImage}
                 fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
                 category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
                 includeOriginalInSrcSet
-                sizes="100vw"
+                sizes={isPip ? '360px' : '100vw'}
                 alt={title}
                 wrapperClassName="relative h-full w-full overflow-hidden"
                 className="h-full w-full object-cover object-center opacity-95"
               />
-            )}
+
+              {trailerKey && (
+                <iframe
+                  ref={iframeRef}
+                  key={`${trailerKey}-${ytHost}`}
+                  src={trailerSrc}
+                  title={title}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  onLoad={() => {
+                    listeningPingRef.current.forEach((id) => window.clearTimeout(id));
+                    const ping = () => {
+                      iframeRef.current?.contentWindow?.postMessage(
+                        JSON.stringify({event: 'listening'}),
+                        '*',
+                      );
+                    };
+                    ping();
+                    listeningPingRef.current = [
+                      window.setTimeout(ping, 200),
+                      window.setTimeout(() => {
+                        ping();
+                        if (!isPausedRef.current) {
+                          sendCommand('playVideo');
+                        }
+                        if (!subtitlesOnRef.current) {
+                          sendCommand('unloadModule', ['captions']);
+                        }
+                      }, 450),
+                      window.setTimeout(() => {
+                        ping();
+                        sendCommand('setVolume', [volume]);
+                        if (playbackSpeed !== 1) sendCommand('setPlaybackRate', [playbackSpeed]);
+                      }, 750),
+                      window.setTimeout(() => {
+                        if (!ytIsPlayingRef.current && !isPausedRef.current) {
+                          sendCommand('mute');
+                          sendCommand('playVideo');
+                          setIsMuted(true);
+                        }
+                      }, 1150),
+                    ];
+                  }}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className={`pointer-events-none absolute inset-x-0 border-0 transition-opacity duration-200 ${
+                    isPip
+                      ? '-top-[72px] h-[calc(100%+144px)] w-full'
+                      : '-top-[104px] h-[calc(100%+208px)] w-full'
+                  } ${ytIsPlaying && !isPaused ? 'opacity-100' : 'opacity-0'}`}
+                />
+              )}
+            </div>
 
             {/* Top & bottom gradients for effortless Prime-Video-matched legibility */}
             {!isPip && (
@@ -977,19 +1142,42 @@ export function CinemaPlayerModal({
             )}
           </div>
 
-          {/* Clickable stage to play/pause without any cluttering center Play circle */}
+          {/* Clickable stage: desktop 1-click toggles play/pause; touch 1st tap wakes HUD without pausing, double-tap (2x) toggles play/pause */}
           {!isPip && (
             <button
               type="button"
+              onPointerDown={(e) => {
+                lastInputTouchRef.current = e.pointerType === 'touch';
+              }}
               onClick={() => {
                 if (settingsOpen) {
                   setSettingsOpen(false);
                   setSettingsView('main');
-                } else if (volumeOpen) {
-                  setVolumeOpen(false);
-                } else {
-                  togglePlay();
+                  return;
                 }
+                if (volumeOpen) {
+                  setVolumeOpen(false);
+                  return;
+                }
+                const isCoarseTouch =
+                  lastInputTouchRef.current ||
+                  (typeof window !== 'undefined' &&
+                    window.matchMedia('(pointer: coarse)').matches);
+
+                if (isCoarseTouch) {
+                  const now = Date.now();
+                  const isDoubleTap = now - lastStageTouchTapRef.current <= 360;
+                  if (isDoubleTap) {
+                    lastStageTouchTapRef.current = 0;
+                    togglePlay();
+                  } else {
+                    lastStageTouchTapRef.current = now;
+                    scheduleHideControls();
+                  }
+                  return;
+                }
+
+                togglePlay();
               }}
               aria-label={isPaused ? copy.play : copy.pause}
               className={`absolute inset-0 z-15 bg-transparent focus-visible:outline-none ${
@@ -998,20 +1186,23 @@ export function CinemaPlayerModal({
             />
           )}
 
-          {/* Compact Picture-in-Picture Floating Controls */}
+          {/* Compact Draggable Picture-in-Picture Floating Controls */}
           {isPip ? (
-            <div className="group absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-t from-black/85 via-transparent to-black/75 p-3 opacity-100 sm:opacity-0 sm:hover:opacity-100 transition-opacity duration-200">
+            <div className="group/pip absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-t from-black/85 via-transparent to-black/75 p-2.5 sm:p-3 opacity-100 sm:opacity-0 sm:hover:opacity-100 sm:focus-within:opacity-100 transition-opacity duration-200">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-bold text-white drop-shadow">
+                <span className="truncate text-xs font-bold text-white drop-shadow pointer-events-none">
                   {title}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => setIsPip(false)}
+                    onClick={() => {
+                      setPipState(false);
+                      setPipPos(null);
+                    }}
                     aria-label={copy.exitPipTooltip}
                     title={copy.exitPipTooltip}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white hover:bg-white/20 cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white/20 cursor-pointer"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
                   </button>
@@ -1026,12 +1217,12 @@ export function CinemaPlayerModal({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-2.5">
                 <button
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPaused ? copy.play : copy.pause}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 cursor-pointer"
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 cursor-pointer"
                 >
                   {isPaused ? (
                     <Play className="h-4 w-4 fill-current translate-x-[1px]" />
@@ -1039,7 +1230,7 @@ export function CinemaPlayerModal({
                     <Pause className="h-4 w-4 fill-current" />
                   )}
                 </button>
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25 pointer-events-none">
                   <div
                     className="h-full bg-white"
                     style={{width: `${progressPct}%`}}
@@ -1049,7 +1240,7 @@ export function CinemaPlayerModal({
                   type="button"
                   onClick={toggleMute}
                   aria-label={isMuted ? copy.unmute : copy.mute}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white hover:bg-white/20 cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white/20 cursor-pointer"
                 >
                   {isMuted || volume === 0 ? (
                     <VolumeX className="h-3.5 w-3.5" />
@@ -1063,7 +1254,7 @@ export function CinemaPlayerModal({
             <>
               {/* TOP BAR (Amazon Prime Video exact arrangement, Kinoo style) */}
               <div
-                className={`relative z-30 flex items-start justify-between gap-4 px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:px-8 sm:pt-6 transition-opacity duration-300 ${
+                className={`relative z-30 flex items-start justify-between gap-4 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:pl-[max(2rem,env(safe-area-inset-left,0px))] sm:pr-[max(2rem,env(safe-area-inset-right,0px))] sm:pt-6 transition-opacity duration-300 ${
                   controlsVisible
                     ? 'opacity-100 pointer-events-auto'
                     : 'opacity-0 pointer-events-none'
@@ -1192,7 +1383,8 @@ export function CinemaPlayerModal({
                         setSettingsOpen(false);
                         setEpisodesOpen(false);
                         setCastDrawerOpen(false);
-                        setIsPip(true);
+                        setPipPos(null);
+                        setPipState(true);
                       }}
                       aria-label={copy.enterPipTooltip}
                       className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
@@ -1484,7 +1676,7 @@ export function CinemaPlayerModal({
 
               {/* BOTTOM HUD CONTAINER (Cast X-Ray Overlay + Hover Preview Scrubber + Bottom Transport Bar + Episodes Drawer) */}
               <div
-                className={`relative z-30 flex flex-col gap-3 px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:px-8 sm:pb-7 transition-opacity duration-300 ${
+                className={`relative z-30 flex flex-col gap-3 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pl-[max(2rem,env(safe-area-inset-left,0px))] sm:pr-[max(2rem,env(safe-area-inset-right,0px))] sm:pb-7 transition-opacity duration-300 ${
                   controlsVisible
                     ? 'opacity-100 pointer-events-auto'
                     : 'opacity-0 pointer-events-none'

@@ -206,6 +206,7 @@ export default function App() {
   const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>(() => initialNav.genre);
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
   const [playerMode, setPlayerMode] = useState<'watch' | 'trailer'>('watch');
+  const [playerIsPip, setPlayerIsPip] = useState(false);
   const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
 
   const profileStorageId = activeProfile?.id ?? 'primary';
@@ -220,7 +221,7 @@ export default function App() {
     loginOpen ||
     accountOpen ||
     Boolean(selectedTitle) ||
-    Boolean(playerItem);
+    Boolean(playerItem && !playerIsPip);
 
   useEffect(() => {
     if (authLoading) return;
@@ -324,6 +325,7 @@ export default function App() {
   const handlePlayTitle = useCallback(
     (item: TrendingItem, initialUpdate?: WatchProgressUpdate) => {
       setPlayerMode('watch');
+      setPlayerIsPip(false);
       setWatchHistory((prev) => {
         const next = upsertWatchHistory(prev, item, initialUpdate ?? {});
         writeStoredWatchHistory(activeEmail, profileStorageId, next);
@@ -336,6 +338,7 @@ export default function App() {
 
   const handlePlayTrailer = useCallback((item: TrendingItem) => {
     setPlayerMode('trailer');
+    setPlayerIsPip(false);
     setPlayerItem(item);
   }, []);
 
@@ -705,6 +708,8 @@ export default function App() {
         <CinemaPlayerModal
           item={playerItem}
           playbackMode={playerMode}
+          isPip={playerIsPip}
+          onPipChange={setPlayerIsPip}
           language={language}
           copy={t.catalog.player}
           closeAria={t.subscribe.closeAria}
@@ -714,7 +719,10 @@ export default function App() {
               : undefined
           }
           onUpdateProgress={playerMode === 'watch' ? handleUpdateWatchProgress : undefined}
-          onClose={() => setPlayerItem(null)}
+          onClose={() => {
+            setPlayerIsPip(false);
+            setPlayerItem(null);
+          }}
         />
       </div>
     </MotionConfig>
