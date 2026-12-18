@@ -208,6 +208,15 @@ export default function App() {
   const [playerMode, setPlayerMode] = useState<'watch' | 'trailer'>('watch');
   const [playerIsPip, setPlayerIsPip] = useState(false);
   const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
+  const [introDone, setIntroDone] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setIntroDone(true), prefersReduced ? 180 : 2100);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const profileStorageId = activeProfile?.id ?? 'primary';
   const [myList, setMyList] = useState<TrendingItem[]>([]);
@@ -216,6 +225,7 @@ export default function App() {
 
   const t = TRANSLATIONS[language];
   const showCatalogScreen = Boolean(isAuthenticated && isEmailVerified && !browseLanding);
+  const showSplash = authLoading || !introDone;
   const anyModalOpen =
     subscribeOpen ||
     loginOpen ||
@@ -424,14 +434,14 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-clip bg-black text-white">
         <AnimatePresence>
-          {authLoading && (
+          {showSplash && (
             <motion.div
               key="kinoo-refresh-splash"
               aria-busy="true"
-              initial={{opacity: 1}}
-              exit={{opacity: 0}}
-              transition={{duration: 0.35, ease: [0.22, 1, 0.36, 1]}}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black pointer-events-none"
+              initial={{opacity: 1, scale: 1}}
+              exit={{opacity: 0, scale: 1.08}}
+              transition={{duration: 0.52, ease: [0.16, 1, 0.3, 1]}}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black px-6 pointer-events-none overflow-hidden"
             >
               <KinooRefreshLoader />
             </motion.div>

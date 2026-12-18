@@ -577,7 +577,7 @@ export function TitleDetailsPage({
                 }}
                 aria-label={copy.searchOpenAria}
                 aria-expanded={searchOpen}
-                className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+                className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/15 hover:text-white active:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
               >
                 <Search className="h-[19px] w-[19px]" />
               </button>
@@ -587,21 +587,19 @@ export function TitleDetailsPage({
                 <motion.div
                   initial={false}
                   animate={{
-                    width: searchOpen ? 236 : 38,
+                    width: searchOpen ? 236 : 36,
                     borderColor: searchOpen
                       ? 'rgba(255, 255, 255, 0.32)'
                       : 'rgba(255, 255, 255, 0)',
-                    backgroundColor: searchOpen
-                      ? 'rgba(20, 20, 22, 0.92)'
-                      : 'rgba(0, 0, 0, 0)',
                   }}
                   transition={{
                     width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
                     borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                    backgroundColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
                   }}
-                  className={`flex h-[38px] items-center overflow-hidden rounded-full border ${
-                    searchOpen ? 'backdrop-blur-md' : 'hover:bg-white/10'
+                  className={`flex h-9 items-center overflow-hidden rounded-full border transition-[background-color,backdrop-filter] duration-150 ${
+                    searchOpen
+                      ? 'bg-[#141416]/[0.92] backdrop-blur-md'
+                      : 'bg-transparent hover:bg-white/15 active:bg-white/20'
                   }`}
                 >
                   <button
@@ -617,7 +615,7 @@ export function TitleDetailsPage({
                     }}
                     aria-label={copy.searchOpenAria}
                     aria-expanded={searchOpen}
-                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center text-white/85 transition-colors duration-200 hover:text-white cursor-pointer focus-visible:outline-none"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                   >
                     <Search className="h-[18px] w-[18px]" />
                   </button>
@@ -671,7 +669,7 @@ export function TitleDetailsPage({
                   aria-label={copy.categoriesAria}
                   aria-expanded={categoriesOpen}
                   className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                    categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
