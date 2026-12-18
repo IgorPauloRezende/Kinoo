@@ -24,7 +24,11 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() >= 5 &&
+        request.auth.token.email.size() <= 160;
     }
 
     function isOwner(userId) {
@@ -52,14 +56,14 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    function isValidModeratorProfile(data) {
+    function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'lastLoginAt', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'lastLoginAt', 'createdAt', 'updatedAt']) &&
         data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
-        data.email == 'igortimao.rezende@gmail.com' &&
+        data.email == request.auth.token.email &&
         data.displayName is string && data.displayName.size() <= 120 &&
-        data.role is string && data.role == 'moderator' &&
+        data.role is string && (data.role == 'member' || data.role == 'moderator') &&
         data.lastLoginAt is timestamp &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -91,22 +95,21 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isVerifiedUser() && isValidId(userId) && isOwner(userId) && isAdmin();
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if false;
       allow create: if isVerifiedUser() &&
         isValidId(userId) &&
         isOwner(userId) &&
-        isVerifiedModeratorEmail() &&
-        isValidModeratorProfile(incoming()) &&
+        isValidUserProfile(incoming()) &&
         incoming().uid == userId &&
+        (incoming().role == 'member' || (incoming().role == 'moderator' && isVerifiedModeratorEmail())) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         incoming().lastLoginAt == request.time;
-      allow update: if isAdmin() &&
+      allow update: if isVerifiedUser() &&
         isValidId(userId) &&
         isOwner(userId) &&
-        isVerifiedModeratorEmail() &&
-        isValidModeratorProfile(incoming()) &&
+        isValidUserProfile(incoming()) &&
         incoming().uid == existing().uid &&
         incoming().email == existing().email &&
         incoming().role == existing().role &&

@@ -35,32 +35,32 @@
       },
       "required": ["uid", "email", "role", "createdAt", "updatedAt"]
     },
-    "ModeratorSessionProfile": {
-      "title": "ModeratorSessionProfile",
-      "description": "Private moderator profile and last login metadata isolated per UID.",
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private member or moderator profile isolated per Firebase Auth UID.",
       "type": "object",
       "properties": {
         "uid": {
           "type": "string",
-          "description": "Firebase Auth UID of the moderator.",
+          "description": "Firebase Auth UID of the signed-in user.",
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "email": {
           "type": "string",
           "format": "email",
-          "description": "Verified moderator email address.",
+          "description": "Verified email address from Firebase Auth token.",
           "maxLength": 160
         },
         "displayName": {
           "type": "string",
-          "description": "Display name from Google Auth.",
+          "description": "Display name shown in the user profile.",
           "maxLength": 120
         },
         "role": {
           "type": "string",
-          "enum": ["moderator"],
-          "description": "Verified moderator role."
+          "enum": ["member", "moderator"],
+          "description": "Immutable account role assigned on creation (moderator restricted to owner email)."
         },
         "lastLoginAt": {
           "type": "string",
@@ -90,9 +90,9 @@
     },
     "/users/{userId}": {
       "schema": {
-        "$ref": "#/entities/ModeratorSessionProfile"
+        "$ref": "#/entities/UserProfile"
       },
-      "description": "Private moderator account profile and login history."
+      "description": "Private user profile per UID; open to verified members with strict owner isolation and immutable role."
     }
   }
 }

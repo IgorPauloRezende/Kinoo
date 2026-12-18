@@ -156,12 +156,14 @@ export function createAuthRouter(): express.Router {
     try {
       const existing = await findUserByEmail(email);
       let userId: string;
+      let verificationRequired = false;
 
       if (existing) {
         if (existing.email_confirmed_at) {
           res.status(409).json({error: 'EMAIL_ALREADY_REGISTERED'});
           return;
         }
+        verificationRequired = true;
         const {data: updated, error: updateErr} = await supabase.auth.admin.updateUserById(
           existing.id,
           {
@@ -183,7 +185,7 @@ export function createAuthRouter(): express.Router {
         const {data: created, error: createErr} = await supabase.auth.admin.createUser({
           email,
           password,
-          email_confirm: false,
+          email_confirm: true,
           user_metadata: {
             full_name: name,
             preferred_plan: plan,
@@ -217,6 +219,34 @@ export function createAuthRouter(): express.Router {
       }
 
       const appUrl = resolvePublicAppUrl(req);
+
+      if (!verificationRequired) {
+        let emailSent = false;
+        let emailError: string | undefined;
+        try {
+          const welcome = buildWelcomeEmail({name, locale, appUrl});
+          const sendResult = await sendTransactionalEmail({to: email, email: welcome});
+          emailSent = sendResult.sent;
+          emailError = sendResult.sent ? undefined : sendResult.reason;
+          if (sendResult.sent) {
+            await markWelcomeEmailSentOnce(userId);
+          }
+        } catch {
+          // Non-fatal: welcome email failure must never block account access
+        }
+
+        res.status(201).json({
+          ok: true,
+          verificationRequired: false,
+          email,
+          emailSent,
+          emailError,
+          expiresInMinutes: 0,
+          otpExpiresInMinutes: 0,
+        });
+        return;
+      }
+
       let supabaseTokenHash: string | null = null;
       try {
         const linkRes = await supabase.auth.admin.generateLink({

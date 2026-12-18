@@ -861,6 +861,12 @@ export function CinemaPlayerModal({
   const trailerKey = details?.trailerKey;
   const isSeries = item?.mediaType === 'tv';
 
+  // Reset iframe readiness when switching trailerKey (e.g. changing language)
+  useEffect(() => {
+    setYtIsPlaying(false);
+    infoReceivedRef.current = false;
+  }, [trailerKey]);
+
   const currentEpisodeMeta = useMemo(
     () => seasonEpisodes.find((ep) => ep.episodeNumber === activeEpisode),
     [seasonEpisodes, activeEpisode],
@@ -933,8 +939,9 @@ export function CinemaPlayerModal({
     : '';
   const ytHost = ytFallbackHost ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
   const loopParam = !isTrailerMode && trailerKey ? `&loop=1&playlist=${trailerKey}` : '';
+  const ytLang = language === 'pt' ? 'pt-BR' : language;
   const trailerSrc = trailerKey
-    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1${loopParam}${originParam}`
+    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&fs=0&cc_load_policy=0&hl=${language}&cc_lang_pref=${ytLang}&enablejsapi=1${loopParam}${originParam}`
     : '';
 
   const safeDuration = Math.max(15, durationSec);

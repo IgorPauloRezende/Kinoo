@@ -16,7 +16,7 @@ import {
 import {AnimatePresence, motion} from 'motion/react';
 import {type FormEvent, useEffect, useMemo, useState} from 'react';
 import {type KinooProfile, useAuth} from '../context/AuthContext';
-import type {Translations} from '../i18n';
+import {LANGUAGE_OPTIONS, type Translations} from '../i18n';
 import {resendConfirmationEmail, verifyOtpCodeRequest} from '../lib/authApi';
 import {
   ALL_SITE_PROFILE_ICONS,
@@ -25,6 +25,7 @@ import {
   type ProfileIconCategoryId,
   getProfileIconCategories,
 } from '../lib/avatars';
+import {CountryFlag} from './CountryFlag';
 import {KinooWordmark} from './KinooWordmark';
 import {ProfileAvatar} from './ProfileAvatar';
 
@@ -60,6 +61,7 @@ export function AccountModal({
     updateProfileById,
     deleteProfileById,
     language,
+    setLanguage,
     refreshAccount,
     signOutAll,
   } = useAuth();
@@ -1097,6 +1099,46 @@ export function AccountModal({
                             </div>
                           </div>
                         )}
+
+                        <div className="border-t border-white/15 pt-4">
+                          <span className="block text-sm font-medium text-white/80 mb-2">
+                            {copy.languageLabel}
+                          </span>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            {LANGUAGE_OPTIONS.map((option) => {
+                              const selected = language === option.code;
+                              return (
+                                <button
+                                  key={option.code}
+                                  type="button"
+                                  onClick={() => setLanguage(option.code)}
+                                  aria-pressed={selected}
+                                  className={`flex items-center gap-2.5 rounded-[4px] border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                                    selected
+                                      ? 'border-white bg-white/12 text-white'
+                                      : 'border-white/15 bg-[#222222] text-white/75 hover:border-white/45 hover:text-white'
+                                  }`}
+                                >
+                                  <CountryFlag code={option.code} className="h-4 w-6" />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-xs font-semibold">
+                                      {option.label}
+                                    </span>
+                                    <span className="block truncate text-[10px] text-white/50">
+                                      {option.regionLabel}
+                                    </span>
+                                  </span>
+                                  {selected && (
+                                    <Check className="h-3.5 w-3.5 shrink-0 text-white" strokeWidth={2.4} />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-2 text-[11px] text-white/50">
+                            {copy.languageHint}
+                          </p>
+                        </div>
 
                         {error && (
                           <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">

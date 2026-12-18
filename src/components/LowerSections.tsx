@@ -4,6 +4,7 @@ import {FormEvent, useCallback, useEffect, useId, useRef, useState} from 'react'
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
 import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+import {CountryFlag} from './CountryFlag';
 import {KinooCardMark} from './KinooWordmark';
 import {TmdbImage} from './TmdbImage';
 
@@ -1125,7 +1126,10 @@ export function LowerSections({
                             : 'text-white/75 hover:bg-white/10 hover:text-white'
                         }`}
                       >
-                        <span>{option.label}</span>
+                        <span className="flex items-center gap-2.5">
+                          <CountryFlag code={option.code} className="h-3.5 w-5" />
+                          <span>{option.label}</span>
+                        </span>
                         {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" />}
                       </button>
                     );

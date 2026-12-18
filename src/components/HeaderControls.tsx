@@ -3,6 +3,7 @@ import {AnimatePresence, motion} from 'motion/react';
 import {useEffect, useRef, useState} from 'react';
 import {LANGUAGE_OPTIONS, type Language, type Translations} from '../i18n';
 import type {AccountModalLaunch} from './AccountModal';
+import {CountryFlag} from './CountryFlag';
 import {ProfileAvatar} from './ProfileAvatar';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 
@@ -125,7 +126,10 @@ export function HeaderControls({
                         : 'text-white/75 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <span>{option.label}</span>
+                    <span className="flex items-center gap-2.5">
+                      <CountryFlag code={option.code} className="h-3.5 w-5" />
+                      <span>{option.label}</span>
+                    </span>
                     {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" strokeWidth={2.4} />}
                   </motion.button>
                 );

@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import {auth, isAuthorizedModerator, syncModeratorSession} from '../firebase';
+import {auth, syncFirebaseUserSession} from '../firebase';
 import type {Language} from '../i18n';
 import {
   type AuthBackendStatus,
@@ -399,7 +399,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
         return;
       }
 
-      if (!isAuthorizedModerator(user)) {
+      if (!user.emailVerified || !user.email) {
         syncedModeratorUidRef.current = null;
         setModeratorUser(null);
         setFirebaseReady(true);
@@ -412,9 +412,9 @@ export function AuthProvider({children}: {children: ReactNode}) {
       if (syncedModeratorUidRef.current !== user.uid) {
         syncedModeratorUidRef.current = user.uid;
         try {
-          await syncModeratorSession(user);
+          await syncFirebaseUserSession(user);
         } catch (err) {
-          console.error('Failed to sync moderator session:', err);
+          console.error('Failed to sync user session:', err);
         }
       }
     });

@@ -56,6 +56,7 @@ export interface TmdbDetailsPayload {
   posterOriginal?: string;
   titleLogo?: string;
   trailerKey?: string;
+  trailerLanguage?: string;
   cast?: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];
@@ -557,7 +558,7 @@ export async function fetchTmdbDetails(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
-        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}`,
+        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=2`,
       );
 
       if (data && data.configured !== false) {

@@ -1,9 +1,13 @@
 export type Language = 'pt' | 'en' | 'es';
 
-export const LANGUAGE_OPTIONS: ReadonlyArray<{code: Language; label: string}> = [
-  {code: 'pt', label: 'Português'},
-  {code: 'en', label: 'English'},
-  {code: 'es', label: 'Español'},
+export const LANGUAGE_OPTIONS: ReadonlyArray<{
+  code: Language;
+  label: string;
+  regionLabel: string;
+}> = [
+  {code: 'pt', label: 'Português', regionLabel: 'Brasil'},
+  {code: 'en', label: 'English', regionLabel: 'United States'},
+  {code: 'es', label: 'Español', regionLabel: 'España'},
 ];
 
 export interface TrendingItem {
@@ -169,6 +173,8 @@ export interface Translations {
     fullNameLabel: string;
     emailLabel: string;
     planLabel: string;
+    languageLabel: string;
+    languageHint: string;
     avatarSectionLabel: string;
     chooseIconButton: string;
     removePhotoButton: string;
@@ -610,6 +616,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Nome completo',
       emailLabel: 'E-mail',
       planLabel: 'Plano preferido',
+      languageLabel: 'Idioma e trailers',
+      languageHint: 'O catálogo e os trailers serão exibidos no idioma selecionado.',
       avatarSectionLabel: 'Ícone do perfil',
       chooseIconButton: 'Escolher ícone',
       removePhotoButton: 'Usar padrão animado',
@@ -1107,6 +1115,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Full name',
       emailLabel: 'Email',
       planLabel: 'Preferred plan',
+      languageLabel: 'Language & trailers',
+      languageHint: 'Catalog details and trailers will match the selected language.',
       avatarSectionLabel: 'Profile icon',
       chooseIconButton: 'Choose icon',
       removePhotoButton: 'Use animated default',
@@ -1594,6 +1604,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       fullNameLabel: 'Nombre completo',
       emailLabel: 'Correo electrónico',
       planLabel: 'Plan preferido',
+      languageLabel: 'Idioma y tráilers',
+      languageHint: 'El catálogo y los tráilers se mostrarán en el idioma seleccionado.',
       avatarSectionLabel: 'Ícono de perfil',
       chooseIconButton: 'Elegir ícono',
       removePhotoButton: 'Usar predeterminado',

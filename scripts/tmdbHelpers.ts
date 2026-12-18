@@ -199,6 +199,7 @@ export interface TmdbTitleDetails {
   posterOriginal?: string;
   titleLogo?: string;
   trailerKey?: string;
+  trailerLanguage?: string;
   cast: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];
@@ -842,6 +843,7 @@ export async function fetchTitleDetails(
       ? 'videos,credits,images,release_dates,recommendations'
       : 'videos,credits,images,content_ratings,recommendations';
   const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
+  const includeVideoLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
 
   const [imageConfig, details] = await Promise.all([
     fetchTmdbImageConfiguration(apiKey),
@@ -876,7 +878,16 @@ export async function fetchTitleDetails(
         air_date?: string;
       }>;
       videos?: {
-        results?: Array<{key?: string; site?: string; type?: string; official?: boolean}>;
+        results?: Array<{
+          key?: string;
+          site?: string;
+          type?: string;
+          official?: boolean;
+          iso_639_1?: string;
+          iso_3166_1?: string;
+          name?: string;
+          published_at?: string;
+        }>;
       };
       credits?: {
         cast?: Array<{name?: string; character?: string; profile_path?: string | null}>;
@@ -903,7 +914,7 @@ export async function fetchTitleDetails(
         language: LANG_MAP[lang],
         append_to_response: appendToResponse,
         include_image_language: includeImageLang,
-        include_video_language: includeImageLang,
+        include_video_language: includeVideoLang,
       },
       apiKey,
     ),
@@ -931,12 +942,77 @@ export async function fetchTitleDetails(
   }
 
   const videos = details.videos?.results ?? [];
-  const trailer =
-    videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ??
-    videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer') ??
-    videos.find((v) => v.site === 'YouTube');
-  const trailerKey =
-    trailer?.key && /^[a-zA-Z0-9_-]{6,20}$/.test(trailer.key) ? trailer.key : undefined;
+  const preferredRegions: Record<TmdbLang, readonly string[]> = {
+    pt: ['BR', 'PT'],
+    en: ['US', 'GB', 'CA', 'AU'],
+    es: ['ES', 'MX', 'AR', 'CO', 'CL', 'US'],
+  };
+  const regionList = preferredRegions[lang];
+
+  const scoredVideos = videos
+    .filter(
+      (v): v is typeof v & {key: string} =>
+        v.site === 'YouTube' && Boolean(v.key && /^[a-zA-Z0-9_-]{6,20}$/.test(v.key)),
+    )
+    .map((v) => {
+      const videoLang = (v.iso_639_1 || '').toLowerCase();
+      const videoRegion = (v.iso_3166_1 || '').toUpperCase();
+      const lowerName = (v.name || '').toLowerCase();
+      let score = 0;
+
+      // 1. Strict language priority (must always outweigh official flag on wrong language)
+      if (videoLang === lang) {
+        score += 10000;
+      } else if (videoLang === 'en') {
+        score += 2000;
+      } else {
+        score += 1000;
+      }
+
+      // 2. Regional priority inside the target language
+      const regionIdx = regionList.indexOf(videoRegion);
+      if (regionIdx >= 0) {
+        score += 500 - regionIdx * 60;
+      }
+
+      // 3. Video type priority
+      if (v.type === 'Trailer') {
+        score += 600;
+      } else if (v.type === 'Teaser') {
+        score += 300;
+      } else if (v.type === 'Clip') {
+        score += 50;
+      }
+
+      // 4. Official preference
+      if (v.official) {
+        score += 150;
+      }
+
+      // 5. Dubbed tie-breaker strictly inside the matched non-English language
+      if (lang === 'pt' && videoLang === 'pt') {
+        if (lowerName.includes('dublado') || lowerName.includes('dub')) score += 45;
+        if (lowerName.includes('legendado') || lowerName.includes('leg.')) score -= 20;
+      } else if (lang === 'es' && videoLang === 'es') {
+        if (
+          lowerName.includes('español') ||
+          lowerName.includes('castellano') ||
+          lowerName.includes('doblado') ||
+          lowerName.includes('latino')
+        ) {
+          score += 35;
+        }
+        if (lowerName.includes('subtitulado') || lowerName.includes('sub.')) score -= 20;
+      }
+
+      const publishedTs = v.published_at ? Date.parse(v.published_at) || 0 : 0;
+      return {video: v, score, publishedTs};
+    })
+    .sort((a, b) => (b.score !== a.score ? b.score - a.score : b.publishedTs - a.publishedTs));
+
+  const trailer = scoredVideos[0]?.video;
+  const trailerKey = trailer?.key;
+  const trailerLanguage = trailer?.iso_639_1?.toLowerCase() || undefined;
 
   const rawCastList = (details.credits?.cast ?? []).filter(
     (c): c is {name: string; character?: string; profile_path?: string | null} =>
@@ -1121,6 +1197,7 @@ export async function fetchTitleDetails(
     posterOriginal: buildTmdbImageUrl(details.poster_path, 'poster', 'hero', imageConfig),
     titleLogo: pickTitleLogo(details.images?.logos, lang, 'logo-hero', imageConfig),
     trailerKey,
+    trailerLanguage,
     cast,
     castProfiles,
     directors,

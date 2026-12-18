@@ -543,6 +543,23 @@ export function SubscribeModal({
         return;
       }
 
+      if (!res.data.verificationRequired && supabase) {
+        const signInRes = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (!signInRes.error && signInRes.data.session) {
+          setPendingPassword('');
+          setPassword('');
+          setOtpCode('');
+          await refreshAccount();
+          setError('');
+          setNotice('');
+          setStep('plan');
+          return;
+        }
+      }
+
       setPendingPassword(password);
       setPassword('');
       setOtpCode('');

@@ -96,48 +96,59 @@ export function isAuthorizedModerator(user: User | null | undefined): user is Us
   );
 }
 
-export async function syncModeratorSession(user: User): Promise<boolean> {
-  if (!isAuthorizedModerator(user)) {
+export async function syncFirebaseUserSession(user: User): Promise<boolean> {
+  if (!user.emailVerified || !user.email) {
     await signOut(auth);
     return false;
   }
 
-  const adminPath = `admins/${user.uid}`;
-  const adminRef = doc(db, 'admins', user.uid);
-  let adminExists = false;
+  const isMod = isAuthorizedModerator(user);
+  const exactEmail = user.email;
+  const safeDisplayName = (
+    user.displayName ||
+    exactEmail.split('@')[0] ||
+    (isMod ? 'Moderador' : 'Membro Kinoo')
+  )
+    .trim()
+    .slice(0, 120);
 
-  try {
-    const adminSnap = await getDoc(adminRef);
-    adminExists = adminSnap.exists();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, adminPath);
-  }
+  if (isMod) {
+    const adminPath = `admins/${user.uid}`;
+    const adminRef = doc(db, 'admins', user.uid);
+    let adminExists = false;
 
-  if (!adminExists) {
     try {
-      await setDoc(adminRef, {
-        uid: user.uid,
-        email: MODERATOR_EMAIL,
-        role: 'moderator',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      const adminSnap = await getDoc(adminRef);
+      adminExists = adminSnap.exists();
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, adminPath);
+      handleFirestoreError(error, OperationType.GET, adminPath);
     }
-  } else {
-    try {
-      await updateDoc(adminRef, {
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, adminPath);
+
+    if (!adminExists) {
+      try {
+        await setDoc(adminRef, {
+          uid: user.uid,
+          email: MODERATOR_EMAIL,
+          role: 'moderator',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, adminPath);
+      }
+    } else {
+      try {
+        await updateDoc(adminRef, {
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, adminPath);
+      }
     }
   }
 
   const userPath = `users/${user.uid}`;
   const userRef = doc(db, 'users', user.uid);
-  const safeDisplayName = (user.displayName || 'Moderador').trim().slice(0, 120);
   let userExists = false;
 
   try {
@@ -151,9 +162,9 @@ export async function syncModeratorSession(user: User): Promise<boolean> {
     try {
       await setDoc(userRef, {
         uid: user.uid,
-        email: MODERATOR_EMAIL,
+        email: isMod ? MODERATOR_EMAIL : exactEmail,
         displayName: safeDisplayName,
-        role: 'moderator',
+        role: isMod ? 'moderator' : 'member',
         lastLoginAt: serverTimestamp(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -174,4 +185,8 @@ export async function syncModeratorSession(user: User): Promise<boolean> {
   }
 
   return true;
+}
+
+export async function syncModeratorSession(user: User): Promise<boolean> {
+  return syncFirebaseUserSession(user);
 }

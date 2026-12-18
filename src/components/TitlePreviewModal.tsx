@@ -245,8 +245,9 @@ export function TitlePreviewModal({
     typeof window !== 'undefined'
       ? `&origin=${encodeURIComponent(window.location.origin)}`
       : '';
+  const ytLang = language === 'pt' ? 'pt-BR' : language;
   const trailerSrc = trailerKey
-    ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&enablejsapi=1${originParam}`
+    ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&cc_load_policy=0&hl=${language}&cc_lang_pref=${ytLang}&enablejsapi=1${originParam}`
     : '';
 
   const genreTags = genreString

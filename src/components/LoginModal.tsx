@@ -26,7 +26,7 @@ import {
   MODERATOR_EMAIL,
   auth,
   googleProvider,
-  isAuthorizedModerator,
+  syncFirebaseUserSession,
   syncModeratorSession,
 } from '../firebase';
 import type {Language, Translations} from '../i18n';
@@ -541,6 +541,22 @@ export function LoginModal({
         return;
       }
 
+      if (!res.data.verificationRequired && supabase) {
+        const signInRes = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (!signInRes.error && signInRes.data.session) {
+          setPassword('');
+          setConfirmPassword('');
+          setPendingSessionPassword('');
+          await refreshAccount();
+          onAuthenticatedSuccess?.();
+          resetAndClose();
+          return;
+        }
+      }
+
       setPendingSessionPassword(password);
       setPassword('');
       setConfirmPassword('');
@@ -741,13 +757,13 @@ export function LoginModal({
       const credential = await signInWithPopup(auth, googleProvider);
       const user = credential.user;
 
-      if (!isAuthorizedModerator(user)) {
+      if (!user.emailVerified || !user.email) {
         await signOut(auth);
-        setError(copy.invalidCredentialsError);
+        setError(copy.emailNotVerifiedError);
         return;
       }
 
-      const ok = await syncModeratorSession(user);
+      const ok = await syncFirebaseUserSession(user);
       if (!ok) {
         setError(copy.invalidCredentialsError);
         return;
