@@ -52,6 +52,7 @@ import {
 } from '../lib/watchHistory';
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
+import {CINEMA_EASE, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion';
 import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
 import {MobileBottomSheet} from './MobileBottomSheet';
@@ -1040,7 +1041,14 @@ function CatalogShelfRow({
   }
 
   return (
-    <section ref={sectionRef} className="group/shelf relative">
+    <motion.section
+      ref={sectionRef}
+      initial={{opacity: 0, y: 28}}
+      whileInView={{opacity: 1, y: 0}}
+      viewport={VIEWPORT_ONCE}
+      transition={{duration: 0.62, ease: CINEMA_EASE}}
+      className="group/shelf relative"
+    >
       <div className="mb-3.5 px-4 sm:px-6 md:px-7">
         <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
           {category.title}
@@ -1100,41 +1108,65 @@ function CatalogShelfRow({
 
                 if (category.kind === 'ranked') {
                   return (
-                    <CatalogRankedCard
+                    <motion.div
                       key={`${category.id}-${item.id}`}
-                      item={item}
-                      rank={idx + 1}
-                      onSelect={onSelect}
-                    />
+                      initial={{opacity: 0, y: 22, scale: 0.96}}
+                      whileInView={{opacity: 1, y: 0, scale: 1}}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{
+                        duration: 0.52,
+                        delay: Math.min(idx, 6) * 0.05,
+                        ease: CINEMA_EASE,
+                      }}
+                      className="shrink-0"
+                    >
+                      <CatalogRankedCard
+                        item={item}
+                        rank={idx + 1}
+                        onSelect={onSelect}
+                      />
+                    </motion.div>
                   );
                 }
 
                 return (
-                  <LandscapeTitleCard
+                  <motion.div
                     key={`${category.id}-${item.id}`}
-                    item={item}
-                    inList={inList}
-                    progress={progressMap?.[item.id] ?? 0}
-                    remainingLabel={remainingMap?.[item.id] ?? ''}
-                    showProgress={category.kind === 'continue'}
-                    watchLabel={watchLabel}
-                    resumeLabel={resumeTooltip}
-                    includedLabel={includedLabel}
-                    infoLabel={infoLabel}
-                    addLabel={addLabel}
-                    addedLabel={addedLabel}
-                    playTooltip={category.kind === 'continue' ? resumeTooltip : playTooltip}
-                    listTooltip={listTooltip}
-                    inListTooltip={inListTooltip}
-                    detailsTooltip={detailsTooltip}
-                    removeFromContinueTooltip={removeFromContinueTooltip}
-                    onPlay={onPlay}
-                    onSelect={onSelect}
-                    onToggleList={onToggleList}
-                    onRemoveFromContinue={
-                      category.kind === 'continue' ? onRemoveFromContinue : undefined
-                    }
-                  />
+                    initial={{opacity: 0, y: 22, scale: 0.97}}
+                    whileInView={{opacity: 1, y: 0, scale: 1}}
+                    viewport={VIEWPORT_ONCE}
+                    transition={{
+                      duration: 0.52,
+                      delay: Math.min(idx, 6) * 0.05,
+                      ease: CINEMA_EASE,
+                    }}
+                    className="shrink-0"
+                  >
+                    <LandscapeTitleCard
+                      item={item}
+                      inList={inList}
+                      progress={progressMap?.[item.id] ?? 0}
+                      remainingLabel={remainingMap?.[item.id] ?? ''}
+                      showProgress={category.kind === 'continue'}
+                      watchLabel={watchLabel}
+                      resumeLabel={resumeTooltip}
+                      includedLabel={includedLabel}
+                      infoLabel={infoLabel}
+                      addLabel={addLabel}
+                      addedLabel={addedLabel}
+                      playTooltip={category.kind === 'continue' ? resumeTooltip : playTooltip}
+                      listTooltip={listTooltip}
+                      inListTooltip={inListTooltip}
+                      detailsTooltip={detailsTooltip}
+                      removeFromContinueTooltip={removeFromContinueTooltip}
+                      onPlay={onPlay}
+                      onSelect={onSelect}
+                      onToggleList={onToggleList}
+                      onRemoveFromContinue={
+                        category.kind === 'continue' ? onRemoveFromContinue : undefined
+                      }
+                    />
+                  </motion.div>
                 );
               })}
 
@@ -1149,7 +1181,7 @@ function CatalogShelfRow({
           )}
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -1733,6 +1765,7 @@ export function CatalogScreen({
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_78%_64%_at_18%_0%,rgba(229,9,20,0.22),transparent_68%),radial-gradient(ellipse_62%_50%_at_84%_8%,rgba(229,9,20,0.11),transparent_72%)]" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-[#050508]/78 to-[#050508]" />
       </div>
+      <ScrollProgressHairline />
       {/* Sticky Top Bar (compact 48px bar on mobile + floating 3-zone bar on md+) */}
       <header
         className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
@@ -2274,26 +2307,36 @@ export function CatalogScreen({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredPersonItems.map((item) => (
-                  <LandscapeTitleCard
+                {filteredPersonItems.map((item, idx) => (
+                  <motion.div
                     key={item.id}
-                    item={item}
-                    inList={myListIds.has(item.id)}
-                    fluidWidth
-                    watchLabel={copy.watchNow}
-                    resumeLabel={copy.resumeTooltip}
-                    includedLabel={copy.detailsPage.includedLabel}
-                    infoLabel={copy.moreInfo}
-                    addLabel={copy.addToList}
-                    addedLabel={copy.addedToList}
-                    playTooltip={copy.playTooltip}
-                    listTooltip={copy.listTooltip}
-                    inListTooltip={copy.inListTooltip}
-                    detailsTooltip={copy.detailsTooltip}
-                    onPlay={onPlayTitle}
-                    onSelect={onSelectTitle}
-                    onToggleList={onToggleMyList}
-                  />
+                    initial={{opacity: 0, y: 24, scale: 0.97}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    transition={{
+                      duration: 0.48,
+                      delay: Math.min(idx, 10) * 0.045,
+                      ease: CINEMA_EASE,
+                    }}
+                  >
+                    <LandscapeTitleCard
+                      item={item}
+                      inList={myListIds.has(item.id)}
+                      fluidWidth
+                      watchLabel={copy.watchNow}
+                      resumeLabel={copy.resumeTooltip}
+                      includedLabel={copy.detailsPage.includedLabel}
+                      infoLabel={copy.moreInfo}
+                      addLabel={copy.addToList}
+                      addedLabel={copy.addedToList}
+                      playTooltip={copy.playTooltip}
+                      listTooltip={copy.listTooltip}
+                      inListTooltip={copy.inListTooltip}
+                      detailsTooltip={copy.detailsTooltip}
+                      onPlay={onPlayTitle}
+                      onSelect={onSelectTitle}
+                      onToggleList={onToggleMyList}
+                    />
+                  </motion.div>
                 ))}
               </div>
             )}
@@ -2397,20 +2440,30 @@ export function CatalogScreen({
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={activeFeatured.id}
-                        initial={{opacity: 0, y: 10}}
+                        initial={{opacity: 0, y: 26}}
                         animate={{opacity: 1, y: 0}}
-                        exit={{opacity: 0, y: -6}}
-                        transition={{duration: 0.55, ease: [0.22, 1, 0.36, 1]}}
+                        exit={{opacity: 0, y: -12}}
+                        transition={{duration: 0.62, ease: CINEMA_EASE}}
                         className="w-full max-w-xl"
                       >
-                        <p className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                        <motion.p
+                          initial={{opacity: 0, y: 14}}
+                          animate={{opacity: 1, y: 0}}
+                          transition={{duration: 0.5, delay: 0.04, ease: CINEMA_EASE}}
+                          className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+                        >
                           {copy.featuredEyebrow}
-                        </p>
+                        </motion.p>
 
                         <h1 className="sr-only">{heroTitle}</h1>
 
                         {heroLogoUrl ? (
-                          <div className="mt-2 sm:mt-3">
+                          <motion.div
+                            initial={{opacity: 0, y: 20, scale: 0.97}}
+                            animate={{opacity: 1, y: 0, scale: 1}}
+                            transition={{duration: 0.65, delay: 0.1, ease: CINEMA_EASE}}
+                            className="mt-2 sm:mt-3"
+                          >
                             <img
                               src={heroLogoUrl}
                               alt={heroTitle}
@@ -2418,18 +2471,28 @@ export function CatalogScreen({
                               onError={() => setHeroLogoError(true)}
                               className="max-h-16 sm:max-h-32 max-w-[78vw] sm:max-w-[420px] w-auto object-contain object-left select-none drop-shadow-[0_8px_32px_rgba(0,0,0,0.95)]"
                             />
-                          </div>
+                          </motion.div>
                         ) : heroLogoError ? (
-                          <p className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]">
+                          <motion.p
+                            initial={{opacity: 0, y: 18}}
+                            animate={{opacity: 1, y: 0}}
+                            transition={{duration: 0.6, delay: 0.1, ease: CINEMA_EASE}}
+                            className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+                          >
                             {heroTitle}
-                          </p>
+                          </motion.p>
                         ) : (
                           <div className="t-card-skeleton mt-2 sm:mt-3 h-14 sm:h-24 w-48 sm:w-72 rounded-xl border border-white/10" />
                         )}
 
                         {/* Unboxed tabular metadata */}
                         {heroMetaParts.length > 0 && (
-                          <div className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-white/85 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                          <motion.div
+                            initial={{opacity: 0, y: 14}}
+                            animate={{opacity: 1, y: 0}}
+                            transition={{duration: 0.55, delay: 0.18, ease: CINEMA_EASE}}
+                            className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-white/85 tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+                          >
                             {heroMetaParts.map((part, idx) => {
                               const isVote =
                                 typeof heroVote === 'number' &&
@@ -2458,16 +2521,26 @@ export function CatalogScreen({
                                 </span>
                               );
                             })}
-                          </div>
+                          </motion.div>
                         )}
 
                         {heroSynopsis && (
-                          <p className="mt-2.5 sm:mt-3.5 line-clamp-2 sm:line-clamp-3 max-w-lg text-[13.5px] sm:text-[15px] leading-relaxed text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+                          <motion.p
+                            initial={{opacity: 0, y: 16}}
+                            animate={{opacity: 1, y: 0}}
+                            transition={{duration: 0.6, delay: 0.24, ease: CINEMA_EASE}}
+                            className="mt-2.5 sm:mt-3.5 line-clamp-2 sm:line-clamp-3 max-w-lg text-[13.5px] sm:text-[15px] leading-relaxed text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
+                          >
                             {heroSynopsis}
-                          </p>
+                          </motion.p>
                         )}
 
-                        <div className="mt-4 sm:mt-5 flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
+                        <motion.div
+                          initial={{opacity: 0, y: 18}}
+                          animate={{opacity: 1, y: 0}}
+                          transition={{duration: 0.6, delay: 0.32, ease: CINEMA_EASE}}
+                          className="mt-4 sm:mt-5 flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3"
+                        >
                           <button
                             type="button"
                             onClick={() => onPlayTitle(activeFeatured)}
@@ -2503,7 +2576,7 @@ export function CatalogScreen({
                               <Plus className="h-4 w-4" />
                             )}
                           </button>
-                        </div>
+                        </motion.div>
                       </motion.div>
                     </AnimatePresence>
 

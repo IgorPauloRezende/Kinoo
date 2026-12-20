@@ -158,26 +158,32 @@ export function TmdbImage({
           className={`pointer-events-none absolute inset-0 ${skeletonClassName}`}
         />
       )}
-      <img
-        ref={imgRef}
-        src={activeUrl}
-        srcSet={srcSet}
-        sizes={srcSet ? sizes : undefined}
-        alt={alt}
-        width={width}
-        height={height}
-        style={style}
-        draggable={draggable}
-        loading={priority || eager ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={priority ? 'high' : undefined}
-        referrerPolicy="no-referrer"
-        onLoad={handleLoad}
-        onError={handleError}
-        className={`${className} transition-opacity duration-300 ease-out ${
-          state.loaded ? 'opacity-100' : 'opacity-0'
+      <div
+        className={`h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+          state.loaded ? 'scale-100' : 'scale-[1.04]'
         }`}
-      />
+      >
+        <img
+          ref={imgRef}
+          src={activeUrl}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
+          alt={alt}
+          width={width}
+          height={height}
+          style={style}
+          draggable={draggable}
+          loading={priority || eager ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : undefined}
+          referrerPolicy="no-referrer"
+          onLoad={handleLoad}
+          onError={handleError}
+          className={`${className} transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            state.loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      </div>
     </div>
   );
 }

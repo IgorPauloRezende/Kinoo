@@ -43,6 +43,7 @@ import {
   type WatchProgressUpdate,
 } from '../lib/watchHistory';
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
+import {CINEMA_EASE, FadeUpReveal, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion';
 import {KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
 import {PrimeRatingBadge} from './PrimeRatingBadge';
@@ -868,9 +869,15 @@ export function TitleDetailsPage({
       </header>
 
       {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
+      <ScrollProgressHairline />
       <main>
         <section className="relative w-full overflow-hidden bg-[#050508] pb-7 sm:flex sm:min-h-[82vh] sm:flex-col sm:justify-between sm:pt-28 sm:pb-14">
-          <div className="relative mt-[calc(3rem+env(safe-area-inset-top,0px))] h-[40svh] min-h-[250px] max-h-[350px] w-full overflow-hidden sm:mt-0 sm:absolute sm:inset-0 sm:h-full sm:max-h-none">
+          <motion.div
+            initial={{scale: 1.07, opacity: 0.55}}
+            animate={{scale: 1, opacity: 1}}
+            transition={{duration: 1.05, ease: CINEMA_EASE}}
+            className="relative mt-[calc(3rem+env(safe-area-inset-top,0px))] h-[40svh] min-h-[250px] max-h-[350px] w-full overflow-hidden sm:mt-0 sm:absolute sm:inset-0 sm:h-full sm:max-h-none"
+          >
             <TmdbImage
               priority
               src={backdropUrl}
@@ -908,10 +915,15 @@ export function TitleDetailsPage({
               aria-hidden="true"
               className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-t from-[#050508] via-[#050508]/48 via-36% to-transparent"
             />
-          </div>
+          </motion.div>
 
           {/* Monumental Title Artwork cleanly anchored below top artwork frame */}
-          <div className="relative z-20 -mt-12 w-full px-4 sm:mt-4 sm:px-6 md:px-10 lg:px-12">
+          <motion.div
+            initial={{opacity: 0, y: 28}}
+            animate={{opacity: 1, y: 0}}
+            transition={{duration: 0.72, delay: 0.1, ease: CINEMA_EASE}}
+            className="relative z-20 -mt-12 w-full px-4 sm:mt-4 sm:px-6 md:px-10 lg:px-12"
+          >
             <div className="max-w-3xl">
               {titleLogoUrl ? (
                 <>
@@ -937,12 +949,17 @@ export function TitleDetailsPage({
                 </h1>
               )}
             </div>
-          </div>
+          </motion.div>
 
           {/* Bottom Split: Left Action Column + Center Narrative & Right Credits */}
           <div className="relative z-20 mt-4 sm:mt-16 flex w-full flex-col gap-6 sm:gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
             {/* Left Action Stack (Prime Video mobile reference order -> desktop order) */}
-            <div className="flex w-full flex-col lg:w-[316px] shrink-0">
+            <motion.div
+              initial={{opacity: 0, y: 26}}
+              animate={{opacity: 1, y: 0}}
+              transition={{duration: 0.68, delay: 0.2, ease: CINEMA_EASE}}
+              className="flex w-full flex-col lg:w-[316px] shrink-0"
+            >
               {/* Circular Icon Toolbar (under CTAs on mobile matching reference, above primary CTA on sm+) */}
               <div className="order-3 sm:order-1 mt-4 sm:mt-0 flex items-center justify-start gap-3 sm:gap-2.5">
                 <div className="relative group/btn">
@@ -1115,11 +1132,16 @@ export function TitleDetailsPage({
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
                 <span>{dp.includedLabel}</span>
               </div>
-            </div>
+            </motion.div>
 
             {/* Center Narrative + Organized Metadata/Genres & High-Legibility Credits Summary */}
             <div className="flex flex-1 min-w-0 flex-col justify-end gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-              <div className="max-w-2xl">
+              <motion.div
+                initial={{opacity: 0, y: 26}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.7, delay: 0.28, ease: CINEMA_EASE}}
+                className="max-w-2xl"
+              >
                 {taglineText && (
                   <p className="mb-2.5 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                     {taglineText}
@@ -1198,10 +1220,15 @@ export function TitleDetailsPage({
                     )}
                   </div>
                 )}
-              </div>
+              </motion.div>
 
               {(castRefs.length > 0 || directorRefs.length > 0) && (
-                <div className="shrink-0 space-y-3.5 text-sm sm:text-[14.5px] lg:w-[300px] xl:w-[340px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.96)]">
+                <motion.div
+                  initial={{opacity: 0, y: 26}}
+                  animate={{opacity: 1, y: 0}}
+                  transition={{duration: 0.7, delay: 0.36, ease: CINEMA_EASE}}
+                  className="shrink-0 space-y-3.5 text-sm sm:text-[14.5px] lg:w-[300px] xl:w-[340px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.96)]"
+                >
                   {castRefs.length > 0 && (
                     <div>
                       <p className="text-xs font-semibold tracking-wide text-white/60">
@@ -1252,7 +1279,7 @@ export function TitleDetailsPage({
                       </p>
                     </div>
                   )}
-                </div>
+                </motion.div>
               )}
             </div>
           </div>
@@ -1370,13 +1397,21 @@ export function TitleDetailsPage({
                 </div>
               ) : (
                 <div className="space-y-3.5">
-                  {episodes.map((ep) => {
+                  {episodes.map((ep, idx) => {
                     const epDuration = formatEpisodeDuration(ep.runtime, dp.minutesShort);
                     const epMeta = [epDuration, ep.airDate?.slice(0, 4) ?? ''].filter(Boolean);
                     return (
-                      <button
+                      <motion.button
                         key={ep.episodeNumber}
                         type="button"
+                        initial={{opacity: 0, y: 24}}
+                        whileInView={{opacity: 1, y: 0}}
+                        viewport={VIEWPORT_ONCE}
+                        transition={{
+                          duration: 0.5,
+                          delay: Math.min(idx, 6) * 0.045,
+                          ease: CINEMA_EASE,
+                        }}
                         onClick={() =>
                           onPlayTitle(item, {
                             seasonNumber: selectedSeason,
@@ -1446,7 +1481,7 @@ export function TitleDetailsPage({
                             </p>
                           )}
                         </div>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1468,32 +1503,43 @@ export function TitleDetailsPage({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {relatedItems.map((rel) => (
-                    <LandscapeTitleCard
+                  {relatedItems.map((rel, idx) => (
+                    <motion.div
                       key={rel.id}
-                      item={rel}
-                      inList={myListIds.has(rel.id)}
-                      fluidWidth
-                      watchLabel={copy.watchNow}
-                      resumeLabel={copy.resumeTooltip}
-                      includedLabel={dp.includedLabel}
-                      infoLabel={copy.moreInfo}
-                      addLabel={copy.addToList}
-                      addedLabel={copy.addedToList}
-                      playTooltip={copy.playTooltip}
-                      listTooltip={copy.listTooltip}
-                      inListTooltip={copy.inListTooltip}
-                      detailsTooltip={copy.detailsTooltip}
-                      onPlay={onPlayTitle}
-                      onSelect={onSelectTitle}
-                      onToggleList={onToggleMyList}
-                    />
+                      initial={{opacity: 0, y: 24, scale: 0.97}}
+                      whileInView={{opacity: 1, y: 0, scale: 1}}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{
+                        duration: 0.5,
+                        delay: Math.min(idx, 8) * 0.045,
+                        ease: CINEMA_EASE,
+                      }}
+                    >
+                      <LandscapeTitleCard
+                        item={rel}
+                        inList={myListIds.has(rel.id)}
+                        fluidWidth
+                        watchLabel={copy.watchNow}
+                        resumeLabel={copy.resumeTooltip}
+                        includedLabel={dp.includedLabel}
+                        infoLabel={copy.moreInfo}
+                        addLabel={copy.addToList}
+                        addedLabel={copy.addedToList}
+                        playTooltip={copy.playTooltip}
+                        listTooltip={copy.listTooltip}
+                        inListTooltip={copy.inListTooltip}
+                        detailsTooltip={copy.detailsTooltip}
+                        onPlay={onPlayTitle}
+                        onSelect={onSelectTitle}
+                        onToggleList={onToggleMyList}
+                      />
+                    </motion.div>
                   ))}
                 </div>
               )
             ) : (
               /* Prime Video-inspired 2-Column Bento Cards for Details */
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+              <FadeUpReveal distance={24} className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
                 {/* Left Column: Summary Card + Creators & Cast Card */}
                 <div className="space-y-4">
                   <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
@@ -1715,7 +1761,7 @@ export function TitleDetailsPage({
                     </dl>
                   </div>
                 </div>
-              </div>
+              </FadeUpReveal>
             )}
           </div>
 

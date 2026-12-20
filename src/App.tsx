@@ -15,6 +15,12 @@ import {
   writeStoredWatchHistory,
 } from './lib/watchHistory';
 import type {TmdbPersonRef} from './lib/tmdbClient';
+import {
+  CINEMA_EASE,
+  FadeUpReveal,
+  MaskedLineReveal,
+  ScrollProgressHairline,
+} from './components/CinemaMotion';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
@@ -587,6 +593,7 @@ export default function App() {
         ) : (
           <>
             {/* Hero section with scoped WebGL2 metaball lava lamp background */}
+            <ScrollProgressHairline />
             <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 sm:px-10 sm:py-8 md:px-16 md:py-10">
               <LavaLampCanvas />
 
@@ -595,7 +602,12 @@ export default function App() {
                 className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
               />
 
-              <header className="relative z-20 flex w-full items-center justify-between gap-2 sm:gap-8">
+              <motion.header
+                initial={{opacity: 0, y: -16}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.65, ease: CINEMA_EASE}}
+                className="relative z-20 flex w-full items-center justify-between gap-2 sm:gap-8"
+              >
                 <a
                   href="#top"
                   onClick={(e) => {
@@ -648,23 +660,23 @@ export default function App() {
                     void signOutAll();
                   }}
                 />
-              </header>
+              </motion.header>
 
               <main className="relative z-20 my-auto pb-10 sm:pb-14 md:pl-6 lg:pl-12">
                 <div className="max-w-xl">
                   <h1 className="font-display text-[clamp(2rem,8vw,4.25rem)] font-extrabold leading-[1.06] sm:leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
-                    {t.headlineLines[0]}
-                    <br />
-                    {t.headlineLines[1]}
-                    <br />
-                    {t.headlineLines[2]}
+                    <MaskedLineReveal delay={0.1}>{t.headlineLines[0]}</MaskedLineReveal>
+                    <MaskedLineReveal delay={0.2}>{t.headlineLines[1]}</MaskedLineReveal>
+                    <MaskedLineReveal delay={0.3}>{t.headlineLines[2]}</MaskedLineReveal>
                   </h1>
 
-                  <p className="mt-4 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
-                    {t.heroSubtext}
-                  </p>
+                  <FadeUpReveal immediate delay={0.44} distance={20} duration={0.7}>
+                    <p className="mt-4 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
+                      {t.heroSubtext}
+                    </p>
+                  </FadeUpReveal>
 
-                  <div className="mt-7 sm:mt-8">
+                  <FadeUpReveal immediate delay={0.56} distance={22} duration={0.7} className="mt-7 sm:mt-8">
                     {isAuthenticated && isEmailVerified ? (
                       <LavaButton
                         onClick={() => {
@@ -679,7 +691,7 @@ export default function App() {
                         {t.subscribeCta}
                       </LavaButton>
                     )}
-                  </div>
+                  </FadeUpReveal>
                 </div>
               </main>
 

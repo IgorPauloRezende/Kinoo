@@ -4,6 +4,7 @@ import {FormEvent, useCallback, useEffect, useId, useRef, useState} from 'react'
 import {LANGUAGE_OPTIONS, type Language, type Translations, type TrendingItem} from '../i18n';
 import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
+import {CINEMA_EASE, FadeUpReveal, VIEWPORT_ONCE} from './CinemaMotion';
 import {CountryFlag} from './CountryFlag';
 import {KinooCardMark} from './KinooWordmark';
 import {PWAInstallButton} from './PWAInstallControls';
@@ -700,30 +701,32 @@ export function LowerSections({
       <div className="mx-auto max-w-[1280px] px-4 sm:px-10 md:px-12 pb-20">
         {/* 1. Promotional Banner */}
         <section aria-label={landing.promoTitle} className="below-fold-section pt-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-5 py-5 sm:px-8 sm:py-5 transition-colors duration-300 hover:border-[#E50914]/80">
-            <div className="flex items-center gap-4 sm:gap-5">
-              <PromoPopcornPassIllustration />
-              <div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-white [text-wrap:balance]">
-                  {landing.promoTitle}
-                </h2>
-                <p className="mt-1 text-sm text-white/75">{landing.promoSubtitle}</p>
+          <FadeUpReveal distance={28} duration={0.7}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-5 py-5 sm:px-8 sm:py-5 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#E50914]/80 hover:shadow-[0_18px_48px_rgba(229,9,20,0.16)]">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <PromoPopcornPassIllustration />
+                <div>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white [text-wrap:balance]">
+                    {landing.promoTitle}
+                  </h2>
+                  <p className="mt-1 text-sm text-white/75">{landing.promoSubtitle}</p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={onOpenPlans}
-              className="inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
-            >
-              {landing.promoCta}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={onOpenPlans}
+                className="inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+              >
+                {landing.promoCta}
+              </button>
+            </div>
+          </FadeUpReveal>
         </section>
 
         {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
         <section id="kinoo-trending" className="mt-12 sm:mt-16 scroll-mt-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <FadeUpReveal distance={22} duration={0.62} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
                 {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
@@ -800,7 +803,7 @@ export function LowerSections({
                 </button>
               )}
             </div>
-          </div>
+          </FadeUpReveal>
 
           <div className="relative mt-5">
             {canScrollLeft && !isLoadingRail && displayedItems.length > 0 && (
@@ -873,13 +876,24 @@ export function LowerSections({
                     exit="exit"
                     className="mobile-snap-rail no-scrollbar -mt-2 -mb-4 flex items-stretch gap-3 sm:gap-5 overflow-x-auto pt-4 pb-8 pl-3 pr-4 sm:pr-6 scroll-smooth [&>*]:snap-start"
                   >
-                    {displayedItems.map((item) => (
-                      <TrendingPosterCard
+                    {displayedItems.map((item, idx) => (
+                      <motion.div
                         key={item.id}
-                        item={item}
-                        onSelect={onSelectTitle}
-                        showRank={!isSearching}
-                      />
+                        initial={{opacity: 0, y: 26, scale: 0.96}}
+                        animate={{opacity: 1, y: 0, scale: 1}}
+                        transition={{
+                          duration: 0.56,
+                          delay: Math.min(idx, 8) * 0.055,
+                          ease: CINEMA_EASE,
+                        }}
+                        className="shrink-0"
+                      >
+                        <TrendingPosterCard
+                          item={item}
+                          onSelect={onSelectTitle}
+                          showRank={!isSearching}
+                        />
+                      </motion.div>
                     ))}
                   </motion.div>
                 )}
@@ -901,15 +915,26 @@ export function LowerSections({
 
         {/* 3. More Reasons to Join ("Mais motivos para assinar") */}
         <section className="below-fold-section mt-14 sm:mt-16">
-          <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
-            {landing.reasonsTitle}
-          </h2>
+          <FadeUpReveal distance={22}>
+            <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+              {landing.reasonsTitle}
+            </h2>
+          </FadeUpReveal>
 
           <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {landing.reasons.map((reason) => (
-              <article
+            {landing.reasons.map((reason, idx) => (
+              <motion.article
                 key={reason.id}
-                className="flex min-h-[228px] flex-col justify-between rounded-3xl border border-[#7c1216]/50 bg-gradient-to-b from-[#130204]/95 via-[#0a0102]/98 to-[#050001] p-6 transition-colors duration-300 hover:border-[#E50914]/75"
+                initial={{opacity: 0, y: 32, scale: 0.97}}
+                whileInView={{opacity: 1, y: 0, scale: 1}}
+                viewport={VIEWPORT_ONCE}
+                transition={{
+                  duration: 0.62,
+                  delay: idx * 0.08,
+                  ease: CINEMA_EASE,
+                }}
+                whileHover={{y: -6, transition: {duration: 0.25, ease: CINEMA_EASE}}}
+                className="flex min-h-[228px] flex-col justify-between rounded-3xl border border-[#7c1216]/50 bg-gradient-to-b from-[#130204]/95 via-[#0a0102]/98 to-[#050001] p-6 transition-colors duration-300 hover:border-[#E50914]/75 hover:shadow-[0_18px_42px_rgba(229,9,20,0.16)]"
               >
                 <div>
                   <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-white [text-wrap:balance]">
@@ -923,23 +948,33 @@ export function LowerSections({
                 <div className="mt-6 flex justify-end">
                   <ReasonIcon kind={reason.id} />
                 </div>
-              </article>
+              </motion.article>
             ))}
           </div>
         </section>
 
         {/* 4. Frequently Asked Questions ("Perguntas frequentes") */}
         <section id="kinoo-faq" className="below-fold-section mt-14 sm:mt-16 scroll-mt-10">
-          <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
-            {landing.faqTitle}
-          </h2>
+          <FadeUpReveal distance={22}>
+            <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+              {landing.faqTitle}
+            </h2>
+          </FadeUpReveal>
 
           <div className="mt-5 space-y-2.5">
             {landing.faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
+                <motion.div
                   key={faq.question}
+                  initial={{opacity: 0, y: 22}}
+                  whileInView={{opacity: 1, y: 0}}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{
+                    duration: 0.55,
+                    delay: Math.min(idx, 6) * 0.06,
+                    ease: CINEMA_EASE,
+                  }}
                   className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
                     isOpen
                       ? 'border-[#E50914]/65 bg-[#120204]/95'
@@ -979,7 +1014,7 @@ export function LowerSections({
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -987,10 +1022,13 @@ export function LowerSections({
 
         {/* 5. Bottom Email Capture CTA */}
         <section className="below-fold-section mt-14 sm:mt-16 text-center">
-          <p className="mx-auto max-w-xl text-sm sm:text-base text-white/85">
-            {landing.bottomCtaTitle}
-          </p>
+          <FadeUpReveal distance={24}>
+            <p className="mx-auto max-w-xl text-sm sm:text-base text-white/85">
+              {landing.bottomCtaTitle}
+            </p>
+          </FadeUpReveal>
 
+          <FadeUpReveal delay={0.1} distance={24}>
           <form
             onSubmit={handleBottomSubmit}
             noValidate
@@ -1035,10 +1073,17 @@ export function LowerSections({
               </motion.p>
             )}
           </AnimatePresence>
+          </FadeUpReveal>
         </section>
 
         {/* 6. Quiet Footer */}
-        <footer className="mt-16 border-t border-white/10 pt-12 text-sm text-white/60">
+        <motion.footer
+          initial={{opacity: 0, y: 24}}
+          whileInView={{opacity: 1, y: 0}}
+          viewport={VIEWPORT_ONCE}
+          transition={{duration: 0.65, ease: CINEMA_EASE}}
+          className="mt-16 border-t border-white/10 pt-12 text-sm text-white/60"
+        >
           <p>
             {landing.footerQuestions}{' '}
             <a
@@ -1146,7 +1191,7 @@ export function LowerSections({
 
           <p className="mt-6 text-xs font-medium text-white/65">{landing.footerCountry}</p>
           <p className="mt-2 text-xs text-white/45">{landing.footerNote}</p>
-        </footer>
+        </motion.footer>
       </div>
     </div>
   );
