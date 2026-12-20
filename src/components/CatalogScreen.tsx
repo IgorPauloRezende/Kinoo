@@ -641,28 +641,64 @@ function CatalogRankedCard({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `catalog-rank-rim-${uid}`;
-  const glowFilterId = `catalog-rank-glow-${uid}`;
   const isDoubleDigit = rank >= 10;
 
   return (
     <button
       type="button"
       onClick={() => onSelect(item)}
-      aria-label={item.title}
-      className={`group/card relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
+      aria-label={`${rank}. ${item.title}`}
+      className={`group/card relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
         isDoubleDigit
-          ? 'w-[178px] pl-8 sm:w-[244px] md:w-[258px] sm:pl-11'
-          : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] sm:pl-6'
+          ? 'w-[214px] pl-[78px] sm:w-[298px] sm:pl-[112px] md:w-[322px] md:pl-[124px]'
+          : 'w-[188px] pl-[52px] sm:w-[264px] sm:pl-[78px] md:w-[284px] md:pl-[86px]'
       }`}
     >
-      <div className="relative aspect-[7/10] w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/12 bg-[#0e0e10] transition-[border-color,box-shadow] duration-300 ease-out sm:group-hover/card:border-white/50 sm:group-hover/card:shadow-[0_14px_38px_rgba(0,0,0,0.65)]">
+      {/* Sculptural Top-10 SVG numeral tucked BEHIND the left edge of the poster card */}
+      <svg
+        viewBox={isDoubleDigit ? '0 0 185 150' : '0 0 116 150'}
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-0 bottom-0 z-0 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:-translate-x-1.5 ${
+          isDoubleDigit
+            ? 'h-[128px] w-[142px] sm:h-[188px] sm:w-[208px] md:h-[206px] md:w-[228px]'
+            : 'h-[132px] w-[100px] sm:h-[194px] sm:w-[146px] md:h-[212px] md:w-[160px]'
+        }`}
+      >
+        <defs>
+          <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
+            <stop offset="52%" stopColor="#C8C8D2" stopOpacity="0.78" />
+            <stop offset="100%" stopColor="#5E5E68" stopOpacity="0.55" />
+          </linearGradient>
+        </defs>
+
+        <text
+          x={isDoubleDigit ? 90 : 54}
+          y="138"
+          textAnchor="middle"
+          fill="#060609"
+          stroke={`url(#${rimGradId})`}
+          strokeWidth="5.5"
+          strokeLinejoin="round"
+          paintOrder="stroke fill"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          fontWeight={900}
+          fontSize={isDoubleDigit ? 156 : 178}
+          letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+        >
+          {rank}
+        </text>
+      </svg>
+
+      {/* Poster card sits ABOVE (z-10) so the right side of the numeral tucks cleanly behind it */}
+      <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/15 bg-[#0e0e10] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)] transition-[transform,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.035] sm:group-hover/card:border-white/50 sm:group-hover/card:shadow-[-16px_14px_40px_rgba(0,0,0,0.92)]">
         <TmdbImage
           src={item.poster || item.backdrop}
           fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
           category={item.poster ? 'poster' : 'backdrop'}
-          sizes="(max-width: 639px) 164px, 258px"
+          sizes="(max-width: 639px) 136px, 200px"
           alt={item.title}
-          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover/card:scale-105"
+          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-105"
           fallback={
             <div className="flex h-full w-full items-center justify-center bg-[#141416]">
               <Film className="h-7 w-7 text-white/50" />
@@ -672,47 +708,6 @@ function CatalogRankedCard({
 
         <KinooCardMark />
       </div>
-
-      {/* Sculptural Top-10 SVG numeral in front of the card matching Landing */}
-      <svg
-        viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
-        aria-hidden="true"
-        className={`pointer-events-none absolute bottom-2 sm:bottom-3 z-30 overflow-visible select-none ${
-          isDoubleDigit
-            ? '-left-0.5 sm:-left-1 h-[76px] w-[80px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
-            : '-left-0.5 sm:-left-0.5 h-[78px] w-[60px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
-        }`}
-      >
-        <defs>
-          <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="55%" stopColor="#E6E6EB" />
-            <stop offset="100%" stopColor="#9E9EA8" />
-          </linearGradient>
-          <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
-            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#FFFFFF" floodOpacity="0.32" />
-          </filter>
-        </defs>
-
-        <text
-          x={isDoubleDigit ? 50 : 36}
-          y="98"
-          textAnchor="middle"
-          fill="#040001"
-          stroke={`url(#${rimGradId})`}
-          strokeWidth="5.2"
-          strokeLinejoin="round"
-          paintOrder="stroke fill"
-          filter={`url(#${glowFilterId})`}
-          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
-          fontWeight={800}
-          fontSize={isDoubleDigit ? 88 : 98}
-          letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
-        >
-          {rank}
-        </text>
-      </svg>
     </button>
   );
 }
@@ -1103,7 +1098,7 @@ function CatalogShelfRow({
             ))
           ) : (
             <>
-              {items.map((item, idx) => {
+              {(category.kind === 'ranked' ? items.slice(0, 10) : items).map((item, idx) => {
                 const inList = myListIds.has(item.id);
 
                 if (category.kind === 'ranked') {

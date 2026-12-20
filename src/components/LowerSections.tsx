@@ -313,35 +313,74 @@ function TrendingPosterCard({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `kinoo-rank-rim-${uid}`;
-  const glowFilterId = `kinoo-rank-glow-${uid}`;
   const isDoubleDigit = item.rank >= 10;
 
   return (
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className={`group relative shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer hover:z-10 ${
+      className={`group relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer hover:z-10 ${
         showRank
           ? isDoubleDigit
-            ? 'w-[178px] pl-8 sm:w-[244px] md:w-[258px] lg:w-[264px] sm:pl-11'
-            : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] lg:w-[244px] sm:pl-6'
+            ? 'w-[218px] pl-[78px] sm:w-[304px] sm:pl-[112px] md:w-[328px] md:pl-[124px]'
+            : 'w-[192px] pl-[52px] sm:w-[270px] sm:pl-[78px] md:w-[292px] md:pl-[86px]'
           : 'w-[156px] sm:w-[204px] md:w-[216px] lg:w-[220px]'
       }`}
     >
-      <div className="relative aspect-[7/10] w-full">
-        {/* Expanding poster surface only: keeps text & rank SVG unscaled and pixel-crisp */}
-        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:scale-[1.045] group-active:scale-[0.99]">
+      {/* Sculptural Top-10 SVG numeral tucked BEHIND the left edge of the poster card */}
+      {showRank && (
+        <svg
+          viewBox={isDoubleDigit ? '0 0 185 150' : '0 0 116 150'}
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 bottom-0 z-0 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:-translate-x-2 ${
+            isDoubleDigit
+              ? 'h-[130px] w-[144px] sm:h-[190px] sm:w-[210px] md:h-[210px] md:w-[232px]'
+              : 'h-[134px] w-[102px] sm:h-[196px] sm:w-[148px] md:h-[214px] md:w-[162px]'
+          }`}
+        >
+          <defs>
+            <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+              <stop offset="55%" stopColor="#D6D6DE" stopOpacity="0.82" />
+              <stop offset="100%" stopColor="#6D2024" stopOpacity="0.65" />
+            </linearGradient>
+          </defs>
+
+          <text
+            x={isDoubleDigit ? 90 : 54}
+            y="138"
+            textAnchor="middle"
+            fill="#070102"
+            stroke={`url(#${rimGradId})`}
+            strokeWidth="5.5"
+            strokeLinejoin="round"
+            style={{
+              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontWeight: 900,
+              fontSize: isDoubleDigit ? '156px' : '178px',
+              letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
+              paintOrder: 'stroke fill',
+            }}
+          >
+            {item.rank}
+          </text>
+        </svg>
+      )}
+
+      <div className="relative z-10 aspect-[2/3] w-full">
+        {/* Expanding poster surface only: sits ABOVE (z-10) so the numeral tucks behind it */}
+        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:scale-[1.045] group-active:scale-[0.99]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:opacity-100 z-10"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-[#E50914] shadow-[0_14px_40px_rgba(229,9,20,0.28)] opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:opacity-100 z-10"
           />
 
-          <div className="relative h-full w-full overflow-hidden rounded-xl sm:rounded-2xl border border-[#7c1216]/55 bg-[#0c0203]">
+          <div className="relative h-full w-full overflow-hidden rounded-xl sm:rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)]">
             <TmdbImage
               src={item.poster}
               fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
               category="poster"
-              sizes="(max-width: 639px) 164px, (max-width: 1023px) 244px, 264px"
+              sizes="(max-width: 639px) 140px, (max-width: 1023px) 192px, 206px"
               alt={item.title}
               className="h-full w-full object-cover transform-gpu will-change-transform [backface-visibility:hidden]"
               fallback={
@@ -362,17 +401,9 @@ function TrendingPosterCard({
           </div>
         </div>
 
-        {/* Unscaled 1:1 pixel-crisp title & genre gliding along with the expanding bottom edge */}
-        <div
-          className={`pointer-events-none absolute bottom-3 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:translate-y-[6px] group-active:translate-y-0 ${
-            showRank
-              ? isDoubleDigit
-                ? 'left-14 right-3 sm:left-[72px]'
-                : 'left-11 right-3 sm:left-14'
-              : 'inset-x-3'
-          }`}
-        >
-          <p className="font-display text-[13px] sm:text-[15px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
+        {/* Unscaled 1:1 pixel-crisp title & genre cleanly inset inside poster */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:translate-y-[4px] group-active:translate-y-0">
+          <p className="font-display text-[13px] sm:text-[14.5px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
             {item.title}
           </p>
           <p className="mt-0.5 text-[11px] sm:text-xs text-white/75 [text-shadow:0_1px_6px_rgba(0,0,0,0.95)] truncate">
@@ -380,51 +411,6 @@ function TrendingPosterCard({
           </p>
         </div>
       </div>
-
-      {/* Sculptural Top-10 SVG numeral kept at 1:1 native vector resolution */}
-      {showRank && (
-        <svg
-          viewBox={isDoubleDigit ? '0 0 112 114' : '0 0 84 114'}
-          aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2 sm:bottom-3 z-30 overflow-visible select-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:group-hover:-translate-x-[5px] sm:group-hover:translate-y-[6px] group-active:translate-x-0 group-active:translate-y-0 ${
-            isDoubleDigit
-              ? '-left-0.5 sm:-left-1 h-[76px] w-[80px] sm:h-[116px] sm:w-[118px] lg:h-[124px] lg:w-[126px]'
-              : '-left-0.5 sm:-left-0.5 h-[78px] w-[60px] sm:h-[120px] sm:w-[90px] lg:h-[128px] lg:w-[96px]'
-          }`}
-        >
-          <defs>
-            <linearGradient id={rimGradId} x1="8" y1="10" x2="88" y2="104" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="55%" stopColor="#E6E6EB" />
-              <stop offset="100%" stopColor="#9E9EA8" />
-            </linearGradient>
-            <filter id={glowFilterId} x="-25%" y="-25%" width="150%" height="150%">
-              <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.95" />
-              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#FFFFFF" floodOpacity="0.32" />
-            </filter>
-          </defs>
-
-          <text
-            x={isDoubleDigit ? 50 : 36}
-            y="98"
-            textAnchor="middle"
-            fill="#040001"
-            stroke={`url(#${rimGradId})`}
-            strokeWidth="5.2"
-            strokeLinejoin="round"
-            filter={`url(#${glowFilterId})`}
-            style={{
-              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontWeight: 800,
-              fontSize: isDoubleDigit ? '88px' : '98px',
-              letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
-              paintOrder: 'stroke fill',
-            }}
-          >
-            {item.rank}
-          </text>
-        </svg>
-      )}
     </button>
   );
 }
