@@ -28,6 +28,7 @@ import {
   searchTmdbCatalog,
   type TmdbDetailsPayload,
   type TmdbEpisodeItem,
+  type TmdbPersonRef,
 } from '../lib/tmdbClient';
 import {preloadImageUrl} from '../lib/tmdbImages';
 import type {AccountModalLaunch} from './AccountModal';
@@ -67,6 +68,7 @@ interface TitleDetailsPageProps {
   onPlayTitle: (item: TrendingItem, update?: WatchProgressUpdate) => void;
   onPlayTrailer: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
+  onSelectPerson?: (person: TmdbPersonRef) => void;
   onBackToCatalog: (targetSection?: CatalogNavSection, targetGenre?: CatalogGenreFilter) => void;
   onOpenAccount: (launch?: AccountModalLaunch) => void;
   onViewLanding: () => void;
@@ -116,6 +118,7 @@ export function TitleDetailsPage({
   onPlayTitle,
   onPlayTrailer,
   onSelectTitle,
+  onSelectPerson,
   onBackToCatalog,
   onOpenAccount,
   onViewLanding,
@@ -382,6 +385,18 @@ export function TitleDetailsPage({
   const castList = details?.cast ?? [];
   const directorsList = details?.directors ?? [];
   const producersList = details?.producers ?? [];
+  const castRefs: TmdbPersonRef[] =
+    details?.castProfiles && details.castProfiles.length > 0
+      ? details.castProfiles.map((p) => ({id: p.id, name: p.name}))
+      : castList.map((name) => ({name}));
+  const directorRefs: TmdbPersonRef[] =
+    details?.directorProfiles && details.directorProfiles.length > 0
+      ? details.directorProfiles
+      : directorsList.map((name) => ({name}));
+  const producerRefs: TmdbPersonRef[] =
+    details?.producerProfiles && details.producerProfiles.length > 0
+      ? details.producerProfiles
+      : producersList.map((name) => ({name}));
   const studiosList = details?.studios ?? [];
   const spokenLanguages = details?.spokenLanguages ?? [];
   const countriesList = details?.countries ?? [];
@@ -1147,7 +1162,7 @@ export function TitleDetailsPage({
                                 ·
                               </span>
                             )}
-                            <PrimeRatingBadge rating={ratingText} showCapabilityBadges />
+                            <PrimeRatingBadge rating={ratingText} />
                           </span>
                         )}
                       </div>
@@ -1185,25 +1200,55 @@ export function TitleDetailsPage({
                 )}
               </div>
 
-              {(castList.length > 0 || directorsList.length > 0) && (
+              {(castRefs.length > 0 || directorRefs.length > 0) && (
                 <div className="shrink-0 space-y-3.5 text-sm sm:text-[14.5px] lg:w-[300px] xl:w-[340px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.96)]">
-                  {castList.length > 0 && (
+                  {castRefs.length > 0 && (
                     <div>
                       <p className="text-xs font-semibold tracking-wide text-white/60">
                         {dp.castHeading}
                       </p>
                       <p className="mt-1 leading-relaxed font-medium text-white/95">
-                        {castList.slice(0, 5).join(', ')}
+                        {castRefs.slice(0, 5).map((person, idx, arr) => (
+                          <span key={`${person.id ?? person.name}-${idx}`}>
+                            {onSelectPerson ? (
+                              <button
+                                type="button"
+                                onClick={() => onSelectPerson(person)}
+                                className="inline text-left text-white/95 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                              >
+                                {person.name}
+                              </button>
+                            ) : (
+                              <span>{person.name}</span>
+                            )}
+                            {idx < arr.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
                       </p>
                     </div>
                   )}
-                  {directorsList.length > 0 && (
+                  {directorRefs.length > 0 && (
                     <div>
                       <p className="text-xs font-semibold tracking-wide text-white/60">
                         {isSeries ? dp.creatorHeading : dp.directorHeading}
                       </p>
                       <p className="mt-1 leading-relaxed font-medium text-white/95">
-                        {directorsList.slice(0, 3).join(', ')}
+                        {directorRefs.slice(0, 3).map((person, idx, arr) => (
+                          <span key={`${person.id ?? person.name}-${idx}`}>
+                            {onSelectPerson ? (
+                              <button
+                                type="button"
+                                onClick={() => onSelectPerson(person)}
+                                className="inline text-left text-white/95 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                              >
+                                {person.name}
+                              </button>
+                            ) : (
+                              <span>{person.name}</span>
+                            )}
+                            {idx < arr.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
                       </p>
                     </div>
                   )}
@@ -1508,26 +1553,77 @@ export function TitleDetailsPage({
                     </h3>
 
                     <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm">
-                      {directorsList.length > 0 && (
+                      {directorRefs.length > 0 && (
                         <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">
                             {isSeries ? dp.creatorHeading : dp.directorHeading}
                           </dt>
-                          <dd className="text-white/90">{directorsList.join(', ')}</dd>
+                          <dd className="text-white/90">
+                            {directorRefs.map((person, idx, arr) => (
+                              <span key={`${person.id ?? person.name}-${idx}`}>
+                                {onSelectPerson ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectPerson(person)}
+                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                  >
+                                    {person.name}
+                                  </button>
+                                ) : (
+                                  <span>{person.name}</span>
+                                )}
+                                {idx < arr.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </dd>
                         </div>
                       )}
 
-                      {producersList.length > 0 && (
+                      {producerRefs.length > 0 && (
                         <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.producersHeading}</dt>
-                          <dd className="text-white/90">{producersList.join(', ')}</dd>
+                          <dd className="text-white/90">
+                            {producerRefs.map((person, idx, arr) => (
+                              <span key={`${person.id ?? person.name}-${idx}`}>
+                                {onSelectPerson ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectPerson(person)}
+                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                  >
+                                    {person.name}
+                                  </button>
+                                ) : (
+                                  <span>{person.name}</span>
+                                )}
+                                {idx < arr.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </dd>
                         </div>
                       )}
 
-                      {castList.length > 0 && (
+                      {castRefs.length > 0 && (
                         <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
                           <dt className="font-semibold text-white/55">{dp.castHeading}</dt>
-                          <dd className="text-white/90">{castList.join(', ')}</dd>
+                          <dd className="text-white/90">
+                            {castRefs.map((person, idx, arr) => (
+                              <span key={`${person.id ?? person.name}-${idx}`}>
+                                {onSelectPerson ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectPerson(person)}
+                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                  >
+                                    {person.name}
+                                  </button>
+                                ) : (
+                                  <span>{person.name}</span>
+                                )}
+                                {idx < arr.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </dd>
                         </div>
                       )}
 

@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {
   fetchBecauseWatchedItems,
   fetchCatalogShelves,
+  fetchPersonCredits,
+  fetchPersonDetails,
   fetchPersonalizedRecommendations,
   fetchTitleDetails,
   fetchTmdbImageConfiguration,
@@ -19,6 +21,8 @@ import {
   type TmdbImageConfig,
   type TmdbLang,
   type TmdbMappedItem,
+  type TmdbPersonCreditsResult,
+  type TmdbPersonFullDetails,
   type TmdbSeasonPayload,
   type TmdbTitleDetails,
 } from './scripts/tmdbHelpers.ts';
@@ -124,6 +128,8 @@ async function startServer() {
   const catalogCache = new Map<string, CacheEntry<TmdbCatalogShelf[]>>();
   const trendingCache = new Map<string, CacheEntry<TmdbMappedItem[]>>();
   const searchCache = new Map<string, CacheEntry<TmdbMappedItem[]>>();
+  const personCreditsCache = new Map<string, CacheEntry<TmdbPersonCreditsResult>>();
+  const personDetailsCache = new Map<string, CacheEntry<TmdbPersonFullDetails>>();
   const detailsCache = new Map<string, CacheEntry<TmdbTitleDetails>>();
   const seasonCache = new Map<string, CacheEntry<TmdbSeasonPayload>>();
   const personalizedCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
@@ -135,6 +141,8 @@ async function startServer() {
   const catalogInFlight = new Map<string, Promise<TmdbCatalogShelf[]>>();
   const trendingInFlight = new Map<string, Promise<TmdbMappedItem[]>>();
   const searchInFlight = new Map<string, Promise<TmdbMappedItem[]>>();
+  const personCreditsInFlight = new Map<string, Promise<TmdbPersonCreditsResult>>();
+  const personDetailsInFlight = new Map<string, Promise<TmdbPersonFullDetails>>();
   const detailsInFlight = new Map<string, Promise<TmdbTitleDetails>>();
   const seasonInFlight = new Map<string, Promise<TmdbSeasonPayload>>();
   const personalizedInFlight = new Map<string, Promise<PaginatedShelfResult>>();
@@ -263,6 +271,84 @@ async function startServer() {
     } catch (err) {
       console.error('TMDB search failed:', err instanceof Error ? err.message : 'unknown');
       res.status(502).json({configured: true, error: 'TMDB_SEARCH_FAILED', items: []});
+    }
+  });
+
+  app.get('/api/tmdb/person/credits', async (req: Request, res: Response) => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({configured: false, items: []});
+      return;
+    }
+
+    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const parsedId = /^\d{1,10}$/.test(rawId) ? Number(rawId) : undefined;
+    const rawName = typeof req.query.name === 'string' ? req.query.name.trim().slice(0, 80) : '';
+    if (!parsedId && !rawName) {
+      res.status(400).json({error: 'INVALID_PARAMS', items: []});
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const cacheKey = `${lang}:${parsedId ? `id-${parsedId}` : `name-${rawName.toLowerCase()}`}`;
+
+    const cached = getCachedValue(personCreditsCache, cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+      res.json(cached);
+      return;
+    }
+
+    try {
+      const payload = await coalesceInFlight(personCreditsInFlight, cacheKey, async () => {
+        const result = await fetchPersonCredits(apiKey, {id: parsedId, name: rawName, lang});
+        setBoundedCache(personCreditsCache, cacheKey, result, 10 * 60 * 1000, 120);
+        return result;
+      });
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+      res.json(payload);
+    } catch (err) {
+      console.error('TMDB person credits failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(502).json({configured: true, error: 'TMDB_PERSON_CREDITS_FAILED', items: []});
+    }
+  });
+
+  app.get('/api/tmdb/person/details', async (req: Request, res: Response) => {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      res.status(503).json({configured: false, knownFor: [], images: []});
+      return;
+    }
+
+    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    const parsedId = /^\d{1,10}$/.test(rawId) ? Number(rawId) : undefined;
+    const rawName = typeof req.query.name === 'string' ? req.query.name.trim().slice(0, 80) : '';
+    if (!parsedId && !rawName) {
+      res.status(400).json({error: 'INVALID_PARAMS', knownFor: [], images: []});
+      return;
+    }
+
+    const lang = resolveLang(req.query.lang);
+    const cacheKey = `${lang}:${parsedId ? `id-${parsedId}` : `name-${rawName.toLowerCase()}`}`;
+
+    const cached = getCachedValue(personDetailsCache, cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(cached);
+      return;
+    }
+
+    try {
+      const payload = await coalesceInFlight(personDetailsInFlight, cacheKey, async () => {
+        const result = await fetchPersonDetails(apiKey, {id: parsedId, name: rawName, lang});
+        setBoundedCache(personDetailsCache, cacheKey, result, 15 * 60 * 1000, 120);
+        return result;
+      });
+      res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=1200');
+      res.json(payload);
+    } catch (err) {
+      console.error('TMDB person details failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(502).json({configured: true, error: 'TMDB_PERSON_DETAILS_FAILED', knownFor: [], images: []});
     }
   });
 

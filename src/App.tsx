@@ -14,6 +14,7 @@ import {
   type WatchProgressUpdate,
   writeStoredWatchHistory,
 } from './lib/watchHistory';
+import type {TmdbPersonRef} from './lib/tmdbClient';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
@@ -201,6 +202,7 @@ export default function App() {
   const [accountLaunch, setAccountLaunch] = useState<AccountModalLaunch | null>(null);
   const [initialNav] = useState<StoredNavState>(() => readStoredNavState());
   const [selectedTitle, setSelectedTitle] = useState<TrendingItem | null>(null);
+  const [selectedPerson, setSelectedPerson] = useState<TmdbPersonRef | null>(null);
   const [detailsTitle, setDetailsTitle] = useState<TrendingItem | null>(
     () => initialNav.detailsTitle,
   );
@@ -302,6 +304,19 @@ export default function App() {
     window.scrollTo({top: 0, behavior: 'smooth'});
   }, []);
 
+  const handleSelectPerson = useCallback((person: TmdbPersonRef) => {
+    try {
+      window.sessionStorage.removeItem('kinoo:catalog-scroll:v1');
+    } catch {
+      // Ignore storage errors
+    }
+    setDetailsTitle(null);
+    setCatalogSection('home');
+    setCatalogGenre('all');
+    setSelectedPerson(person);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }, []);
+
   const openAccountWithLaunch = useCallback((launch?: AccountModalLaunch) => {
     setAccountLaunch(launch ?? null);
     setAccountOpen(true);
@@ -321,6 +336,7 @@ export default function App() {
         setCatalogGenre(targetGenre);
       }
       setDetailsTitle(null);
+      setSelectedPerson(null);
       window.scrollTo({top: 0, behavior: 'smooth'});
     },
     [],
@@ -402,6 +418,10 @@ export default function App() {
         handleBackFromDetails();
         return true;
       }
+      if (selectedPerson) {
+        setSelectedPerson(null);
+        return true;
+      }
       return false;
     });
   }, [
@@ -413,6 +433,7 @@ export default function App() {
     subscribeOpen,
     loginOpen,
     detailsTitle,
+    selectedPerson,
     handleBackFromDetails,
   ]);
 
@@ -518,6 +539,7 @@ export default function App() {
               onPlayTitle={handlePlayTitle}
               onPlayTrailer={handlePlayTrailer}
               onSelectTitle={handleOpenDetailsPage}
+              onSelectPerson={handleSelectPerson}
               onBackToCatalog={handleBackFromDetails}
               onOpenAccount={openAccountWithLaunch}
               onViewLanding={() => {
@@ -544,6 +566,8 @@ export default function App() {
               onChangeNavSection={setCatalogSection}
               genreFilter={catalogGenre}
               onChangeGenreFilter={setCatalogGenre}
+              selectedPerson={selectedPerson}
+              onClearSelectedPerson={() => setSelectedPerson(null)}
               onToggleMyList={handleToggleMyList}
               onRemoveFromContinue={handleRemoveFromContinueWatching}
               onSelectTitle={handleOpenDetailsPage}
@@ -778,6 +802,8 @@ export default function App() {
               : undefined
           }
           onUpdateProgress={playerMode === 'watch' ? handleUpdateWatchProgress : undefined}
+          onSelectTitle={handleOpenDetailsPage}
+          onOpenPersonSearch={handleSelectPerson}
           onClose={() => {
             setPlayerIsPip(false);
             setPlayerItem(null);

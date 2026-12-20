@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Star,
+  User,
   X,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
@@ -30,11 +31,14 @@ import {
   fetchTmdbDetails,
   fetchTmdbImageConfiguration,
   fetchTmdbMovieCategory,
+  fetchTmdbPersonCredits,
   fetchTmdbSeriesCategory,
   fetchTmdbSpecialCategory,
   searchTmdbCatalog,
   type TmdbCatalogShelf,
   type TmdbDetailsPayload,
+  type TmdbPersonCreditsPayload,
+  type TmdbPersonRef,
 } from '../lib/tmdbClient';
 import {
   buildTmdbFallbackCandidates,
@@ -80,6 +84,8 @@ interface CatalogScreenProps {
   onChangeNavSection?: (section: CatalogNavSection) => void;
   genreFilter?: CatalogGenreFilter;
   onChangeGenreFilter?: (genre: CatalogGenreFilter) => void;
+  selectedPerson?: TmdbPersonRef | null;
+  onClearSelectedPerson?: () => void;
   onToggleMyList: (item: TrendingItem) => void;
   onRemoveFromContinue?: (item: TrendingItem) => void;
   onSelectTitle: (item: TrendingItem) => void;
@@ -87,6 +93,61 @@ interface CatalogScreenProps {
   onOpenAccount: (launch?: AccountModalLaunch) => void;
   onViewLanding: () => void;
   onSignOut: () => void;
+}
+
+type PersonMediaFilter = 'all' | 'movie' | 'tv' | 'documentary';
+
+const PERSON_FILTER_LABELS: Record<
+  Language,
+  {
+    subtitle: string;
+    empty: string;
+    back: string;
+    tabs: Record<PersonMediaFilter, string>;
+  }
+> = {
+  pt: {
+    subtitle: 'Filmes, séries e documentários com',
+    empty: 'Nenhum título encontrado neste filtro para esta pessoa.',
+    back: 'Voltar',
+    tabs: {
+      all: 'Todos',
+      movie: 'Filmes',
+      tv: 'Séries',
+      documentary: 'Documentários',
+    },
+  },
+  en: {
+    subtitle: 'Movies, series and documentaries featuring',
+    empty: 'No titles found under this filter for this person.',
+    back: 'Back',
+    tabs: {
+      all: 'All',
+      movie: 'Movies',
+      tv: 'Series',
+      documentary: 'Documentaries',
+    },
+  },
+  es: {
+    subtitle: 'Películas, series y documentales con',
+    empty: 'No se encontraron títulos en este filtro para esta persona.',
+    back: 'Volver',
+    tabs: {
+      all: 'Todos',
+      movie: 'Películas',
+      tv: 'Series',
+      documentary: 'Documentales',
+    },
+  },
+};
+
+function isDocumentaryItem(item: TrendingItem): boolean {
+  if (item.genreIds?.includes(99)) return true;
+  const norm = (item.genre || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return norm.includes('document');
 }
 
 const HOVER_CARD_OPEN_EVENT = 'kinoo:hover-card-open';
@@ -537,7 +598,7 @@ export function LandscapeTitleCard({
                   {/* Metadata row: ClassInd + CC + Year + Duration + Rating */}
                   <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-white/75 tabular-nums">
                     {item.rating && (
-                      <PrimeRatingBadge rating={item.rating} showSubtitlesBadge size="sm" />
+                      <PrimeRatingBadge rating={item.rating} size="sm" />
                     )}
                     {item.year && <span>{item.year}</span>}
                     {item.duration && <span>{item.duration}</span>}
@@ -1105,6 +1166,8 @@ export function CatalogScreen({
   onChangeNavSection,
   genreFilter: controlledGenre,
   onChangeGenreFilter,
+  selectedPerson = null,
+  onClearSelectedPerson,
   onToggleMyList,
   onRemoveFromContinue,
   onSelectTitle,
@@ -1146,6 +1209,9 @@ export function CatalogScreen({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TrendingItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [personCredits, setPersonCredits] = useState<TmdbPersonCreditsPayload | null>(null);
+  const [isLoadingPerson, setIsLoadingPerson] = useState(false);
+  const [personFilter, setPersonFilter] = useState<PersonMediaFilter>('all');
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const [headerSolid, setHeaderSolid] = useState(false);
@@ -1354,6 +1420,76 @@ export function CatalogScreen({
     };
   }, [searchQuery, language]);
 
+  // Fetch real filmography credits when user clicks a cast/creator/director name
+  useEffect(() => {
+    if (!selectedPerson) {
+      setPersonCredits(null);
+      setIsLoadingPerson(false);
+      setPersonFilter('all');
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+    setPersonFilter('all');
+    setIsLoadingPerson(true);
+
+    fetchTmdbPersonCredits(selectedPerson, language, controller.signal)
+      .then((payload) => {
+        if (!cancelled) {
+          setPersonCredits(payload);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPersonCredits({configured: true, items: []});
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingPerson(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [selectedPerson, language]);
+
+  // Clear person filter when user starts typing a free-text search query
+  useEffect(() => {
+    if (searchQuery.trim().length > 0 && selectedPerson) {
+      onClearSelectedPerson?.();
+    }
+  }, [searchQuery, selectedPerson, onClearSelectedPerson]);
+
+  const personAllItems = useMemo(() => personCredits?.items ?? [], [personCredits]);
+  const personCounts = useMemo(() => {
+    let movie = 0;
+    let tv = 0;
+    let documentary = 0;
+    for (const item of personAllItems) {
+      if (isDocumentaryItem(item)) documentary += 1;
+      if (item.mediaType === 'movie') movie += 1;
+      if (item.mediaType === 'tv') tv += 1;
+    }
+    return {all: personAllItems.length, movie, tv, documentary};
+  }, [personAllItems]);
+
+  const filteredPersonItems = useMemo(() => {
+    if (personFilter === 'movie') {
+      return personAllItems.filter((item) => item.mediaType === 'movie');
+    }
+    if (personFilter === 'tv') {
+      return personAllItems.filter((item) => item.mediaType === 'tv');
+    }
+    if (personFilter === 'documentary') {
+      return personAllItems.filter(isDocumentaryItem);
+    }
+    return personAllItems;
+  }, [personAllItems, personFilter]);
+
   // Spotlight pool filtered by nav section and preferring items that have both backdrop & titleLogo
   const spotlightPool = useMemo(() => {
     const allItems = shelves.flatMap((shelf) => shelf.items);
@@ -1384,6 +1520,7 @@ export function CatalogScreen({
 
   // Automatic spotlight rotation
   const isSearchMode = searchQuery.trim().length > 0;
+  const isPersonMode = Boolean(selectedPerson && !isSearchMode);
   useEffect(() => {
     if (
       isLoading ||
@@ -1391,6 +1528,7 @@ export function CatalogScreen({
       spotlightPool.length <= 1 ||
       heroPaused ||
       isSearchMode ||
+      isPersonMode ||
       navSection === 'myList'
     ) {
       return;
@@ -1675,17 +1813,18 @@ export function CatalogScreen({
                   setNavSection('home');
                   setActiveGenre('all');
                   setSearchQuery('');
+                  onClearSelectedPerson?.();
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
                 aria-label={homeAria}
                 className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
               >
-                <KinooScrollLogo expanded={headerSolid || isSearchMode} heightClass="h-7 sm:h-8" />
+                <KinooScrollLogo expanded={headerSolid || isSearchMode || isPersonMode} heightClass="h-7 sm:h-8" />
               </button>
 
               <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
                 {navItems.map((nav) => {
-                  const active = navSection === nav.id && !isSearchMode;
+                  const active = navSection === nav.id && !isSearchMode && !isPersonMode;
                   return (
                     <button
                       key={nav.id}
@@ -1694,6 +1833,7 @@ export function CatalogScreen({
                       onClick={() => {
                         setNavSection(nav.id);
                         setSearchQuery('');
+                        onClearSelectedPerson?.();
                         window.scrollTo({top: 0, behavior: 'smooth'});
                       }}
                       className={`relative cursor-pointer px-4 py-1.5 rounded-lg transition-colors whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
@@ -1931,22 +2071,23 @@ export function CatalogScreen({
               <button
                 type="button"
                 onClick={() => {
-                  setNavSection(navSection === 'myList' && !isSearchMode ? 'home' : 'myList');
+                  setNavSection(navSection === 'myList' && !isSearchMode && !isPersonMode ? 'home' : 'myList');
                   setSearchQuery('');
+                  onClearSelectedPerson?.();
                   setCategoriesOpen(false);
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
                 aria-label={copy.myListShortcutAria}
-                aria-pressed={navSection === 'myList' && !isSearchMode}
+                aria-pressed={navSection === 'myList' && !isSearchMode && !isPersonMode}
                 className={`hidden md:flex group h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                  navSection === 'myList' && !isSearchMode
+                  navSection === 'myList' && !isSearchMode && !isPersonMode
                     ? 'bg-white text-black'
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Bookmark
                   className={`h-[18px] w-[18px] transition-[fill] duration-150 ${
-                    navSection === 'myList' && !isSearchMode
+                    navSection === 'myList' && !isSearchMode && !isPersonMode
                       ? 'fill-current'
                       : 'group-hover:fill-current'
                   }`}
@@ -1962,6 +2103,7 @@ export function CatalogScreen({
                 onOpenMyList={() => {
                   setNavSection('myList');
                   setSearchQuery('');
+                  onClearSelectedPerson?.();
                   window.scrollTo({top: 0, behavior: 'smooth'});
                 }}
                 onViewLanding={onViewLanding}
@@ -2014,6 +2156,125 @@ export function CatalogScreen({
             ) : (
               <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {searchResults.map((item) => (
+                  <LandscapeTitleCard
+                    key={item.id}
+                    item={item}
+                    inList={myListIds.has(item.id)}
+                    fluidWidth
+                    watchLabel={copy.watchNow}
+                    resumeLabel={copy.resumeTooltip}
+                    includedLabel={copy.detailsPage.includedLabel}
+                    infoLabel={copy.moreInfo}
+                    addLabel={copy.addToList}
+                    addedLabel={copy.addedToList}
+                    playTooltip={copy.playTooltip}
+                    listTooltip={copy.listTooltip}
+                    inListTooltip={copy.inListTooltip}
+                    detailsTooltip={copy.detailsTooltip}
+                    onPlay={onPlayTitle}
+                    onSelect={onSelectTitle}
+                    onToggleList={onToggleMyList}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : isPersonMode && selectedPerson ? (
+          <section className="w-full px-4 pt-20 sm:px-6 sm:pt-28 md:px-7">
+            <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#141416] flex items-center justify-center">
+                  {personCredits?.person?.profileUrl ? (
+                    <img
+                      src={personCredits.person.profileUrl}
+                      alt={personCredits.person.name || selectedPerson.name}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  ) : (
+                    <User className="h-7 w-7 text-white/50" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-[13px] font-medium text-white/60">
+                    {PERSON_FILTER_LABELS[language].subtitle}
+                  </p>
+                  <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white truncate">
+                    {personCredits?.person?.name || selectedPerson.name}
+                  </h1>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onClearSelectedPerson?.()}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs sm:text-sm font-medium text-white/85 transition-colors hover:bg-white/[0.14] hover:text-white cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>{PERSON_FILTER_LABELS[language].back}</span>
+              </button>
+            </div>
+
+            {/* Filter tabs: Todos / Filmes / Séries / Documentários */}
+            <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+              {(['all', 'movie', 'tv', 'documentary'] as const).map((tabKey) => {
+                const isActive = personFilter === tabKey;
+                const count = personCounts[tabKey];
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    onClick={() => setPersonFilter(tabKey)}
+                    aria-pressed={isActive}
+                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      isActive
+                        ? 'bg-white text-black'
+                        : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14] hover:text-white'
+                    }`}
+                  >
+                    <span>{PERSON_FILTER_LABELS[language].tabs[tabKey]}</span>
+                    {!isLoadingPerson && (
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isActive ? 'text-black/65' : 'text-white/50'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isLoadingPerson ? (
+              <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {Array.from({length: 8}).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="t-card-skeleton aspect-[16/10] w-full rounded-xl border border-white/10"
+                  />
+                ))}
+              </div>
+            ) : filteredPersonItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0d0d11] px-6 py-16 text-center">
+                <Film className="h-9 w-9 text-white/55" />
+                <p className="mt-3 text-sm text-white/75">
+                  {PERSON_FILTER_LABELS[language].empty}
+                </p>
+                {personFilter !== 'all' && personCounts.all > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPersonFilter('all')}
+                    className="mt-5 min-h-[44px] rounded-full bg-white px-6 py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-white/90 cursor-pointer"
+                  >
+                    {PERSON_FILTER_LABELS[language].tabs.all}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredPersonItems.map((item) => (
                   <LandscapeTitleCard
                     key={item.id}
                     item={item}
@@ -2476,11 +2737,12 @@ export function CatalogScreen({
       </main>
 
       <MobileBottomNav
-        activeSection={isSearchMode ? null : navSection}
+        activeSection={isSearchMode || isPersonMode ? null : navSection}
         labels={copy.nav}
         onSelectSection={(section) => {
           setNavSection(section);
           closeSearch(true);
+          onClearSelectedPerson?.();
           setCategoriesOpen(false);
           window.scrollTo({top: 0, behavior: 'smooth'});
         }}

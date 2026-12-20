@@ -32,10 +32,51 @@ export interface TmdbSeasonPayload {
   episodes: TmdbEpisodeItem[];
 }
 
+export interface TmdbPersonRef {
+  id?: number;
+  name: string;
+}
+
 export interface TmdbCastProfile {
+  id?: number;
   name: string;
   character?: string;
   profileUrl?: string;
+}
+
+export interface TmdbPersonCreditsPayload {
+  configured?: boolean;
+  person?: {
+    id: number;
+    name: string;
+    profileUrl?: string;
+    department?: string;
+  };
+  items: TrendingItem[];
+}
+
+export interface TmdbPersonImageItem {
+  url: string;
+  thumbUrl: string;
+  aspectRatio?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface TmdbPersonFullDetailsPayload {
+  configured?: boolean;
+  person?: {
+    id: number;
+    name: string;
+    biography?: string;
+    birthday?: string;
+    deathday?: string;
+    placeOfBirth?: string;
+    department?: string;
+    profileUrl?: string;
+  };
+  knownFor: TrendingItem[];
+  images: TmdbPersonImageItem[];
 }
 
 export interface TmdbDetailsPayload {
@@ -60,7 +101,9 @@ export interface TmdbDetailsPayload {
   cast?: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];
+  directorProfiles?: TmdbPersonRef[];
   producers?: string[];
+  producerProfiles?: TmdbPersonRef[];
   studios?: string[];
   originalLanguage?: string;
   spokenLanguages?: string[];
@@ -130,6 +173,8 @@ const clientConfigCache: {expiresAt: number; value: TmdbImageConfig | null} = {
 const trendingClientCache = new Map<string, ClientCacheEntry<TrendingItem[]>>();
 const catalogClientCache = new Map<string, ClientCacheEntry<TmdbCatalogShelf[]>>();
 const searchClientCache = new Map<string, ClientCacheEntry<TrendingItem[]>>();
+const personCreditsClientCache = new Map<string, ClientCacheEntry<TmdbPersonCreditsPayload>>();
+const personDetailsClientCache = new Map<string, ClientCacheEntry<TmdbPersonFullDetailsPayload>>();
 const detailsClientCache = new Map<string, ClientCacheEntry<TmdbDetailsPayload>>();
 const seasonClientCache = new Map<string, ClientCacheEntry<TmdbSeasonPayload>>();
 const personalizedClientCache = new Map<string, ClientCacheEntry<PaginatedCatalogShelfPayload>>();
@@ -455,6 +500,92 @@ export async function searchTmdbCatalog(
   );
 }
 
+export async function fetchTmdbPersonCredits(
+  person: TmdbPersonRef,
+  lang: Language,
+  signal?: AbortSignal,
+): Promise<TmdbPersonCreditsPayload | null> {
+  ensureClientImageConfigWarm();
+  const safeName = person.name.trim();
+  const personId =
+    typeof person.id === 'number' && Number.isInteger(person.id) && person.id > 0
+      ? person.id
+      : undefined;
+  if (!personId && !safeName) return null;
+
+  const cacheKey = `person:${lang}:${personId ? `id-${personId}` : `name-${safeName.toLowerCase()}`}`;
+  const cached = getClientCached(personCreditsClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({lang});
+      if (personId) qs.set('id', String(personId));
+      if (safeName) qs.set('name', safeName);
+
+      const data = await fetchJsonEndpoint<TmdbPersonCreditsPayload>(
+        `/api/tmdb/person/credits?${qs.toString()}`,
+        signal,
+      );
+      if (data && data.configured !== false && Array.isArray(data.items)) {
+        setClientCached(personCreditsClientCache, cacheKey, data, 10 * 60 * 1000, 100);
+        return data;
+      }
+
+      // Fallback when running on static host without proxy: search by person name
+      if (safeName) {
+        const items = await searchTmdbCatalog(safeName, lang, signal);
+        if (items) {
+          return {configured: true, items};
+        }
+      }
+
+      return null;
+    },
+    signal,
+  );
+}
+
+export async function fetchTmdbPersonDetails(
+  person: TmdbPersonRef,
+  lang: Language,
+  signal?: AbortSignal,
+): Promise<TmdbPersonFullDetailsPayload | null> {
+  ensureClientImageConfigWarm();
+  const safeName = person.name.trim();
+  const personId =
+    typeof person.id === 'number' && Number.isInteger(person.id) && person.id > 0
+      ? person.id
+      : undefined;
+  if (!personId && !safeName) return null;
+
+  const cacheKey = `person-details:${lang}:${personId ? `id-${personId}` : `name-${safeName.toLowerCase()}`}`;
+  const cached = getClientCached(personDetailsClientCache, cacheKey);
+  if (cached) return cached;
+
+  return coalesceClientRequest(
+    cacheKey,
+    async () => {
+      const qs = new URLSearchParams({lang});
+      if (personId) qs.set('id', String(personId));
+      if (safeName) qs.set('name', safeName);
+
+      const data = await fetchJsonEndpoint<TmdbPersonFullDetailsPayload>(
+        `/api/tmdb/person/details?${qs.toString()}`,
+        signal,
+      );
+      if (data && data.configured !== false && data.person) {
+        setClientCached(personDetailsClientCache, cacheKey, data, 15 * 60 * 1000, 120);
+        return data;
+      }
+
+      return null;
+    },
+    signal,
+  );
+}
+
 export type CatalogShelfId =
   | 'trending'
   | 'popular_movies'
@@ -558,7 +689,7 @@ export async function fetchTmdbDetails(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
-        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=3`,
+        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=4`,
       );
 
       if (data && data.configured !== false) {

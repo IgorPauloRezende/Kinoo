@@ -175,10 +175,51 @@ export interface TmdbSeasonPayload {
   episodes: TmdbEpisodeItem[];
 }
 
+export interface TmdbPersonRef {
+  id?: number;
+  name: string;
+}
+
 export interface TmdbCastProfile {
+  id?: number;
   name: string;
   character?: string;
   profileUrl?: string;
+}
+
+export interface TmdbPersonCreditsResult {
+  configured: boolean;
+  person?: {
+    id: number;
+    name: string;
+    profileUrl?: string;
+    department?: string;
+  };
+  items: TmdbMappedItem[];
+}
+
+export interface TmdbPersonImageItem {
+  url: string;
+  thumbUrl: string;
+  aspectRatio?: number;
+  width?: number;
+  height?: number;
+}
+
+export interface TmdbPersonFullDetails {
+  configured: boolean;
+  person?: {
+    id: number;
+    name: string;
+    biography?: string;
+    birthday?: string;
+    deathday?: string;
+    placeOfBirth?: string;
+    department?: string;
+    profileUrl?: string;
+  };
+  knownFor: TmdbMappedItem[];
+  images: TmdbPersonImageItem[];
 }
 
 export interface TmdbTitleDetails {
@@ -203,7 +244,9 @@ export interface TmdbTitleDetails {
   cast: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];
+  directorProfiles?: TmdbPersonRef[];
   producers?: string[];
+  producerProfiles?: TmdbPersonRef[];
   studios?: string[];
   originalLanguage?: string;
   spokenLanguages?: string[];
@@ -825,6 +868,265 @@ export async function searchTmdbItems(
   return enrichItemsWithTitleLogos(apiKey, mapped, lang, imageConfig);
 }
 
+export async function fetchPersonCredits(
+  apiKey: string,
+  params: {id?: number; name?: string; lang: TmdbLang},
+): Promise<TmdbPersonCreditsResult> {
+  const imageConfig = await fetchTmdbImageConfiguration(apiKey);
+  const apiLang = LANG_MAP[params.lang];
+
+  let personId =
+    typeof params.id === 'number' && Number.isInteger(params.id) && params.id > 0
+      ? params.id
+      : 0;
+  let fallbackName = (params.name || '').trim();
+
+  if (!personId && fallbackName) {
+    const searchData = await fetchTmdbJson<{
+      results?: Array<{id?: number; name?: string; profile_path?: string | null; known_for_department?: string}>;
+    }>(
+      '/search/person',
+      {
+        query: fallbackName,
+        language: apiLang,
+        include_adult: 'false',
+        page: '1',
+      },
+      apiKey,
+    );
+    const exactMatch =
+      (searchData.results ?? []).find(
+        (r) => r.name?.trim().toLowerCase() === fallbackName.toLowerCase(),
+      ) ?? searchData.results?.[0];
+    if (exactMatch?.id && Number.isInteger(exactMatch.id)) {
+      personId = exactMatch.id;
+      fallbackName = exactMatch.name?.trim() || fallbackName;
+    }
+  }
+
+  if (!personId) {
+    return {configured: true, items: []};
+  }
+
+  const [personDetails, combinedCredits] = await Promise.all([
+    fetchTmdbJson<{
+      id?: number;
+      name?: string;
+      profile_path?: string | null;
+      known_for_department?: string;
+    }>(`/person/${personId}`, {language: apiLang}, apiKey).catch(() => ({
+      id: personId,
+      name: fallbackName,
+      profile_path: null,
+      known_for_department: undefined,
+    })),
+    fetchTmdbJson<{
+      cast?: Array<TmdbRawItem & {popularity?: number; vote_count?: number}>;
+      crew?: Array<TmdbRawItem & {popularity?: number; vote_count?: number; job?: string}>;
+    }>(`/person/${personId}/combined_credits`, {language: apiLang}, apiKey),
+  ]);
+
+  const seen = new Set<string>();
+  const scored: Array<{item: TmdbMappedItem; score: number}> = [];
+
+  const ingest = (raw: TmdbRawItem & {popularity?: number; vote_count?: number}, bonus: number) => {
+    if (raw.media_type !== 'movie' && raw.media_type !== 'tv') return;
+    const mapped = mapRawItem(raw, 1, raw.media_type, params.lang, imageConfig);
+    if (!mapped || seen.has(mapped.id)) return;
+    seen.add(mapped.id);
+    const popularity = typeof raw.popularity === 'number' && Number.isFinite(raw.popularity) ? raw.popularity : 0;
+    const voteCount = typeof raw.vote_count === 'number' && Number.isFinite(raw.vote_count) ? raw.vote_count : 0;
+    scored.push({
+      item: mapped,
+      score: popularity * 1.4 + Math.min(voteCount, 12000) * 0.02 + bonus,
+    });
+  };
+
+  for (const raw of combinedCredits.cast ?? []) {
+    ingest(raw, 15);
+  }
+  for (const raw of combinedCredits.crew ?? []) {
+    ingest(raw, 5);
+  }
+
+  const ordered = scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 40)
+    .map((entry, idx) => ({...entry.item, rank: idx + 1}));
+
+  const topWithLogos = await enrichItemsWithTitleLogos(apiKey, ordered.slice(0, 18), params.lang, imageConfig);
+  const items = [...topWithLogos, ...ordered.slice(18)];
+
+  return {
+    configured: true,
+    person: {
+      id: personId,
+      name: personDetails.name?.trim() || fallbackName,
+      profileUrl: buildTmdbImageUrl(
+        personDetails.profile_path,
+        'profile',
+        'profile-avatar',
+        imageConfig,
+      ),
+      department: personDetails.known_for_department?.trim() || undefined,
+    },
+    items,
+  };
+}
+
+export async function fetchPersonDetails(
+  apiKey: string,
+  params: {id?: number; name?: string; lang: TmdbLang},
+): Promise<TmdbPersonFullDetails> {
+  const imageConfig = await fetchTmdbImageConfiguration(apiKey);
+  const apiLang = LANG_MAP[params.lang];
+
+  let personId =
+    typeof params.id === 'number' && Number.isInteger(params.id) && params.id > 0
+      ? params.id
+      : 0;
+  let fallbackName = (params.name || '').trim();
+
+  if (!personId && fallbackName) {
+    const searchData = await fetchTmdbJson<{
+      results?: Array<{id?: number; name?: string}>;
+    }>(
+      '/search/person',
+      {
+        query: fallbackName,
+        language: apiLang,
+        include_adult: 'false',
+        page: '1',
+      },
+      apiKey,
+    );
+    const exactMatch =
+      (searchData.results ?? []).find(
+        (r) => r.name?.trim().toLowerCase() === fallbackName.toLowerCase(),
+      ) ?? searchData.results?.[0];
+    if (exactMatch?.id && Number.isInteger(exactMatch.id)) {
+      personId = exactMatch.id;
+      fallbackName = exactMatch.name?.trim() || fallbackName;
+    }
+  }
+
+  if (!personId) {
+    return {configured: true, knownFor: [], images: []};
+  }
+
+  const [personDetails, combinedCredits, imagesPayload] = await Promise.all([
+    fetchTmdbJson<{
+      id?: number;
+      name?: string;
+      biography?: string;
+      birthday?: string | null;
+      deathday?: string | null;
+      place_of_birth?: string | null;
+      known_for_department?: string;
+      profile_path?: string | null;
+    }>(`/person/${personId}`, {language: apiLang}, apiKey),
+    fetchTmdbJson<{
+      cast?: Array<TmdbRawItem & {popularity?: number; vote_count?: number}>;
+      crew?: Array<TmdbRawItem & {popularity?: number; vote_count?: number}>;
+    }>(`/person/${personId}/combined_credits`, {language: apiLang}, apiKey).catch(() => ({
+      cast: [] as Array<TmdbRawItem & {popularity?: number; vote_count?: number}>,
+      crew: [] as Array<TmdbRawItem & {popularity?: number; vote_count?: number}>,
+    })),
+    fetchTmdbJson<{
+      profiles?: Array<{
+        file_path?: string | null;
+        aspect_ratio?: number;
+        width?: number;
+        height?: number;
+      }>;
+    }>(`/person/${personId}/images`, {}, apiKey).catch(() => ({
+      profiles: [] as Array<{
+        file_path?: string | null;
+        aspect_ratio?: number;
+        width?: number;
+        height?: number;
+      }>,
+    })),
+  ]);
+
+  let biography = (personDetails.biography || '').trim();
+  if (!biography && params.lang !== 'en') {
+    try {
+      const enPerson = await fetchTmdbJson<{biography?: string}>(
+        `/person/${personId}`,
+        {language: 'en-US'},
+        apiKey,
+      );
+      biography = (enPerson.biography || '').trim();
+    } catch {
+      // Keep empty biography if English fallback fails
+    }
+  }
+
+  const seenCredits = new Set<string>();
+  const scoredCredits: Array<{item: TmdbMappedItem; score: number}> = [];
+  const ingestCredit = (
+    raw: TmdbRawItem & {popularity?: number; vote_count?: number},
+    bonus: number,
+  ) => {
+    if (raw.media_type !== 'movie' && raw.media_type !== 'tv') return;
+    const mapped = mapRawItem(raw, 1, raw.media_type, params.lang, imageConfig);
+    if (!mapped || seenCredits.has(mapped.id)) return;
+    seenCredits.add(mapped.id);
+    const popularity =
+      typeof raw.popularity === 'number' && Number.isFinite(raw.popularity) ? raw.popularity : 0;
+    const voteCount =
+      typeof raw.vote_count === 'number' && Number.isFinite(raw.vote_count) ? raw.vote_count : 0;
+    scoredCredits.push({
+      item: mapped,
+      score: popularity * 1.4 + Math.min(voteCount, 12000) * 0.02 + bonus,
+    });
+  };
+
+  for (const raw of combinedCredits.cast ?? []) ingestCredit(raw, 15);
+  for (const raw of combinedCredits.crew ?? []) ingestCredit(raw, 5);
+
+  const knownFor = scoredCredits
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 20)
+    .map((entry, idx) => ({...entry.item, rank: idx + 1}));
+
+  const secureBase = imageConfig.secureBaseUrl || 'https://image.tmdb.org/t/p/';
+  const images: TmdbPersonImageItem[] = (imagesPayload.profiles ?? [])
+    .filter((img): img is typeof img & {file_path: string} => Boolean(img.file_path?.trim()))
+    .slice(0, 18)
+    .map((img) => ({
+      url: `${secureBase}original${img.file_path}`,
+      thumbUrl:
+        buildTmdbImageUrl(img.file_path, 'profile', 'profile-avatar', imageConfig) ||
+        `${secureBase}w185${img.file_path}`,
+      aspectRatio: img.aspect_ratio,
+      width: img.width,
+      height: img.height,
+    }));
+
+  return {
+    configured: true,
+    person: {
+      id: personId,
+      name: personDetails.name?.trim() || fallbackName,
+      biography: biography || undefined,
+      birthday: personDetails.birthday?.trim() || undefined,
+      deathday: personDetails.deathday?.trim() || undefined,
+      placeOfBirth: personDetails.place_of_birth?.trim() || undefined,
+      department: personDetails.known_for_department?.trim() || undefined,
+      profileUrl: buildTmdbImageUrl(
+        personDetails.profile_path,
+        'profile',
+        'profile-avatar',
+        imageConfig,
+      ),
+    },
+    knownFor,
+    images,
+  };
+}
+
 export async function fetchTitleDetails(
   apiKey: string,
   mediaType: 'movie' | 'tv',
@@ -861,7 +1163,7 @@ export async function fetchTitleDetails(
       genres?: Array<{id: number; name: string}>;
       vote_average?: number;
       tagline?: string;
-      created_by?: Array<{name?: string}>;
+      created_by?: Array<{id?: number; name?: string}>;
       production_companies?: Array<{name?: string}>;
       seasons?: Array<{
         season_number?: number;
@@ -883,8 +1185,8 @@ export async function fetchTitleDetails(
         }>;
       };
       credits?: {
-        cast?: Array<{name?: string; character?: string; profile_path?: string | null}>;
-        crew?: Array<{name?: string; job?: string; profile_path?: string | null}>;
+        cast?: Array<{id?: number; name?: string; character?: string; profile_path?: string | null}>;
+        crew?: Array<{id?: number; name?: string; job?: string; profile_path?: string | null}>;
       };
       images?: {
         logos?: TmdbLogoItem[];
@@ -916,19 +1218,20 @@ export async function fetchTitleDetails(
   let rating = '';
   if (mediaType === 'movie') {
     const regions = details.release_dates?.results ?? [];
-    const preferred =
-      regions.find((r) => r.iso_3166_1 === 'BR') ??
-      regions.find((r) => r.iso_3166_1 === 'US');
-    const cert = preferred?.release_dates?.find((d) => d.certification?.trim())?.certification?.trim();
+    const pickCert = (regionCode: string) =>
+      regions
+        .find((r) => r.iso_3166_1 === regionCode)
+        ?.release_dates?.find((d) => d.certification?.trim())
+        ?.certification?.trim() ?? '';
+    const cert = pickCert('BR') || pickCert('US');
     if (cert) {
       rating = /^\d+$/.test(cert) ? `${cert}+` : cert === 'L' ? 'Livre' : cert;
     }
   } else {
     const regions = details.content_ratings?.results ?? [];
-    const preferred =
-      regions.find((r) => r.iso_3166_1 === 'BR') ??
-      regions.find((r) => r.iso_3166_1 === 'US');
-    const cert = preferred?.rating?.trim();
+    const pickCert = (regionCode: string) =>
+      regions.find((r) => r.iso_3166_1 === regionCode && r.rating?.trim())?.rating?.trim() ?? '';
+    const cert = pickCert('BR') || pickCert('US');
     if (cert) {
       rating = /^\d+$/.test(cert) ? `${cert}+` : cert === 'L' ? 'Livre' : cert;
     }
@@ -1008,34 +1311,49 @@ export async function fetchTitleDetails(
   const trailerLanguage = trailer?.iso_639_1?.toLowerCase() || undefined;
 
   const rawCastList = (details.credits?.cast ?? []).filter(
-    (c): c is {name: string; character?: string; profile_path?: string | null} =>
+    (c): c is {id?: number; name: string; character?: string; profile_path?: string | null} =>
       Boolean(c.name?.trim()),
   );
   const cast = rawCastList.map((c) => c.name.trim()).slice(0, 8);
   const castProfiles: TmdbCastProfile[] = rawCastList.slice(0, 8).map((c) => ({
+    id: typeof c.id === 'number' && Number.isInteger(c.id) ? c.id : undefined,
     name: c.name.trim(),
     character: c.character?.trim() || undefined,
     profileUrl: buildTmdbImageUrl(c.profile_path, 'profile', 'profile-avatar', imageConfig),
   }));
 
-  const rawDirectors =
-    mediaType === 'tv' && Array.isArray(details.created_by) && details.created_by.length > 0
-      ? details.created_by.map((c) => c.name?.trim())
-      : (details.credits?.crew ?? [])
-          .filter((member) => member.job === 'Director')
-          .map((member) => member.name?.trim());
-  const directors = Array.from(
-    new Set(rawDirectors.filter((name): name is string => Boolean(name))),
-  ).slice(0, 4);
+  const dedupePeople = (list: Array<{id?: number; name?: string}>, limit: number): TmdbPersonRef[] => {
+    const seenNames = new Set<string>();
+    const out: TmdbPersonRef[] = [];
+    for (const entry of list) {
+      const name = entry.name?.trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (seenNames.has(key)) continue;
+      seenNames.add(key);
+      out.push({
+        id: typeof entry.id === 'number' && Number.isInteger(entry.id) ? entry.id : undefined,
+        name,
+      });
+      if (out.length >= limit) break;
+    }
+    return out;
+  };
 
-  const producers = Array.from(
-    new Set(
-      (details.credits?.crew ?? [])
-        .filter((member) => member.job === 'Producer' || member.job === 'Executive Producer')
-        .map((member) => member.name?.trim())
-        .filter((name): name is string => Boolean(name)),
+  const rawDirectorEntries =
+    mediaType === 'tv' && Array.isArray(details.created_by) && details.created_by.length > 0
+      ? details.created_by
+      : (details.credits?.crew ?? []).filter((member) => member.job === 'Director');
+  const directorProfiles = dedupePeople(rawDirectorEntries, 4);
+  const directors = directorProfiles.map((p) => p.name);
+
+  const producerProfiles = dedupePeople(
+    (details.credits?.crew ?? []).filter(
+      (member) => member.job === 'Producer' || member.job === 'Executive Producer',
     ),
-  ).slice(0, 6);
+    6,
+  );
+  const producers = producerProfiles.map((p) => p.name);
 
   const studios = Array.from(
     new Set(
@@ -1222,7 +1540,9 @@ export async function fetchTitleDetails(
     cast,
     castProfiles,
     directors,
+    directorProfiles,
     producers,
+    producerProfiles,
     studios,
     originalLanguage: details.original_language?.toUpperCase(),
     spokenLanguages,

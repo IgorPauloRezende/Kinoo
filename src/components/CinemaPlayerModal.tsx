@@ -26,6 +26,7 @@ import {
   type TmdbCastProfile,
   type TmdbDetailsPayload,
   type TmdbEpisodeItem,
+  type TmdbPersonRef,
 } from '../lib/tmdbClient';
 import {
   COMPLETION_THRESHOLD_PERCENT,
@@ -33,6 +34,7 @@ import {
   type WatchHistoryEntry,
   type WatchProgressUpdate,
 } from '../lib/watchHistory';
+import {InSceneXRayDrawer, type InSceneXRayDrawerHandle} from './InSceneXRayDrawer';
 import {TmdbImage} from './TmdbImage';
 
 export type CinemaPlayerMode = 'watch' | 'trailer';
@@ -48,6 +50,8 @@ interface CinemaPlayerModalProps {
   closeAria: string;
   watchEntry?: WatchHistoryEntry;
   onUpdateProgress?: (item: TrendingItem, update: WatchProgressUpdate) => void;
+  onSelectTitle?: (item: TrendingItem) => void;
+  onOpenPersonSearch?: (person: TmdbPersonRef) => void;
   onClose: () => void;
 }
 
@@ -168,6 +172,8 @@ export function CinemaPlayerModal({
   closeAria,
   watchEntry,
   onUpdateProgress,
+  onSelectTitle,
+  onOpenPersonSearch,
   onClose,
 }: CinemaPlayerModalProps) {
   const isTrailerMode = playbackMode === 'trailer';
@@ -201,6 +207,7 @@ export function CinemaPlayerModal({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [ytFallbackHost, setYtFallbackHost] = useState(false);
   const [ytIsPlaying, setYtIsPlaying] = useState(false);
+  const [ytReadyToShow, setYtReadyToShow] = useState(false);
 
   const [activeSeason, setActiveSeason] = useState<number>(watchEntry?.seasonNumber ?? 1);
   const [activeEpisode, setActiveEpisode] = useState<number>(watchEntry?.episodeNumber ?? 1);
@@ -245,6 +252,7 @@ export function CinemaPlayerModal({
   } | null>(null);
   const listeningPingRef = useRef<number[]>([]);
   const infoReceivedRef = useRef<boolean>(false);
+  const xrayHandleRef = useRef<InSceneXRayDrawerHandle | null>(null);
 
   const currentTimeRef = useRef<number>(initialTimeSec);
   const durationRef = useRef<number>(initialDurationSec);
@@ -290,6 +298,7 @@ export function CinemaPlayerModal({
     setEpisodesOpen(false);
     setCastDrawerOpen(false);
     setYtIsPlaying(false);
+    setYtReadyToShow(false);
     onClose();
   }, [persistSnapshot, setPipState, onClose]);
 
@@ -353,6 +362,7 @@ export function CinemaPlayerModal({
       setCastDrawerOpen(false);
       setYtFallbackHost(false);
       setYtIsPlaying(false);
+      setYtReadyToShow(false);
       setDetails(null);
       setSeasonEpisodes([]);
       infoReceivedRef.current = false;
@@ -728,6 +738,9 @@ export function CinemaPlayerModal({
         } else if (episodesOpen) {
           setEpisodesOpen(false);
         } else if (castDrawerOpen) {
+          if (xrayHandleRef.current?.handleBack()) {
+            return;
+          }
           setCastDrawerOpen(false);
         } else {
           handleClosePlayer();
@@ -815,9 +828,13 @@ export function CinemaPlayerModal({
             setIsPaused(true);
           } else if (parsed.info === 0) {
             setYtIsPlaying(false);
+            setYtReadyToShow(false);
             if (isTrailerMode) {
               setIsPaused(true);
               setCurrentTimeSec(durationRef.current);
+            } else {
+              sendCommand('seekTo', [0, true]);
+              sendCommand('playVideo');
             }
           }
           return;
@@ -839,9 +856,13 @@ export function CinemaPlayerModal({
               setIsPaused(true);
             } else if (info.playerState === 0) {
               setYtIsPlaying(false);
+              setYtReadyToShow(false);
               if (isTrailerMode) {
                 setIsPaused(true);
                 setCurrentTimeSec(durationRef.current);
+              } else {
+                sendCommand('seekTo', [0, true]);
+                sendCommand('playVideo');
               }
             }
           }
@@ -878,7 +899,7 @@ export function CinemaPlayerModal({
       listeningPingRef.current.forEach((id) => window.clearTimeout(id));
       listeningPingRef.current = [];
     };
-  }, [item, isTrailerMode, isScrubbing, ytFallbackHost]);
+  }, [item, isTrailerMode, isScrubbing, ytFallbackHost, sendCommand]);
 
   const title = details?.title ?? item?.title ?? '';
   const trailerKey = details?.trailerKey;
@@ -887,8 +908,20 @@ export function CinemaPlayerModal({
   // Reset iframe readiness when switching trailerKey (e.g. changing language)
   useEffect(() => {
     setYtIsPlaying(false);
+    setYtReadyToShow(false);
     infoReceivedRef.current = false;
   }, [trailerKey]);
+
+  // Delay revealing the iframe slightly after playback starts so YouTube's
+  // transient startup icons never flash. Keep it latched visible once revealed
+  // so pausing freezes on the exact video scene instead of fading to the cover.
+  useEffect(() => {
+    if (!ytIsPlaying || ytReadyToShow) return;
+    const timer = window.setTimeout(() => {
+      setYtReadyToShow(true);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [ytIsPlaying, ytReadyToShow]);
 
   const currentEpisodeMeta = useMemo(
     () => seasonEpisodes.find((ep) => ep.episodeNumber === activeEpisode),
@@ -938,6 +971,41 @@ export function CinemaPlayerModal({
 
   const leadCast = castProfiles[0] ?? null;
 
+  const crewProfiles: Array<TmdbPersonRef & {roleLabel?: string}> = useMemo(() => {
+    const dirLabel =
+      language === 'pt' ? 'Direção' : language === 'es' ? 'Dirección' : 'Direction';
+    const prodLabel =
+      language === 'pt' ? 'Produção' : language === 'es' ? 'Producción' : 'Production';
+    const result: Array<TmdbPersonRef & {roleLabel?: string}> = [];
+    const seen = new Set<string>();
+
+    const pushPerson = (person: TmdbPersonRef, roleLabel: string) => {
+      const key = person.id ? `id:${person.id}` : `name:${person.name.trim().toLowerCase()}`;
+      if (!person.name.trim() || seen.has(key)) return;
+      seen.add(key);
+      result.push({...person, roleLabel});
+    };
+
+    const directors =
+      details?.directorProfiles && details.directorProfiles.length > 0
+        ? details.directorProfiles
+        : (details?.directors ?? []).map((name) => ({name}));
+    const producers =
+      details?.producerProfiles && details.producerProfiles.length > 0
+        ? details.producerProfiles
+        : (details?.producers ?? []).map((name) => ({name}));
+
+    for (const d of directors) pushPerson(d, dirLabel);
+    for (const p of producers) pushPerson(p, prodLabel);
+    return result;
+  }, [
+    details?.directorProfiles,
+    details?.directors,
+    details?.producerProfiles,
+    details?.producers,
+    language,
+  ]);
+
   const heroImage =
     (!isTrailerMode && (currentEpisodeMeta?.stillUrl || currentEpisodeMeta?.stillThumbUrl)) ||
     details?.backdrop ||
@@ -961,10 +1029,11 @@ export function CinemaPlayerModal({
     ? `&origin=${encodeURIComponent(window.location.origin)}`
     : '';
   const ytHost = ytFallbackHost ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
-  const loopParam = !isTrailerMode && trailerKey ? `&loop=1&playlist=${trailerKey}` : '';
   const ytLang = language === 'pt' ? 'pt-BR' : language;
+  // Omit &loop=1&playlist=... so YouTube never enters playlist mode and shows
+  // its 3 center buttons (prev | pause | next). Looping is handled cleanly via seekTo(0).
   const trailerSrc = trailerKey
-    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&fs=0&cc_load_policy=0&hl=${language}&cc_lang_pref=${ytLang}&enablejsapi=1${loopParam}${originParam}`
+    ? `${ytHost}/embed/${trailerKey}?autoplay=1&controls=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&disablekb=1&fs=0&cc_load_policy=0&hl=${language}&cc_lang_pref=${ytLang}&enablejsapi=1${originParam}`
     : '';
 
   const safeDuration = Math.max(15, durationSec);
@@ -1089,7 +1158,7 @@ export function CinemaPlayerModal({
                   : 'relative overflow-hidden bg-black portrait:w-full portrait:aspect-video portrait:max-h-full landscape:h-[56.25vw] landscape:min-h-full landscape:w-[177.78vh] landscape:min-w-full landscape:shrink-0'
               }
             >
-              {/* Crisp base backdrop/still: visible while loading, paused, or ended so YouTube's 3-icon pause screen never appears */}
+              {/* Crisp base backdrop/still: visible while loading or after ending; stays behind the live frozen frame when paused */}
               <TmdbImage
                 priority
                 src={heroImage}
@@ -1145,11 +1214,13 @@ export function CinemaPlayerModal({
                   }}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   allowFullScreen
-                  className={`pointer-events-none absolute inset-x-0 border-0 transition-opacity duration-200 ${
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 border-0 transition-opacity duration-300 ${
                     isPip
                       ? '-top-[72px] h-[calc(100%+144px)] w-full'
                       : '-top-[104px] h-[calc(100%+208px)] w-full'
-                  } ${ytIsPlaying && !isPaused ? 'opacity-100' : 'opacity-0'}`}
+                  } ${ytReadyToShow ? 'opacity-100' : 'opacity-0'}`}
                 />
               )}
             </div>
@@ -1713,50 +1784,9 @@ export function CinemaPlayerModal({
                     : 'opacity-0 pointer-events-none'
                 }`}
               >
-                {/* "Em cena" Cast Bar & Expandable Drawer (Prime Video X-Ray style adapted to Kinoo) */}
+                {/* "Em cena" Trigger Chip (opens Prime Video-inspired X-Ray side drawer) */}
                 {castProfiles.length > 0 && !episodesOpen && (
                   <div className="relative flex flex-col items-start gap-2.5">
-                    <AnimatePresence>
-                      {castDrawerOpen && (
-                        <motion.div
-                          initial={{opacity: 0, y: 10}}
-                          animate={{opacity: 1, y: 0}}
-                          exit={{opacity: 0, y: 8}}
-                          transition={{duration: 0.16}}
-                          className="mb-1 flex max-w-full gap-2.5 overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-2.5 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                        >
-                          {castProfiles.slice(0, 8).map((person, idx) => (
-                            <div
-                              key={`${person.name}-${idx}`}
-                              className="flex shrink-0 items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 pr-3.5"
-                            >
-                              {person.profileUrl ? (
-                                <img
-                                  src={person.profileUrl}
-                                  alt={person.name}
-                                  className="h-10 w-10 rounded-full object-cover object-top bg-white/10"
-                                />
-                              ) : (
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/75">
-                                  {person.name.charAt(0)}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <p className="max-w-[140px] truncate text-xs font-bold text-white">
-                                  {person.name}
-                                </p>
-                                {person.character && (
-                                  <p className="max-w-[140px] truncate text-[11px] text-white/60">
-                                    {person.character}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
                     {leadCast && (
                       <div className="flex items-center gap-2">
                         <button
@@ -2040,6 +2070,31 @@ export function CinemaPlayerModal({
                   )}
                 </AnimatePresence>
               </div>
+
+              <InSceneXRayDrawer
+                open={castDrawerOpen && !episodesOpen}
+                language={language}
+                castProfiles={castProfiles}
+                crewProfiles={crewProfiles}
+                onClose={() => setCastDrawerOpen(false)}
+                handleRef={xrayHandleRef}
+                onSelectTitle={
+                  onSelectTitle
+                    ? (selected) => {
+                        handleClosePlayer();
+                        onSelectTitle(selected);
+                      }
+                    : undefined
+                }
+                onOpenPersonSearch={
+                  onOpenPersonSearch
+                    ? (person) => {
+                        handleClosePlayer();
+                        onOpenPersonSearch(person);
+                      }
+                    : undefined
+                }
+              />
             </>
           )}
         </motion.div>
