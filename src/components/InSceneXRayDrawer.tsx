@@ -783,6 +783,7 @@ export function InSceneXRayDrawer({
                             onOpenPersonSearch({
                               id: activeDetails?.person?.id ?? activePerson.id,
                               name: activeDetails?.person?.name ?? activePerson.name,
+                              profileUrl: activeDetails?.person?.profileUrl || activePerson.profileUrl,
                             })
                           }
                           className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-black transition-colors hover:bg-white/90 cursor-pointer"
@@ -801,6 +802,7 @@ export function InSceneXRayDrawer({
                             onOpenPersonSearch({
                               id: activeDetails?.person?.id ?? activePerson.id,
                               name: activeDetails?.person?.name ?? activePerson.name,
+                              profileUrl: activeDetails?.person?.profileUrl || activePerson.profileUrl,
                             })
                           }
                           className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-white/[0.12] cursor-pointer"

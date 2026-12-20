@@ -131,6 +131,7 @@ async function startServer() {
   const personCreditsCache = new Map<string, CacheEntry<TmdbPersonCreditsResult>>();
   const personDetailsCache = new Map<string, CacheEntry<TmdbPersonFullDetails>>();
   const detailsCache = new Map<string, CacheEntry<TmdbTitleDetails>>();
+  const ytCaptionsCache = new Map<string, CacheEntry<boolean>>();
   const seasonCache = new Map<string, CacheEntry<TmdbSeasonPayload>>();
   const personalizedCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
   const becauseWatchedCache = new Map<string, CacheEntry<PaginatedShelfResult>>();
@@ -144,12 +145,46 @@ async function startServer() {
   const personCreditsInFlight = new Map<string, Promise<TmdbPersonCreditsResult>>();
   const personDetailsInFlight = new Map<string, Promise<TmdbPersonFullDetails>>();
   const detailsInFlight = new Map<string, Promise<TmdbTitleDetails>>();
+  const ytCaptionsInFlight = new Map<string, Promise<boolean | undefined>>();
   const seasonInFlight = new Map<string, Promise<TmdbSeasonPayload>>();
   const personalizedInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const becauseWatchedInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const seriesCategoryInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const movieCategoryInFlight = new Map<string, Promise<PaginatedShelfResult>>();
   const specialCategoryInFlight = new Map<string, Promise<SpecialCategoryResult>>();
+
+  const checkYouTubeCaptions = async (videoId: string): Promise<boolean | undefined> => {
+    const ytApiKey = process.env.YOUTUBE_API_KEY?.trim();
+    if (!ytApiKey || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return undefined;
+
+    const cached = getCachedValue(ytCaptionsCache, videoId);
+    if (typeof cached === 'boolean') return cached;
+
+    return coalesceInFlight(ytCaptionsInFlight, videoId, async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3000);
+      try {
+        const url = new URL('https://www.googleapis.com/youtube/v3/videos');
+        url.searchParams.set('part', 'contentDetails');
+        url.searchParams.set('id', videoId);
+        url.searchParams.set('key', ytApiKey);
+        const response = await fetch(url.toString(), {signal: controller.signal});
+        if (!response.ok) return undefined;
+        const data = (await response.json()) as {
+          items?: Array<{contentDetails?: {caption?: string}}>;
+        };
+        const rawCaption = data.items?.[0]?.contentDetails?.caption;
+        if (rawCaption !== 'true' && rawCaption !== 'false') return undefined;
+        const hasCaptions = rawCaption === 'true';
+        setBoundedCache(ytCaptionsCache, videoId, hasCaptions, 60 * 60 * 1000, 300);
+        return hasCaptions;
+      } catch {
+        return undefined;
+      } finally {
+        clearTimeout(timeout);
+      }
+    });
+  };
 
   app.get('/api/tmdb/configuration', async (_req: Request, res: Response) => {
     const apiKey = getApiKey();
@@ -379,6 +414,12 @@ async function startServer() {
     try {
       const payload = await coalesceInFlight(detailsInFlight, cacheKey, async () => {
         const result = await fetchTitleDetails(apiKey, rawMediaType, rawId, lang);
+        if (result.trailerKey) {
+          const verifiedCaptions = await checkYouTubeCaptions(result.trailerKey);
+          if (typeof verifiedCaptions === 'boolean') {
+            result.hasCaptions = verifiedCaptions;
+          }
+        }
         setBoundedCache(detailsCache, cacheKey, result, 10 * 60 * 1000, 200);
         return result;
       });

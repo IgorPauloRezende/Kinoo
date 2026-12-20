@@ -53,7 +53,7 @@ import {
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {CINEMA_EASE, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion';
-import {KinooCardMark, KinooScrollLogo} from './KinooWordmark';
+import {KinooCardMark, KinooScrollLogo, KinooWordmark} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
 import {MobileBottomSheet} from './MobileBottomSheet';
 import {PrimeRatingBadge} from './PrimeRatingBadge';
@@ -1237,6 +1237,7 @@ export function CatalogScreen({
   const [searchResults, setSearchResults] = useState<TrendingItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [personCredits, setPersonCredits] = useState<TmdbPersonCreditsPayload | null>(null);
+  const [personAvatarErrorIdx, setPersonAvatarErrorIdx] = useState(0);
   const [isLoadingPerson, setIsLoadingPerson] = useState(false);
   const [personFilter, setPersonFilter] = useState<PersonMediaFilter>('all');
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -1251,6 +1252,7 @@ export function CatalogScreen({
   const categoriesMobileSheetRef = useRef<HTMLDivElement | null>(null);
   const detailsCacheRef = useRef<Record<string, TmdbDetailsPayload>>({});
   const heroTouchStartXRef = useRef<number | null>(null);
+  const heroDidSwipeRef = useRef(false);
 
   useMobileScrollLock(categoriesOpen);
 
@@ -1459,6 +1461,7 @@ export function CatalogScreen({
     const controller = new AbortController();
     let cancelled = false;
     setPersonFilter('all');
+    setPersonAvatarErrorIdx(0);
     setIsLoadingPerson(true);
 
     fetchTmdbPersonCredits(selectedPerson, language, controller.signal)
@@ -2212,16 +2215,28 @@ export function CatalogScreen({
             <div className="mb-5 sm:mb-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-full border border-white/15 bg-[#141416] flex items-center justify-center">
-                  {personCredits?.person?.profileUrl ? (
-                    <img
-                      src={personCredits.person.profileUrl}
-                      alt={personCredits.person.name || selectedPerson.name}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-top"
-                    />
-                  ) : (
-                    <User className="h-7 w-7 text-white/50" />
-                  )}
+                  {(() => {
+                    const avatarCandidates = Array.from(
+                      new Set(
+                        [personCredits?.person?.profileUrl, selectedPerson.profileUrl].filter(
+                          (u): u is string => Boolean(u),
+                        ),
+                      ),
+                    );
+                    const activeAvatar = avatarCandidates[personAvatarErrorIdx];
+                    return activeAvatar ? (
+                      <img
+                        key={activeAvatar}
+                        src={activeAvatar}
+                        alt={personCredits?.person?.name || selectedPerson.name}
+                        referrerPolicy="no-referrer"
+                        onError={() => setPersonAvatarErrorIdx((prev) => prev + 1)}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      <User className="h-7 w-7 text-white/50" />
+                    );
+                  })()}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs sm:text-[13px] font-medium text-white/60">
@@ -2379,6 +2394,7 @@ export function CatalogScreen({
                   onMouseLeave={() => setHeroPaused(false)}
                   onTouchStart={(e) => {
                     heroTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+                    heroDidSwipeRef.current = false;
                     setHeroPaused(true);
                   }}
                   onTouchEnd={(e) => {
@@ -2389,6 +2405,7 @@ export function CatalogScreen({
                     const endX = e.changedTouches[0]?.clientX ?? startX;
                     const deltaX = endX - startX;
                     if (Math.abs(deltaX) < 42) return;
+                    heroDidSwipeRef.current = true;
                     if (deltaX < 0) {
                       setFeaturedIndex((prev) => (prev + 1) % spotlightPool.length);
                     } else {
@@ -2397,41 +2414,57 @@ export function CatalogScreen({
                       );
                     }
                   }}
-                  className="relative flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-5 pt-8 sm:pb-11 sm:pt-10 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
+                  className="group/hero relative flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-5 pt-8 sm:pb-11 sm:pt-10 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
                 >
-                  <AnimatePresence mode="sync">
-                    {heroBackdrop ? (
-                      <motion.img
-                        key={`${activeFeatured.id}-${heroBackdrop}`}
-                        src={heroBackdrop}
-                        srcSet={heroBackdropSrcSet}
-                        sizes={heroBackdropSrcSet ? '(max-width: 640px) 100vw, 1440px' : undefined}
-                        alt={heroTitle}
-                        loading="eager"
-                        decoding="async"
-                        fetchPriority="high"
-                        referrerPolicy="no-referrer"
-                        onError={() => setHeroBackdropErrorIdx((prev) => prev + 1)}
-                        initial={{opacity: 0, scale: 1.03}}
-                        animate={{opacity: 1, scale: 1}}
-                        exit={{opacity: 0}}
-                        transition={{duration: 0.9, ease: [0.22, 1, 0.36, 1]}}
-                        className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
-                      />
-                    ) : null}
-                  </AnimatePresence>
+                  <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/hero:scale-[1.02]">
+                    <AnimatePresence mode="sync">
+                      {heroBackdrop ? (
+                        <motion.img
+                          key={`${activeFeatured.id}-${heroBackdrop}`}
+                          src={heroBackdrop}
+                          srcSet={heroBackdropSrcSet}
+                          sizes={heroBackdropSrcSet ? '(max-width: 640px) 100vw, 1440px' : undefined}
+                          alt={heroTitle}
+                          loading="eager"
+                          decoding="async"
+                          fetchPriority="high"
+                          referrerPolicy="no-referrer"
+                          onError={() => setHeroBackdropErrorIdx((prev) => prev + 1)}
+                          initial={{opacity: 0, scale: 1.03}}
+                          animate={{opacity: 1, scale: 1}}
+                          exit={{opacity: 0}}
+                          transition={{duration: 0.9, ease: [0.22, 1, 0.36, 1]}}
+                          className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
+                        />
+                      ) : null}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Full-banner click target opening title details (sits behind foreground buttons & indicators) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (heroDidSwipeRef.current) {
+                        heroDidSwipeRef.current = false;
+                        return;
+                      }
+                      onSelectTitle(activeFeatured);
+                    }}
+                    aria-label={heroTitle}
+                    className="absolute inset-0 z-[1] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+                  />
 
                   {/* Soft bottom-left + bottom portrait contrast scrims preserving vivid photography */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 via-42% to-transparent"
+                    className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-black/80 via-black/35 via-42% to-transparent"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-45% sm:from-black/75 sm:via-black/25 sm:via-36% to-transparent"
+                    className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black/90 via-black/45 via-45% sm:from-black/75 sm:via-black/25 sm:via-36% to-transparent"
                   />
 
-                  <div className="relative z-10 flex w-full flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-6 px-4 sm:px-10 md:px-12">
+                  <div className="pointer-events-none relative z-10 flex w-full flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-6 px-4 sm:px-10 md:px-12">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={activeFeatured.id}
@@ -2441,14 +2474,14 @@ export function CatalogScreen({
                         transition={{duration: 0.62, ease: CINEMA_EASE}}
                         className="w-full max-w-xl"
                       >
-                        <motion.p
+                        <motion.div
                           initial={{opacity: 0, y: 14}}
                           animate={{opacity: 1, y: 0}}
                           transition={{duration: 0.5, delay: 0.04, ease: CINEMA_EASE}}
-                          className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.2em] uppercase text-white/75 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+                          className="inline-flex items-center"
                         >
-                          {copy.featuredEyebrow}
-                        </motion.p>
+                          <KinooWordmark className="h-5 sm:h-6 w-auto drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]" />
+                        </motion.div>
 
                         <h1 className="sr-only">{heroTitle}</h1>
 
@@ -2534,7 +2567,7 @@ export function CatalogScreen({
                           initial={{opacity: 0, y: 18}}
                           animate={{opacity: 1, y: 0}}
                           transition={{duration: 0.6, delay: 0.32, ease: CINEMA_EASE}}
-                          className="mt-4 sm:mt-5 flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3"
+                          className="pointer-events-auto mt-4 sm:mt-5 flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3"
                         >
                           <button
                             type="button"
@@ -2577,7 +2610,7 @@ export function CatalogScreen({
 
                     {/* Minimal slide indicators (visible on mobile and desktop) */}
                     {spotlightPool.length > 1 && (
-                      <div className="flex items-center justify-center sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0 sm:pb-1">
+                      <div className="pointer-events-auto flex items-center justify-center sm:justify-end gap-1.5 shrink-0 pt-1 sm:pt-0 sm:pb-1">
                         {spotlightPool.map((spot, idx) => {
                           const isCurrent = idx === safeFeaturedIndex;
                           return (

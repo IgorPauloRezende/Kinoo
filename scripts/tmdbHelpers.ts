@@ -178,6 +178,7 @@ export interface TmdbSeasonPayload {
 export interface TmdbPersonRef {
   id?: number;
   name: string;
+  profileUrl?: string;
 }
 
 export interface TmdbCastProfile {
@@ -241,6 +242,7 @@ export interface TmdbTitleDetails {
   titleLogo?: string;
   trailerKey?: string;
   trailerLanguage?: string;
+  hasCaptions?: boolean;
   cast: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];
@@ -880,6 +882,7 @@ export async function fetchPersonCredits(
       ? params.id
       : 0;
   let fallbackName = (params.name || '').trim();
+  let fallbackProfilePath: string | null = null;
 
   if (!personId && fallbackName) {
     const searchData = await fetchTmdbJson<{
@@ -901,6 +904,7 @@ export async function fetchPersonCredits(
     if (exactMatch?.id && Number.isInteger(exactMatch.id)) {
       personId = exactMatch.id;
       fallbackName = exactMatch.name?.trim() || fallbackName;
+      fallbackProfilePath = exactMatch.profile_path ?? null;
     }
   }
 
@@ -957,13 +961,21 @@ export async function fetchPersonCredits(
   const topWithLogos = await enrichItemsWithTitleLogos(apiKey, ordered.slice(0, 18), params.lang, imageConfig);
   const items = [...topWithLogos, ...ordered.slice(18)];
 
+  let resolvedProfilePath = personDetails.profile_path || fallbackProfilePath;
+  if (!resolvedProfilePath) {
+    const imagesData = await fetchTmdbJson<{
+      profiles?: Array<{file_path?: string | null}>;
+    }>(`/person/${personId}/images`, {}, apiKey).catch(() => ({profiles: []}));
+    resolvedProfilePath = imagesData.profiles?.find((img) => Boolean(img.file_path))?.file_path ?? null;
+  }
+
   return {
     configured: true,
     person: {
       id: personId,
       name: personDetails.name?.trim() || fallbackName,
       profileUrl: buildTmdbImageUrl(
-        personDetails.profile_path,
+        resolvedProfilePath,
         'profile',
         'profile-avatar',
         imageConfig,
@@ -1163,7 +1175,7 @@ export async function fetchTitleDetails(
       genres?: Array<{id: number; name: string}>;
       vote_average?: number;
       tagline?: string;
-      created_by?: Array<{id?: number; name?: string}>;
+      created_by?: Array<{id?: number; name?: string; profile_path?: string | null}>;
       production_companies?: Array<{name?: string}>;
       seasons?: Array<{
         season_number?: number;
@@ -1322,7 +1334,10 @@ export async function fetchTitleDetails(
     profileUrl: buildTmdbImageUrl(c.profile_path, 'profile', 'profile-avatar', imageConfig),
   }));
 
-  const dedupePeople = (list: Array<{id?: number; name?: string}>, limit: number): TmdbPersonRef[] => {
+  const dedupePeople = (
+    list: Array<{id?: number; name?: string; profile_path?: string | null}>,
+    limit: number,
+  ): TmdbPersonRef[] => {
     const seenNames = new Set<string>();
     const out: TmdbPersonRef[] = [];
     for (const entry of list) {
@@ -1334,6 +1349,7 @@ export async function fetchTitleDetails(
       out.push({
         id: typeof entry.id === 'number' && Number.isInteger(entry.id) ? entry.id : undefined,
         name,
+        profileUrl: buildTmdbImageUrl(entry.profile_path, 'profile', 'profile-avatar', imageConfig),
       });
       if (out.length >= limit) break;
     }

@@ -35,6 +35,7 @@ export interface TmdbSeasonPayload {
 export interface TmdbPersonRef {
   id?: number;
   name: string;
+  profileUrl?: string;
 }
 
 export interface TmdbCastProfile {
@@ -98,6 +99,7 @@ export interface TmdbDetailsPayload {
   titleLogo?: string;
   trailerKey?: string;
   trailerLanguage?: string;
+  hasCaptions?: boolean;
   cast?: string[];
   castProfiles?: TmdbCastProfile[];
   directors?: string[];

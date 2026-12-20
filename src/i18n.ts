@@ -467,6 +467,8 @@ export interface Translations {
       durationHeading: string;
       episodesTotalHeading: string;
       ratingHeading: string;
+      xrayBadgeLabel: string;
+      captionsBadgeLabel: string;
       statusHeading: string;
       originHeading: string;
       originalLanguageHeading: string;
@@ -968,6 +970,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         durationHeading: 'Duração',
         episodesTotalHeading: 'Episódios',
         ratingHeading: 'Classificação indicativa',
+        xrayBadgeLabel: 'Em cena disponível',
+        captionsBadgeLabel: 'Legendas (CC) disponíveis no player',
         statusHeading: 'Situação',
         originHeading: 'País de origem',
         originalLanguageHeading: 'Idioma original',
@@ -1457,6 +1461,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         durationHeading: 'Runtime',
         episodesTotalHeading: 'Episodes',
         ratingHeading: 'Age rating',
+        xrayBadgeLabel: 'X-Ray available',
+        captionsBadgeLabel: 'Closed captions (CC) available in player',
         statusHeading: 'Status',
         originHeading: 'Country of origin',
         originalLanguageHeading: 'Original language',
@@ -1946,6 +1952,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         durationHeading: 'Duración',
         episodesTotalHeading: 'Episodios',
         ratingHeading: 'Clasificación por edad',
+        xrayBadgeLabel: 'En escena disponible',
+        captionsBadgeLabel: 'Subtítulos (CC) disponibles en el reproductor',
         statusHeading: 'Estado',
         originHeading: 'País de origen',
         originalLanguageHeading: 'Idioma original',

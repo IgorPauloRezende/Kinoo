@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Bookmark,
+  Captions,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -16,6 +17,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   X,
+  Zap,
 } from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -388,7 +390,7 @@ export function TitleDetailsPage({
   const producersList = details?.producers ?? [];
   const castRefs: TmdbPersonRef[] =
     details?.castProfiles && details.castProfiles.length > 0
-      ? details.castProfiles.map((p) => ({id: p.id, name: p.name}))
+      ? details.castProfiles.map((p) => ({id: p.id, name: p.name, profileUrl: p.profileUrl}))
       : castList.map((name) => ({name}));
   const directorRefs: TmdbPersonRef[] =
     details?.directorProfiles && details.directorProfiles.length > 0
@@ -961,7 +963,7 @@ export function TitleDetailsPage({
               className="flex w-full flex-col lg:w-[316px] shrink-0"
             >
               {/* Circular Icon Toolbar (under CTAs on mobile matching reference, above primary CTA on sm+) */}
-              <div className="order-3 sm:order-1 mt-4 sm:mt-0 flex items-center justify-start gap-3 sm:gap-2.5">
+              <div className="order-3 sm:order-1 mt-4 sm:mt-0 relative z-20 flex items-center justify-start gap-3 sm:gap-2.5">
                 <div className="relative group/btn">
                   <button
                     type="button"
@@ -977,7 +979,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {inList ? copy.inListTooltip : copy.listTooltip}
                   </span>
@@ -995,7 +997,7 @@ export function TitleDetailsPage({
                     </button>
                     <span
                       role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                     >
                       {dp.trailerTooltip}
                     </span>
@@ -1025,7 +1027,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.likeTooltip}
                   </span>
@@ -1054,7 +1056,7 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 top-full mt-1.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
                   >
                     {dp.dislikeTooltip}
                   </span>
@@ -1071,10 +1073,10 @@ export function TitleDetailsPage({
                   </button>
                   <span
                     role="tooltip"
-                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 top-full mt-1.5 z-30 sm:-translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 bottom-full mb-2 z-30 sm:-translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       copiedFeedback
                         ? 'opacity-100 translate-y-0'
-                        : 'hidden sm:block opacity-0 translate-y-0.5 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
+                        : 'hidden sm:block opacity-0 translate-y-1 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
                     }`}
                   >
                     {copiedFeedback ? dp.copiedNotice : dp.shareTooltip}
@@ -1121,7 +1123,7 @@ export function TitleDetailsPage({
                 <button
                   type="button"
                   onClick={() => onPlayTrailer(item)}
-                  className="order-2 sm:order-3 mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.1] px-4 py-3 text-left text-[13px] font-semibold text-white/95 backdrop-blur-md transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.16] cursor-pointer whitespace-nowrap"
+                  className="order-2 sm:order-3 isolate transform-gpu mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-[#1b1c22]/90 px-4 py-3 text-left text-[13px] font-semibold text-white/95 transition-colors duration-150 hover:border-white/30 hover:bg-[#262830]/95 cursor-pointer whitespace-nowrap"
                 >
                   <span>{dp.trailerAction}</span>
                   <Clapperboard className="h-4 w-4 text-white/75 shrink-0" />
@@ -1154,9 +1156,9 @@ export function TitleDetailsPage({
                   </p>
                 )}
 
-                {(metadataParts.length > 0 || ratingText || genreParts.length > 0) && (
+                {(metadataParts.length > 0 || genreParts.length > 0) && (
                   <div className="mt-5 space-y-2.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]">
-                    {(metadataParts.length > 0 || ratingText) && (
+                    {metadataParts.length > 0 && (
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] sm:text-sm font-medium text-white/85 tabular-nums">
                         {metadataParts.map((part, idx) => {
                           const isScore = part.startsWith('TMDB ') || part.startsWith('IMDb ');
@@ -1176,17 +1178,6 @@ export function TitleDetailsPage({
                             </span>
                           );
                         })}
-
-                        {ratingText && (
-                          <span className="inline-flex items-center gap-2.5">
-                            {metadataParts.length > 0 && (
-                              <span aria-hidden="true" className="text-white/35">
-                                ·
-                              </span>
-                            )}
-                            <PrimeRatingBadge rating={ratingText} />
-                          </span>
-                        )}
                       </div>
                     )}
 
@@ -1222,7 +1213,7 @@ export function TitleDetailsPage({
                 )}
               </motion.div>
 
-              {(castRefs.length > 0 || directorRefs.length > 0) && (
+              {(castRefs.length > 0 || directorRefs.length > 0 || ratingText || details?.hasCaptions === true) && (
                 <motion.div
                   initial={{opacity: 0, y: 26}}
                   animate={{opacity: 1, y: 0}}
@@ -1277,6 +1268,30 @@ export function TitleDetailsPage({
                           </span>
                         ))}
                       </p>
+                    </div>
+                  )}
+
+                  {(ratingText || castRefs.length > 0 || details?.hasCaptions === true) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {ratingText && <PrimeRatingBadge rating={ratingText} />}
+
+                      {castRefs.length > 0 && (
+                        <span
+                          aria-label={dp.xrayBadgeLabel}
+                          className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
+                        >
+                          <Zap className="h-3.5 w-3.5 fill-current" strokeWidth={1.8} />
+                        </span>
+                      )}
+
+                      {details?.hasCaptions === true && (
+                        <span
+                          aria-label={dp.captionsBadgeLabel}
+                          className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
+                        >
+                          <Captions className="h-3.5 w-3.5" strokeWidth={2} />
+                        </span>
+                      )}
                     </div>
                   )}
                 </motion.div>
