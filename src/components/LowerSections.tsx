@@ -6,6 +6,7 @@ import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 import {CountryFlag} from './CountryFlag';
 import {KinooCardMark} from './KinooWordmark';
+import {PWAInstallButton} from './PWAInstallControls';
 import {TmdbImage} from './TmdbImage';
 
 interface LowerSectionsProps {
@@ -1082,61 +1083,65 @@ export function LowerSections({
             )}
           </AnimatePresence>
 
-          {/* Footer language selector */}
-          <div ref={footerLangRef} className="relative mt-8 inline-block">
-            <button
-              type="button"
-              onClick={() => setFooterLangOpen((prev) => !prev)}
-              aria-label={languageAria}
-              aria-expanded={footerLangOpen}
-              className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
-            >
-              <Languages className="h-4 w-4 text-white/80" />
-              <span>{currentLangLabel}</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 text-white/70 transition-transform duration-200 ${
-                  footerLangOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
+          {/* Footer language selector & mobile app install button */}
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div ref={footerLangRef} className="relative inline-block">
+              <button
+                type="button"
+                onClick={() => setFooterLangOpen((prev) => !prev)}
+                aria-label={languageAria}
+                aria-expanded={footerLangOpen}
+                className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
+              >
+                <Languages className="h-4 w-4 text-white/80" />
+                <span>{currentLangLabel}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-white/70 transition-transform duration-200 ${
+                    footerLangOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-            <AnimatePresence>
-              {footerLangOpen && (
-                <motion.div
-                  initial={{opacity: 0, y: 8, scale: 0.95}}
-                  animate={{opacity: 1, y: 0, scale: 1}}
-                  exit={{opacity: 0, y: 6, scale: 0.96}}
-                  transition={{type: 'spring', stiffness: 340, damping: 28}}
-                  style={{transformOrigin: 'bottom left'}}
-                  className="absolute bottom-full left-0 mb-2 w-44 overflow-hidden rounded-2xl border border-[#7c1216]/70 bg-[#080102]/95 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.88)] z-30"
-                >
-                  {LANGUAGE_OPTIONS.map((option) => {
-                    const selected = option.code === language;
-                    return (
-                      <button
-                        key={option.code}
-                        type="button"
-                        onClick={() => {
-                          onChangeLanguage(option.code);
-                          setFooterLangOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-[#E50914]/20 font-medium text-white'
-                            : 'text-white/75 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <CountryFlag code={option.code} className="h-3.5 w-5" />
-                          <span>{option.label}</span>
-                        </span>
-                        {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" />}
-                      </button>
-                    );
-                  })}
-                </motion.div>
-              )}
-            </AnimatePresence>
+              <AnimatePresence>
+                {footerLangOpen && (
+                  <motion.div
+                    initial={{opacity: 0, y: 8, scale: 0.95}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: 6, scale: 0.96}}
+                    transition={{type: 'spring', stiffness: 340, damping: 28}}
+                    style={{transformOrigin: 'bottom left'}}
+                    className="absolute bottom-full left-0 mb-2 w-44 overflow-hidden rounded-2xl border border-[#7c1216]/70 bg-[#080102]/95 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.88)] z-30"
+                  >
+                    {LANGUAGE_OPTIONS.map((option) => {
+                      const selected = option.code === language;
+                      return (
+                        <button
+                          key={option.code}
+                          type="button"
+                          onClick={() => {
+                            onChangeLanguage(option.code);
+                            setFooterLangOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-[#E50914]/20 font-medium text-white'
+                              : 'text-white/75 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <CountryFlag code={option.code} className="h-3.5 w-5" />
+                            <span>{option.label}</span>
+                          </span>
+                          {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" />}
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <PWAInstallButton language={language} variant="compact" />
           </div>
 
           <p className="mt-6 text-xs font-medium text-white/65">{landing.footerCountry}</p>

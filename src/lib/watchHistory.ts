@@ -90,8 +90,8 @@ export function upsertWatchHistory(
   let completed: boolean;
 
   if (update.restart) {
-    progress = 2;
-    currentTimeSec = Math.max(15, Math.round(durationSec * 0.02));
+    progress = 0;
+    currentTimeSec = 0;
     completed = false;
   } else if (update.completed) {
     progress = 100;
@@ -109,17 +109,17 @@ export function upsertWatchHistory(
     currentTimeSec = Math.round((progress / 100) * durationSec);
     completed = progress >= COMPLETION_THRESHOLD_PERCENT;
   } else if (existing && !existing.completed) {
-    // Resuming an existing playback without explicit seek keeps real progress rather than jumping arbitrarily
-    progress = existing.progress > 0 ? existing.progress : 5;
-    currentTimeSec =
-      existing.currentTimeSec > 0
-        ? Math.min(durationSec, existing.currentTimeSec)
-        : Math.round((progress / 100) * durationSec);
+    // Resuming an existing playback keeps real saved progress (including 0:00)
+    currentTimeSec = Math.max(0, Math.min(durationSec, existing.currentTimeSec));
+    progress =
+      existing.progress > 0
+        ? existing.progress
+        : clampProgress((currentTimeSec / durationSec) * 100);
     completed = progress >= COMPLETION_THRESHOLD_PERCENT;
   } else {
-    // Starting playback from 0
-    progress = 3;
-    currentTimeSec = Math.max(30, Math.round(durationSec * 0.03));
+    // Starting playback strictly from 0:00
+    progress = 0;
+    currentTimeSec = 0;
     completed = false;
   }
 

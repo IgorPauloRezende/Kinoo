@@ -1395,9 +1395,11 @@ export function TitleDetailsPage({
                               </span>
                             )}
                           </div>
-                          <p className="mt-2 line-clamp-2 sm:line-clamp-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
-                            {ep.overview}
-                          </p>
+                          {ep.overview && (
+                            <p className="mt-2 line-clamp-2 sm:line-clamp-3 text-sm sm:text-[15px] leading-relaxed text-white/75">
+                              {ep.overview}
+                            </p>
+                          )}
                         </div>
                       </button>
                     );

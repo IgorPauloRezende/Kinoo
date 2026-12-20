@@ -27,7 +27,9 @@ import {
 } from '../lib/avatars';
 import {CountryFlag} from './CountryFlag';
 import {KinooWordmark} from './KinooWordmark';
+import {PWAInstallButton} from './PWAInstallControls';
 import {ProfileAvatar} from './ProfileAvatar';
+import {TVModeSettingsRow} from './TVModeControls';
 
 export interface AccountModalLaunch {
   view?: 'choose' | 'edit' | 'add' | 'icons';
@@ -1139,6 +1141,9 @@ export function AccountModal({
                             {copy.languageHint}
                           </p>
                         </div>
+
+                        <PWAInstallButton language={language} variant="settings" />
+                        <TVModeSettingsRow language={language} />
 
                         {error && (
                           <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">

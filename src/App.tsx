@@ -21,10 +21,13 @@ import {LavaButton} from './components/LavaButton';
 import {LavaLampCanvas} from './components/LavaLampCanvas';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
 import {LowerSections} from './components/LowerSections';
+import {OfflineIndicator} from './components/PWAInstallControls';
 import {type ModalStep, SubscribeModal} from './components/SubscribeModal';
 import {TitleDetailsPage, type TitleReaction} from './components/TitleDetailsPage';
 import {TitlePreviewModal} from './components/TitlePreviewModal';
+import {TVRemoteHintBar} from './components/TVModeControls';
 import {useAuth} from './context/AuthContext';
+import {useTVMode} from './context/TVModeContext';
 import {TRANSLATIONS, type TrendingItem} from './i18n';
 
 interface SubscribeLaunchConfig {
@@ -182,6 +185,7 @@ export default function App() {
     setModeratorAuthenticated,
     signOutAll,
   } = useAuth();
+  const {registerBackHandler} = useTVMode();
 
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [subscribeConfig, setSubscribeConfig] = useState<SubscribeLaunchConfig>({
@@ -206,6 +210,7 @@ export default function App() {
   const [catalogGenre, setCatalogGenre] = useState<CatalogGenreFilter>(() => initialNav.genre);
   const [playerItem, setPlayerItem] = useState<TrendingItem | null>(null);
   const [playerMode, setPlayerMode] = useState<'watch' | 'trailer'>('watch');
+  const [playSessionId, setPlaySessionId] = useState(0);
   const [playerIsPip, setPlayerIsPip] = useState(false);
   const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
   const [introDone, setIntroDone] = useState(false);
@@ -336,6 +341,7 @@ export default function App() {
     (item: TrendingItem, initialUpdate?: WatchProgressUpdate) => {
       setPlayerMode('watch');
       setPlayerIsPip(false);
+      setPlaySessionId((prev) => prev + 1);
       setWatchHistory((prev) => {
         const next = upsertWatchHistory(prev, item, initialUpdate ?? {});
         writeStoredWatchHistory(activeEmail, profileStorageId, next);
@@ -349,6 +355,7 @@ export default function App() {
   const handlePlayTrailer = useCallback((item: TrendingItem) => {
     setPlayerMode('trailer');
     setPlayerIsPip(false);
+    setPlaySessionId((prev) => prev + 1);
     setPlayerItem(item);
   }, []);
 
@@ -367,6 +374,47 @@ export default function App() {
     document.documentElement.lang =
       language === 'pt' ? 'pt-BR' : language === 'es' ? 'es' : 'en';
   }, [language]);
+
+  useEffect(() => {
+    return registerBackHandler(() => {
+      if (playerItem && !playerIsPip) {
+        setPlayerIsPip(false);
+        setPlayerItem(null);
+        return true;
+      }
+      if (selectedTitle) {
+        setSelectedTitle(null);
+        return true;
+      }
+      if (accountOpen) {
+        setAccountOpen(false);
+        return true;
+      }
+      if (subscribeOpen) {
+        setSubscribeOpen(false);
+        return true;
+      }
+      if (loginOpen) {
+        setLoginOpen(false);
+        return true;
+      }
+      if (detailsTitle) {
+        handleBackFromDetails();
+        return true;
+      }
+      return false;
+    });
+  }, [
+    registerBackHandler,
+    playerItem,
+    playerIsPip,
+    selectedTitle,
+    accountOpen,
+    subscribeOpen,
+    loginOpen,
+    detailsTitle,
+    handleBackFromDetails,
+  ]);
 
   useEffect(() => {
     if (!anyModalOpen) return;
@@ -718,6 +766,7 @@ export default function App() {
         <CinemaPlayerModal
           item={playerItem}
           playbackMode={playerMode}
+          playSessionId={playSessionId}
           isPip={playerIsPip}
           onPipChange={setPlayerIsPip}
           language={language}
@@ -733,6 +782,11 @@ export default function App() {
             setPlayerIsPip(false);
             setPlayerItem(null);
           }}
+        />
+        <OfflineIndicator language={language} />
+        <TVRemoteHintBar
+          language={language}
+          hidden={Boolean(playerItem && !playerIsPip)}
         />
       </div>
     </MotionConfig>

@@ -2441,7 +2441,7 @@ export function CatalogScreen({
                 <>
                   {catalogCategories.map((category) => (
                     <CatalogShelfRow
-                      key={category.cacheKey}
+                      key={category.id}
                       category={category}
                       language={language}
                       signals={personalizationSignals}

@@ -205,10 +205,7 @@ export function buildCatalogCategoryDefinitions(params: {
     params;
 
   const signals = buildPersonalizationSignals(watchHistory, myList, reactions);
-  const signalsKey = [
-    ...signals.anchors.map((a) => `${a.mediaType}-${a.tmdbId}`),
-    ...signals.dislikedIds,
-  ].join('|');
+  const dislikedKey = signals.dislikedIds.slice().sort().join('|');
 
   const categories: CatalogCategoryDefinition[] = [];
 
@@ -246,7 +243,7 @@ export function buildCatalogCategoryDefinitions(params: {
       loadingStrategy: 'immediate',
       pagination: {enabled: false, pageSize: 20, maxPages: 1},
       emptyBehavior: 'hide',
-      cacheKey: `continue:${language}:${activeContinueItems.map((i) => i.id).join(',')}`,
+      cacheKey: `continue:${language}`,
       initialItems: activeContinueItems,
     });
   }
@@ -264,7 +261,7 @@ export function buildCatalogCategoryDefinitions(params: {
         loadingStrategy: 'eager',
         pagination: {enabled: true, pageSize: 14, maxPages: 3},
         emptyBehavior: 'hide',
-        cacheKey: `rec-movies:${language}:${signalsKey}`,
+        cacheKey: `rec-movies:${language}:${dislikedKey}`,
         initialItems: [],
       });
     }
@@ -280,7 +277,7 @@ export function buildCatalogCategoryDefinitions(params: {
         loadingStrategy: 'eager',
         pagination: {enabled: true, pageSize: 14, maxPages: 3},
         emptyBehavior: 'hide',
-        cacheKey: `rec-series:${language}:${signalsKey}`,
+        cacheKey: `rec-series:${language}:${dislikedKey}`,
         initialItems: [],
       });
     }
@@ -319,7 +316,7 @@ export function buildCatalogCategoryDefinitions(params: {
       loadingStrategy: 'immediate',
       pagination: {enabled: false, pageSize: 20, maxPages: 1},
       emptyBehavior: 'hide',
-      cacheKey: `mylist:${language}:${filteredMyList.map((i) => i.id).join(',')}`,
+      cacheKey: `mylist:${language}`,
       initialItems: filteredMyList,
     });
   }

@@ -579,13 +579,6 @@ export function mapRawItem(
 
   if (!poster || !title) return null;
 
-  const fallbackSynopsis =
-    lang === 'en'
-      ? 'Title available in the Kinoo catalog.'
-      : lang === 'es'
-        ? 'Título disponible en el catálogo de Kinoo.'
-        : 'Título disponível no catálogo da Kinoo.';
-
   const genreIds = Array.isArray(item.genre_ids)
     ? item.genre_ids.filter((gid): gid is number => typeof gid === 'number' && Number.isInteger(gid))
     : undefined;
@@ -602,7 +595,7 @@ export function mapRawItem(
     duration: '',
     voteAverage: typeof item.vote_average === 'number' ? Number(item.vote_average.toFixed(1)) : undefined,
     ...(genreIds && genreIds.length > 0 ? {genreIds} : {}),
-    synopsis: (item.overview || '').trim() || fallbackSynopsis,
+    synopsis: (item.overview || '').trim(),
     poster,
     posterThumb,
     backdrop,
@@ -1176,11 +1169,39 @@ export async function fetchTitleDetails(
           ? details.last_episode_to_air.runtime
           : undefined));
 
+  let resolvedTitle = (details.title || details.name || '').trim();
+  let resolvedSynopsis = (details.overview || '').trim();
+  let resolvedTagline = (details.tagline || '').trim();
+
+  // When TMDB lacks a localized overview/title/tagline (common for talk shows, reality TV, and older titles),
+  // fall back to TMDB's original English (en-US) entry instead of showing a generic placeholder.
+  if (lang !== 'en' && (!resolvedSynopsis || !resolvedTitle || !resolvedTagline)) {
+    try {
+      const enDetails = await fetchTmdbJson<{
+        title?: string;
+        name?: string;
+        overview?: string;
+        tagline?: string;
+      }>(`/${mediaType}/${id}`, {language: 'en-US'}, apiKey);
+      if (!resolvedTitle) {
+        resolvedTitle = (enDetails.title || enDetails.name || '').trim();
+      }
+      if (!resolvedSynopsis) {
+        resolvedSynopsis = (enDetails.overview || '').trim();
+      }
+      if (!resolvedTagline) {
+        resolvedTagline = (enDetails.tagline || '').trim();
+      }
+    } catch {
+      // Keep localized fields if English fallback request fails
+    }
+  }
+
   return {
     configured: true,
-    title: (details.title || details.name || '').trim() || undefined,
-    synopsis: (details.overview || '').trim() || undefined,
-    tagline: (details.tagline || '').trim() || undefined,
+    title: resolvedTitle || undefined,
+    synopsis: resolvedSynopsis || undefined,
+    tagline: resolvedTagline || undefined,
     year,
     rating: rating || undefined,
     duration: formatRuntime(details.runtime, details.number_of_seasons, mediaType, lang),
@@ -1242,12 +1263,44 @@ export async function fetchTvSeasonEpisodes(
   ]);
 
   const fallbackEpPrefix = lang === 'en' ? 'Episode' : lang === 'es' ? 'Episodio' : 'Episódio';
-  const fallbackOverview =
-    lang === 'en'
-      ? 'Available to stream in high definition on Kinoo.'
-      : lang === 'es'
-        ? 'Disponible para ver en alta definición en Kinoo.'
-        : 'Disponível para assistir em alta definição na Kinoo.';
+
+  const rawEpisodes = (data.episodes ?? []).filter(
+    (ep): ep is typeof ep & {episode_number: number} =>
+      typeof ep.episode_number === 'number' && ep.episode_number > 0,
+  );
+
+  // Fetch English season fallback only when localized season/episode titles or overviews are missing.
+  const needsEnglishFallback =
+    lang !== 'en' &&
+    (!(data.overview || '').trim() ||
+      rawEpisodes.some((ep) => !(ep.overview || '').trim() || !(ep.name || '').trim()));
+
+  let enSeasonData: {
+    name?: string;
+    overview?: string;
+    episodes?: Array<{episode_number?: number; name?: string; overview?: string}>;
+  } | null = null;
+
+  if (needsEnglishFallback) {
+    try {
+      enSeasonData = await fetchTmdbJson<{
+        name?: string;
+        overview?: string;
+        episodes?: Array<{episode_number?: number; name?: string; overview?: string}>;
+      }>(`/tv/${tvId}/season/${seasonNumber}`, {language: 'en-US'}, apiKey);
+    } catch {
+      enSeasonData = null;
+    }
+  }
+
+  const enEpisodeMap = new Map<number, {name?: string; overview?: string}>();
+  if (enSeasonData?.episodes) {
+    for (const ep of enSeasonData.episodes) {
+      if (typeof ep.episode_number === 'number' && ep.episode_number > 0) {
+        enEpisodeMap.set(ep.episode_number, ep);
+      }
+    }
+  }
 
   const seasonPosterUrl = buildTmdbImageUrl(
     data.poster_path,
@@ -1256,24 +1309,28 @@ export async function fetchTvSeasonEpisodes(
     imageConfig,
   );
 
-  const episodes: TmdbEpisodeItem[] = (data.episodes ?? [])
-    .filter((ep) => typeof ep.episode_number === 'number' && ep.episode_number > 0)
-    .map((ep) => ({
-      episodeNumber: ep.episode_number as number,
-      name: (ep.name || '').trim() || `${fallbackEpPrefix} ${ep.episode_number}`,
-      overview: (ep.overview || '').trim() || fallbackOverview,
+  const episodes: TmdbEpisodeItem[] = rawEpisodes.map((ep) => {
+    const enEp = enEpisodeMap.get(ep.episode_number);
+    return {
+      episodeNumber: ep.episode_number,
+      name:
+        (ep.name || '').trim() ||
+        (enEp?.name || '').trim() ||
+        `${fallbackEpPrefix} ${ep.episode_number}`,
+      overview: (ep.overview || '').trim() || (enEp?.overview || '').trim() || '',
       runtime: typeof ep.runtime === 'number' && ep.runtime > 0 ? ep.runtime : undefined,
       stillUrl: buildTmdbImageUrl(ep.still_path, 'still', 'episode-still', imageConfig),
       stillThumbUrl: buildTmdbImageUrl(ep.still_path, 'still', 'thumb', imageConfig),
       airDate: ep.air_date || undefined,
-    }));
+    };
+  });
 
   return {
     configured: true,
     seasonNumber:
       typeof data.season_number === 'number' ? data.season_number : Number(seasonNumber) || 1,
-    name: (data.name || '').trim() || undefined,
-    overview: (data.overview || '').trim() || undefined,
+    name: (data.name || '').trim() || (enSeasonData?.name || '').trim() || undefined,
+    overview: (data.overview || '').trim() || (enSeasonData?.overview || '').trim() || undefined,
     posterUrl: seasonPosterUrl,
     episodes,
   };

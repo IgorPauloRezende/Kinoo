@@ -1,0 +1,20 @@
+<svg viewBox="0 0 512 512" width="512" height="512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="kinoo-bg-glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#280205" />
+      <stop offset="68%" stop-color="#090001" />
+      <stop offset="100%" stop-color="#000000" />
+    </radialGradient>
+    <linearGradient id="kinoo-k-grad" gradientUnits="userSpaceOnUse" x1="0" y1="9.5" x2="0" y2="54">
+      <stop offset="0%" stop-color="#FF2830" />
+      <stop offset="52%" stop-color="#E50914" />
+      <stop offset="100%" stop-color="#BA050E" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#kinoo-bg-glow)" />
+  <g transform="translate(256 256) scale(7.2) translate(-26.625 -31.75)">
+    <rect x="6" y="9.5" width="12" height="44.5" rx="6" fill="url(#kinoo-k-grad)" />
+    <path d="M 40.5 15.5 L 15.5 36.5" stroke="url(#kinoo-k-grad)" stroke-width="11.5" stroke-linecap="round" />
+    <path d="M 25.5 28.5 L 41.5 48.2" stroke="url(#kinoo-k-grad)" stroke-width="11.5" stroke-linecap="round" />
+  </g>
+</svg>

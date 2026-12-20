@@ -40,6 +40,7 @@ export type CinemaPlayerMode = 'watch' | 'trailer';
 interface CinemaPlayerModalProps {
   item: TrendingItem | null;
   playbackMode?: CinemaPlayerMode;
+  playSessionId?: number;
   isPip?: boolean;
   onPipChange?: (nextPip: boolean) => void;
   language: Language;
@@ -159,6 +160,7 @@ function Forward10Icon({className = 'h-7 w-7'}: {className?: string}) {
 export function CinemaPlayerModal({
   item,
   playbackMode = 'watch',
+  playSessionId = 0,
   isPip: isPipProp,
   onPipChange,
   language,
@@ -301,37 +303,41 @@ export function CinemaPlayerModal({
     [],
   );
 
+  const watchEntryRef = useRef(watchEntry);
+  watchEntryRef.current = watchEntry;
+
   const prevSessionKeyRef = useRef<string | null>(
-    item ? `${item.id}:${playbackMode}` : null,
+    item ? `${item.id}:${playbackMode}:${playSessionId}` : null,
   );
 
-  // Sync state when opening a new item or toggling between watch <-> trailer
+  // Sync state when opening a new item, restarting, switching episode, or toggling watch <-> trailer
   useEffect(() => {
     if (!item) {
       prevSessionKeyRef.current = null;
       return;
     }
 
-    const sessionKey = `${item.id}:${playbackMode}`;
+    const sessionKey = `${item.id}:${playbackMode}:${playSessionId}`;
     if (prevSessionKeyRef.current !== sessionKey) {
       prevSessionKeyRef.current = sessionKey;
+      const entry = watchEntryRef.current;
       const nextDur =
         playbackMode === 'trailer'
           ? 150
-          : watchEntry?.durationSec || inferDurationSeconds(item);
+          : entry?.durationSec || inferDurationSeconds(item);
       const nextTime =
         playbackMode === 'watch' &&
-        watchEntry &&
-        !watchEntry.completed &&
-        watchEntry.progress > 0
-          ? Math.min(nextDur, watchEntry.currentTimeSec)
+        entry &&
+        !entry.completed &&
+        entry.progress > 0
+          ? Math.min(nextDur, entry.currentTimeSec)
           : 0;
 
       setDurationSec(nextDur);
       setCurrentTimeSec(nextTime);
-      setCompleted(playbackMode === 'watch' && Boolean(watchEntry?.completed));
-      setActiveSeason(watchEntry?.seasonNumber ?? 1);
-      setActiveEpisode(watchEntry?.episodeNumber ?? 1);
+      setCompleted(playbackMode === 'watch' && Boolean(entry?.completed));
+      setActiveSeason(entry?.seasonNumber ?? 1);
+      setActiveEpisode(entry?.episodeNumber ?? 1);
       setIsPaused(false);
       setIsMuted(false);
       setVolume(85);
@@ -377,7 +383,7 @@ export function CinemaPlayerModal({
       cancelled = true;
       controller.abort();
     };
-  }, [item, playbackMode, language, watchEntry]);
+  }, [item, playbackMode, playSessionId, language, setPipState]);
 
   // Load season episodes for series when watching
   useEffect(() => {
@@ -704,7 +710,18 @@ export function CinemaPlayerModal({
   useEffect(() => {
     if (!item || isPip) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      const code = e.keyCode || e.which;
+      const isBack =
+        e.key === 'Escape' ||
+        e.key === 'GoBack' ||
+        e.key === 'BrowserBack' ||
+        e.key === 'Back' ||
+        e.key === 'Backspace' ||
+        code === 10009 ||
+        code === 461;
+
+      if (isBack) {
+        e.preventDefault();
         if (settingsOpen) {
           setSettingsOpen(false);
           setSettingsView('main');
@@ -715,9 +732,12 @@ export function CinemaPlayerModal({
         } else {
           handleClosePlayer();
         }
-      } else if (e.key === ' ' || e.key.toLowerCase() === 'k') {
+      } else if (e.key === ' ' || e.key.toLowerCase() === 'k' || e.key === 'MediaPlayPause') {
         e.preventDefault();
         togglePlay();
+      } else if (e.key === 'MediaStop') {
+        e.preventDefault();
+        handleClosePlayer();
       } else if (e.key.toLowerCase() === 'm') {
         e.preventDefault();
         toggleMute();
@@ -727,12 +747,14 @@ export function CinemaPlayerModal({
       } else if (e.key.toLowerCase() === 'c') {
         e.preventDefault();
         toggleSubtitles();
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'MediaRewind') {
         e.preventDefault();
         handleSkipTime(-10);
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' || e.key === 'MediaFastForward') {
         e.preventDefault();
         handleSkipTime(10);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        scheduleHideControls();
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -749,6 +771,7 @@ export function CinemaPlayerModal({
     toggleFullscreen,
     toggleSubtitles,
     handleSkipTime,
+    scheduleHideControls,
   ]);
 
   // Listen to YouTube IFrame JS API state & live time/duration
@@ -980,6 +1003,7 @@ export function CinemaPlayerModal({
           role="dialog"
           aria-modal={!isPip}
           aria-label={title}
+          data-cinema-player-active={!isPip ? 'true' : undefined}
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}

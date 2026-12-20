@@ -558,7 +558,7 @@ export async function fetchTmdbDetails(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
-        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=2`,
+        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=3`,
       );
 
       if (data && data.configured !== false) {
@@ -592,7 +592,7 @@ export async function fetchTmdbSeason(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<TmdbSeasonPayload>(
-        `/api/tmdb/tv/${tvId}/season/${seasonNumber}?lang=${lang}`,
+        `/api/tmdb/tv/${tvId}/season/${seasonNumber}?lang=${lang}&tv=3`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.episodes)) {
