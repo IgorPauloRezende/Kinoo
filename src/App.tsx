@@ -1,5 +1,6 @@
+import {ChevronRight} from 'lucide-react';
 import {AnimatePresence, motion, MotionConfig} from 'motion/react';
-import {useCallback, useEffect, useState} from 'react';
+import {type FormEvent, useCallback, useEffect, useState} from 'react';
 import {AccountModal, type AccountModalLaunch} from './components/AccountModal';
 import {
   type CatalogGenreFilter,
@@ -222,6 +223,8 @@ export default function App() {
   const [playerIsPip, setPlayerIsPip] = useState(false);
   const [browseLanding, setBrowseLanding] = useState(() => initialNav.browseLanding);
   const [introDone, setIntroDone] = useState(false);
+  const [heroEmail, setHeroEmail] = useState('');
+  const [heroEmailError, setHeroEmailError] = useState('');
 
   useEffect(() => {
     const prefersReduced =
@@ -505,6 +508,17 @@ export default function App() {
     setSubscribeOpen(true);
   };
 
+  const handleHeroEmailSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = heroEmail.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setHeroEmailError(t.landing.bottomCtaError);
+      return;
+    }
+    setHeroEmailError('');
+    openSubscribe('email', trimmed, 'premium');
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-clip bg-black text-white">
@@ -592,21 +606,27 @@ export default function App() {
           )
         ) : (
           <>
-            {/* Hero section with scoped WebGL2 metaball lava lamp background */}
+            {/* Hero section with untouched WebGL2 metaball lava lamp background */}
             <ScrollProgressHairline />
-            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 sm:px-10 sm:py-8 md:px-16 md:py-10">
+            <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-14 sm:px-6 sm:pt-4 md:px-8">
               <LavaLampCanvas />
 
+              {/* Cinema contrast scrim so centered Netflix typography pops cleanly over the lava bubbles */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
+                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_78%_64%_at_50%_48%,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.10)_54%,rgba(0,0,0,0.58)_100%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
               />
 
+              {/* Floating Rounded Liquid Glass Top Bar */}
               <motion.header
                 initial={{opacity: 0, y: -16}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.65, ease: CINEMA_EASE}}
-                className="relative z-20 flex w-full items-center justify-between gap-2 sm:gap-8"
+                className="relative z-30 mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 sm:gap-8 rounded-2xl border border-white/[0.14] bg-[linear-gradient(145deg,rgba(255,255,255,0.09)_0%,rgba(12,12,16,0.26)_48%,rgba(12,12,16,0.36)_100%)] px-4 shadow-[0_14px_38px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl backdrop-saturate-150 md:h-[62px] md:rounded-[20px] md:px-6"
               >
                 <a
                   href="#top"
@@ -618,10 +638,10 @@ export default function App() {
                     setSelectedTitle(null);
                     window.scrollTo({top: 0, behavior: 'smooth'});
                   }}
-                  className="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
+                  className="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm"
                   aria-label={t.homeAria}
                 >
-                  <KinooWordmark className="h-5 w-auto sm:h-6 md:h-7" />
+                  <KinooWordmark className="h-5 w-auto sm:h-6" />
                 </a>
 
                 <HeaderControls
@@ -662,40 +682,86 @@ export default function App() {
                 />
               </motion.header>
 
-              <main className="relative z-20 my-auto pb-10 sm:pb-14 md:pl-6 lg:pl-12">
-                <div className="max-w-xl">
-                  <h1 className="font-display text-[clamp(2rem,8vw,4.25rem)] font-extrabold leading-[1.06] sm:leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
-                    <MaskedLineReveal delay={0.1}>{t.headlineLines[0]}</MaskedLineReveal>
-                    <MaskedLineReveal delay={0.2}>{t.headlineLines[1]}</MaskedLineReveal>
-                    <MaskedLineReveal delay={0.3}>{t.headlineLines[2]}</MaskedLineReveal>
-                  </h1>
+              {/* Centered Netflix-style Hero with frosted Liquid Glass email capture */}
+              <main className="relative z-20 mx-auto my-auto flex w-full max-w-3xl flex-col items-center px-2 py-12 text-center sm:px-4">
+                <h1 className="font-display text-[clamp(2.25rem,5.4vw,4.15rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-white [text-wrap:balance] drop-shadow-[0_10px_36px_rgba(0,0,0,0.8)]">
+                  <MaskedLineReveal delay={0.08}>{t.headlineLines[0]}</MaskedLineReveal>
+                  <MaskedLineReveal delay={0.18}>{t.headlineLines[1]}</MaskedLineReveal>
+                  <MaskedLineReveal delay={0.28}>{t.headlineLines[2]}</MaskedLineReveal>
+                </h1>
 
-                  <FadeUpReveal immediate delay={0.44} distance={20} duration={0.7}>
-                    <p className="mt-4 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]">
-                      {t.heroSubtext}
+                <FadeUpReveal immediate delay={0.4} distance={18} duration={0.65}>
+                  <p className="mt-4 text-base sm:text-lg font-medium text-white/90 drop-shadow-[0_2px_18px_rgba(0,0,0,0.85)]">
+                    {t.heroSubtext}
+                  </p>
+                </FadeUpReveal>
+
+                {isAuthenticated && isEmailVerified ? (
+                  <FadeUpReveal immediate delay={0.52} distance={20} duration={0.65} className="mt-8">
+                    <LavaButton
+                      onClick={() => {
+                        setBrowseLanding(false);
+                        window.scrollTo({top: 0, behavior: 'smooth'});
+                      }}
+                    >
+                      {t.catalog.openCatalogCta}
+                    </LavaButton>
+                  </FadeUpReveal>
+                ) : (
+                  <FadeUpReveal immediate delay={0.52} distance={20} duration={0.65} className="mt-6 w-full max-w-[590px]">
+                    <p className="text-sm sm:text-[15px] text-white/80 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+                      {t.landing.bottomCtaTitle}
                     </p>
-                  </FadeUpReveal>
 
-                  <FadeUpReveal immediate delay={0.56} distance={22} duration={0.7} className="mt-7 sm:mt-8">
-                    {isAuthenticated && isEmailVerified ? (
-                      <LavaButton
-                        onClick={() => {
-                          setBrowseLanding(false);
-                          window.scrollTo({top: 0, behavior: 'smooth'});
-                        }}
+                    <form
+                      onSubmit={handleHeroEmailSubmit}
+                      noValidate
+                      className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center"
+                    >
+                      <div className="flex-1">
+                        <label htmlFor="hero-email" className="sr-only">
+                          {t.landing.bottomCtaPlaceholder}
+                        </label>
+                        <input
+                          id="hero-email"
+                          type="email"
+                          value={heroEmail}
+                          onChange={(e) => {
+                            setHeroEmail(e.target.value);
+                            if (heroEmailError) setHeroEmailError('');
+                          }}
+                          placeholder={t.landing.bottomCtaPlaceholder}
+                          className="liquid-glass-input h-[52px] w-full rounded-full px-5 text-sm sm:text-[15px] text-white placeholder:text-white/55 transition-colors focus:outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="liquid-glass-btn-primary inline-flex h-[52px] shrink-0 items-center justify-center gap-1.5 rounded-full px-7 text-sm sm:text-base font-semibold tracking-wide text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.03] active:scale-[0.97] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
-                        {t.catalog.openCatalogCta}
-                      </LavaButton>
-                    ) : (
-                      <LavaButton onClick={() => openSubscribe('email', '', 'premium')}>
-                        {t.subscribeCta}
-                      </LavaButton>
-                    )}
+                        <span>{t.landing.bottomCtaButton}</span>
+                        <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+                      </button>
+                    </form>
+
+                    <AnimatePresence>
+                      {heroEmailError && (
+                        <motion.p
+                          initial={{opacity: 0, y: -4}}
+                          animate={{opacity: 1, y: 0}}
+                          exit={{opacity: 0, y: -4}}
+                          transition={{duration: 0.18}}
+                          className="mt-2.5 text-xs font-medium text-[#ff6b72] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+                        >
+                          {heroEmailError}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
                   </FadeUpReveal>
-                </div>
+                )}
               </main>
 
-              <div className="relative z-20 h-6 sm:h-10" aria-hidden="true" />
+              <div className="relative z-20 h-4 sm:h-6" aria-hidden="true" />
             </section>
 
             <LowerSections

@@ -195,7 +195,7 @@ export function LavaButton({children, onClick, className = ''}: LavaButtonProps)
         stateRef.current.pressed = false;
         animCtrlRef.current?.start();
       }}
-      className={`inline-flex h-[54px] min-w-[230px] sm:h-[62px] sm:min-w-[276px] items-center justify-center rounded-full border border-[#7c1216]/85 bg-[#090102]/75 px-10 text-[13px] sm:text-[14px] font-medium uppercase tracking-[0.14em] text-white backdrop-blur-sm transition-[background-color,border-color,box-shadow] duration-500 ease-out hover:border-[#E50914] hover:bg-[#190305]/85 hover:tracking-[0.18em] hover:shadow-[0_0_40px_rgba(229,9,20,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] focus-visible:ring-offset-2 focus-visible:ring-offset-black whitespace-nowrap shrink-0 cursor-pointer will-change-transform ${className}`}
+      className={`liquid-glass-btn-primary inline-flex h-[54px] min-w-[230px] sm:h-[58px] sm:min-w-[264px] items-center justify-center gap-2 rounded-full px-10 text-sm sm:text-[15px] font-semibold tracking-wide text-white transition-[background-color,border-color,box-shadow] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0 cursor-pointer will-change-transform ${className}`}
     >
       {children}
     </button>

@@ -368,19 +368,19 @@ function TrendingPosterCard({
 
       <div className="relative z-10 aspect-[2/3] w-full">
         {/* Expanding poster surface only: sits ABOVE (z-10) so the numeral tucks behind it */}
-        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:scale-[1.035] group-active:scale-[0.99]">
+        <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:scale-[1.04] group-active:scale-[0.99]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[6px] sm:rounded-[8px] ring-1 ring-inset ring-white/45 opacity-0 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:opacity-100 z-20"
+            className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/50 shadow-[0_0_24px_rgba(255,255,255,0.12)] opacity-0 transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:opacity-100 z-20"
           />
 
-          <div className="relative h-full w-full overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#141414] ring-1 ring-inset ring-white/[0.08] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)]">
+          <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#101014] ring-1 ring-inset ring-white/[0.12] shadow-[-12px_12px_32px_rgba(0,0,0,0.85)]">
             <PersonalizedTitleArtwork
               item={item}
               sizes="(max-width: 639px) 140px, (max-width: 1023px) 192px, 206px"
               imageClassName="h-full w-full object-cover object-center transform-gpu will-change-transform [backface-visibility:hidden]"
               fallback={
-                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#141414] p-4 text-center">
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#141418] p-4 text-center">
                   <Film className="h-7 w-7 text-white/45" />
                   <span className="font-display text-sm font-bold text-white">{item.title}</span>
                 </div>
@@ -626,12 +626,20 @@ export function LowerSections({
     LANGUAGE_OPTIONS.find((opt) => opt.code === language)?.label ?? 'Português';
 
   return (
-    <div className="relative z-20 bg-black text-white">
+    <div className="relative z-20 overflow-hidden bg-[#050507] text-white">
+      {/* Subtle atmospheric glow orbs behind the glass panels so refraction feels rich and luminous */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-10 left-1/2 h-[320px] w-[960px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.22)_0%,rgba(120,8,16,0.08)_46%,transparent_76%)] blur-2xl" />
+        <div className="absolute top-[28%] -left-48 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.14)_0%,transparent_70%)] blur-3xl" />
+        <div className="absolute top-[48%] -right-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(80,95,180,0.12)_0%,transparent_72%)] blur-3xl" />
+        <div className="absolute bottom-[10%] left-1/3 h-[460px] w-[620px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.16)_0%,transparent_72%)] blur-3xl" />
+      </div>
+
       {/* Curved glowing crimson horizon arch transitioning from the Lava Lamp hero */}
       <div className="relative -mt-12 sm:-mt-16 w-full overflow-hidden pointer-events-none select-none">
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-2 h-24 bg-[radial-gradient(ellipse_62%_70%_at_50%_0%,rgba(229,9,20,0.34)_0%,rgba(120,4,10,0.12)_50%,transparent_80%)]"
+          className="absolute inset-x-0 top-2 h-28 bg-[radial-gradient(ellipse_62%_75%_at_50%_0%,rgba(229,9,20,0.42)_0%,rgba(120,4,10,0.14)_52%,transparent_80%)]"
         />
         <svg
           viewBox="0 0 1440 84"
@@ -642,32 +650,36 @@ export function LowerSections({
         >
           <defs>
             <linearGradient id="kinoo-arch-stroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#3B0205" stopOpacity="0.2" />
-              <stop offset="20%" stopColor="#C80710" stopOpacity="0.85" />
-              <stop offset="50%" stopColor="#FF2A32" stopOpacity="1" />
-              <stop offset="80%" stopColor="#C80710" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#3B0205" stopOpacity="0.2" />
+              <stop offset="0%" stopColor="#3B0205" stopOpacity="0.15" />
+              <stop offset="22%" stopColor="#C80710" stopOpacity="0.82" />
+              <stop offset="50%" stopColor="#FF3B43" stopOpacity="1" />
+              <stop offset="78%" stopColor="#C80710" stopOpacity="0.82" />
+              <stop offset="100%" stopColor="#3B0205" stopOpacity="0.15" />
             </linearGradient>
           </defs>
           <path
             d="M 0 64 Q 720 -8 1440 64 L 1440 84 L 0 84 Z"
-            fill="#000000"
+            fill="#050507"
           />
           <path
             d="M 0 64 Q 720 -8 1440 64"
             stroke="url(#kinoo-arch-stroke)"
-            strokeWidth="3.5"
+            strokeWidth="3"
             fill="none"
           />
         </svg>
       </div>
 
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-10 md:px-12 pb-20">
-        {/* 1. Promotional Banner */}
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-10 md:px-12 pb-20">
+        {/* 1. Promotional Glass Banner */}
         <section aria-label={landing.promoTitle} className="below-fold-section pt-2">
           <FadeUpReveal distance={28} duration={0.7}>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-5 rounded-3xl border border-[#7c1216]/60 bg-gradient-to-r from-[#180204]/95 via-[#0b0102]/95 to-[#160204]/95 px-5 py-5 sm:px-8 sm:py-5 transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-[#E50914]/80 hover:shadow-[0_18px_48px_rgba(229,9,20,0.16)]">
-              <div className="flex items-center gap-4 sm:gap-5">
+            <div className="liquid-glass-panel group relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 rounded-[24px] px-5 py-5 sm:px-8 sm:py-5 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-white/[0.24]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-16 top-1/2 h-44 w-72 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.22)_0%,transparent_70%)] blur-2xl"
+              />
+              <div className="relative flex items-center gap-4 sm:gap-5">
                 <PromoPopcornPassIllustration />
                 <div>
                   <h2 className="font-display text-lg sm:text-xl font-bold text-white [text-wrap:balance]">
@@ -680,7 +692,7 @@ export function LowerSections({
               <button
                 type="button"
                 onClick={onOpenPlans}
-                className="inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-full border border-[#7c1216]/85 bg-white/[0.08] px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color,background-color] duration-200 hover:scale-[1.04] hover:border-[#E50914] hover:bg-[#E50914]/20 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+                className="liquid-glass-nav relative inline-flex h-11 sm:h-10 w-full sm:w-auto shrink-0 items-center justify-center rounded-full px-6 text-xs sm:text-sm font-semibold tracking-wide text-white transition-[transform,border-color] duration-200 hover:scale-[1.03] hover:border-white/40 active:scale-[0.97] whitespace-nowrap cursor-pointer"
               >
                 {landing.promoCta}
               </button>
@@ -688,11 +700,11 @@ export function LowerSections({
           </FadeUpReveal>
         </section>
 
-        {/* 2. Trending Now ("Em alta") Carousel + Live TMDB Filter & Search */}
+        {/* 2. Trending Now ("Em alta") Carousel + Liquid Glass Filter & Search */}
         <section id="kinoo-trending" className="mt-12 sm:mt-16 scroll-mt-10">
           <FadeUpReveal distance={22} duration={0.62} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-              <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+              <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-white">
                 {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
               </h2>
 
@@ -700,7 +712,7 @@ export function LowerSections({
                 <div
                   role="tablist"
                   aria-label={landing.trendingTitle}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#7c1216]/60 bg-[#090102]/90 p-1"
+                  className="liquid-glass-nav inline-flex items-center gap-0.5 rounded-full p-1"
                 >
                   {(['all', 'movie', 'tv'] as const).map((filterKey) => {
                     const active = mediaFilter === filterKey;
@@ -716,13 +728,18 @@ export function LowerSections({
                             setMediaFilter(filterKey);
                           }
                         }}
-                        className={`min-h-[38px] sm:min-h-0 rounded-full px-3.5 py-1.5 sm:py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-200 cursor-pointer ${
-                          active
-                            ? 'bg-gradient-to-b from-[#FF1F27] to-[#CC0710] text-white shadow-[0_0_16px_rgba(229,9,20,0.35)]'
-                            : 'text-white/65 hover:text-white'
+                        className={`relative min-h-[36px] sm:min-h-0 rounded-full px-4 py-1.5 text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${
+                          active ? 'font-medium text-white' : 'font-normal text-white/55 hover:text-white/90'
                         }`}
                       >
-                        {landing.trendingFilters[filterKey]}
+                        {active && (
+                          <motion.span
+                            layoutId="landing-trending-glass-pill"
+                            transition={{type: 'spring', stiffness: 420, damping: 34}}
+                            className="liquid-glass-nav-active pointer-events-none absolute inset-0 rounded-full"
+                          />
+                        )}
+                        <span className="relative z-10">{landing.trendingFilters[filterKey]}</span>
                       </button>
                     );
                   })}
@@ -730,10 +747,10 @@ export function LowerSections({
               )}
             </div>
 
-            <div className="relative w-full md:w-64">
+            <div className="relative w-full md:w-[272px]">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/55"
               />
               <input
                 type="search"
@@ -750,7 +767,7 @@ export function LowerSections({
                 }}
                 placeholder={landing.searchPlaceholder}
                 aria-label={landing.searchPlaceholder}
-                className="h-10 w-full rounded-full border border-[#7c1216]/65 bg-[#090102]/85 pl-10 pr-9 text-xs sm:text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+                className="liquid-glass-input h-10 w-full rounded-full pl-10 pr-9 text-xs sm:text-sm text-white placeholder:text-white/50 transition-colors focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -761,7 +778,7 @@ export function LowerSections({
                     setSearchResults(null);
                   }}
                   aria-label={landing.clearSearchAria}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="liquid-glass-icon-btn absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-white/70 hover:text-white cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -775,9 +792,9 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('left')}
                 aria-label={landing.scrollLeftAria}
-                className="hidden sm:flex absolute sm:-left-9 md:-left-11 top-1/2 z-30 h-32 w-8 md:w-9 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
+                className="liquid-glass-nav hidden sm:flex absolute -left-3 md:-left-5 top-[calc(50%-10px)] z-30 h-11 w-11 md:h-12 md:w-12 -translate-y-1/2 items-center justify-center rounded-full text-white/90 shadow-[0_8px_28px_rgba(0,0,0,0.75)] transition-[transform,color,border-color] duration-200 hover:scale-110 hover:border-white/50 hover:text-white active:scale-95 cursor-pointer"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
               </button>
             )}
 
@@ -802,7 +819,7 @@ export function LowerSections({
                             : 'w-[164px] pl-6 sm:w-[228px] md:w-[240px] lg:w-[244px] sm:pl-6'
                         }`}
                       >
-                        <div className="t-card-skeleton aspect-[7/10] w-full rounded-xl sm:rounded-2xl border border-[#7c1216]/40 p-3.5 flex flex-col justify-end">
+                        <div className="t-card-skeleton liquid-glass-panel aspect-[7/10] w-full rounded-xl p-3.5 flex flex-col justify-end">
                           <div className="h-3.5 w-3/4 rounded bg-white/10" />
                           <div className="mt-1.5 h-2.5 w-1/2 rounded bg-white/[0.06]" />
                         </div>
@@ -816,14 +833,14 @@ export function LowerSections({
                     initial="initial"
                     animate="animate"
                     exit="exit"
-                    className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#7c1216]/45 bg-[#0a0102]/85 px-6 py-10 text-center text-sm text-white/65"
+                    className="liquid-glass-panel flex flex-col items-center justify-center gap-3 rounded-[24px] px-6 py-12 text-center text-sm text-white/70"
                   >
                     <span>{isSearching ? landing.searchEmpty : landing.catalogUnavailable}</span>
                     {!isSearching && (
                       <button
                         type="button"
                         onClick={() => setTmdbReloadTick((prev) => prev + 1)}
-                        className="min-h-[44px] rounded-full border border-[#7c1216]/80 bg-white/[0.06] px-5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914]/20 cursor-pointer"
+                        className="liquid-glass-nav min-h-[42px] rounded-full px-5 py-2 text-xs font-semibold text-white transition-transform hover:scale-[1.03] cursor-pointer"
                       >
                         {landing.retryLoad}
                       </button>
@@ -869,39 +886,43 @@ export function LowerSections({
                 type="button"
                 onClick={() => scrollRail('right')}
                 aria-label={landing.scrollRightAria}
-                className="hidden sm:flex absolute sm:-right-9 md:-right-11 top-1/2 z-30 h-32 w-8 md:w-9 -translate-y-1/2 items-center justify-center rounded-xl border border-[#7c1216]/80 bg-[#180406]/90 text-white/90 transition-[border-color,background-color,color,transform] duration-200 hover:border-[#E50914] hover:bg-[#2a060a] hover:text-white active:scale-95 cursor-pointer"
+                className="liquid-glass-nav hidden sm:flex absolute -right-3 md:-right-5 top-[calc(50%-10px)] z-30 h-11 w-11 md:h-12 md:w-12 -translate-y-1/2 items-center justify-center rounded-full text-white/90 shadow-[0_8px_28px_rgba(0,0,0,0.75)] transition-[transform,color,border-color] duration-200 hover:scale-110 hover:border-white/50 hover:text-white active:scale-95 cursor-pointer"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5" strokeWidth={2.4} />
               </button>
             )}
           </div>
         </section>
 
-        {/* 3. More Reasons to Join ("Mais motivos para assinar") */}
-        <section className="below-fold-section mt-14 sm:mt-16">
+        {/* 3. More Reasons to Join ("Mais motivos para assinar") — Frosted Glass Netflix Cards */}
+        <section id="kinoo-reasons" className="below-fold-section mt-16 sm:mt-20 scroll-mt-10">
           <FadeUpReveal distance={22}>
-            <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-white">
               {landing.reasonsTitle}
             </h2>
           </FadeUpReveal>
 
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {landing.reasons.map((reason, idx) => (
               <motion.article
                 key={reason.id}
-                initial={{opacity: 0, y: 32, scale: 0.97}}
+                initial={{opacity: 0, y: 28, scale: 0.97}}
                 whileInView={{opacity: 1, y: 0, scale: 1}}
                 viewport={VIEWPORT_ONCE}
                 transition={{
-                  duration: 0.62,
+                  duration: 0.6,
                   delay: idx * 0.08,
                   ease: CINEMA_EASE,
                 }}
-                whileHover={{y: -6, transition: {duration: 0.25, ease: CINEMA_EASE}}}
-                className="flex min-h-[228px] flex-col justify-between rounded-3xl border border-[#7c1216]/50 bg-gradient-to-b from-[#130204]/95 via-[#0a0102]/98 to-[#050001] p-6 transition-colors duration-300 hover:border-[#E50914]/75 hover:shadow-[0_18px_42px_rgba(229,9,20,0.16)]"
+                whileHover={{y: -6, transition: {duration: 0.24, ease: CINEMA_EASE}}}
+                className="liquid-glass-panel group relative flex min-h-[240px] flex-col justify-between overflow-hidden rounded-[24px] p-6 transition-[border-color,box-shadow] duration-300 hover:border-white/[0.24]"
               >
-                <div>
-                  <h3 className="font-display text-lg sm:text-xl font-bold leading-snug text-white [text-wrap:balance]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-10 -right-10 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.22)_0%,transparent_72%)] blur-xl transition-opacity duration-300 opacity-75 group-hover:opacity-100"
+                />
+                <div className="relative">
+                  <h3 className="font-display text-lg sm:text-[19px] font-bold leading-snug text-white [text-wrap:balance]">
                     {reason.title}
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-white/70">
@@ -909,7 +930,7 @@ export function LowerSections({
                   </p>
                 </div>
 
-                <div className="mt-6 flex justify-end">
+                <div className="relative mt-6 flex justify-end">
                   <ReasonIcon kind={reason.id} />
                 </div>
               </motion.article>
@@ -917,49 +938,56 @@ export function LowerSections({
           </div>
         </section>
 
-        {/* 4. Frequently Asked Questions ("Perguntas frequentes") */}
-        <section id="kinoo-faq" className="below-fold-section mt-14 sm:mt-16 scroll-mt-10">
+        {/* 4. Frequently Asked Questions ("Perguntas frequentes") — Stacked Glass Accordions */}
+        <section id="kinoo-faq" className="below-fold-section mt-16 sm:mt-20 scroll-mt-10">
           <FadeUpReveal distance={22}>
-            <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
+            <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-white">
               {landing.faqTitle}
             </h2>
           </FadeUpReveal>
 
-          <div className="mt-5 space-y-2.5">
+          <div className="mt-6 space-y-3">
             {landing.faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <motion.div
                   key={faq.question}
-                  initial={{opacity: 0, y: 22}}
+                  initial={{opacity: 0, y: 20}}
                   whileInView={{opacity: 1, y: 0}}
                   viewport={VIEWPORT_ONCE}
                   transition={{
-                    duration: 0.55,
-                    delay: Math.min(idx, 6) * 0.06,
+                    duration: 0.52,
+                    delay: Math.min(idx, 6) * 0.055,
                     ease: CINEMA_EASE,
                   }}
-                  className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
-                    isOpen
-                      ? 'border-[#E50914]/65 bg-[#120204]/95'
-                      : 'border-[#7c1216]/45 bg-[#0a0102]/90 hover:border-[#7c1216]/85 hover:bg-[#120203]/95'
+                  className={`liquid-glass-panel overflow-hidden rounded-[20px] transition-colors duration-200 ${
+                    isOpen ? 'border-white/[0.26]' : 'hover:border-white/[0.22]'
                   }`}
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq((prev) => (prev === idx ? null : idx))}
-                    className="flex min-h-[54px] w-full items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E50914]"
+                    className="flex min-h-[60px] w-full items-center justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/50"
                   >
                     <span className="font-display text-[15px] sm:text-lg font-semibold text-white">
                       {faq.question}
                     </span>
-                    <Plus
-                      className={`h-5 w-5 shrink-0 text-white/80 transition-transform duration-300 ease-out ${
-                        isOpen ? '-rotate-45 text-[#ff3b43]' : ''
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
+                        isOpen
+                          ? 'border-white/25 bg-white/[0.14] text-white'
+                          : 'border-white/[0.12] bg-white/[0.06] text-white/80'
                       }`}
-                      strokeWidth={2}
-                    />
+                    >
+                      <Plus
+                        className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                          isOpen ? '-rotate-45 text-[#ff4d55]' : ''
+                        }`}
+                        strokeWidth={2.2}
+                      />
+                    </span>
                   </button>
 
                   <AnimatePresence initial={false}>
@@ -972,7 +1000,7 @@ export function LowerSections({
                         style={{transformOrigin: 'top'}}
                         className="overflow-hidden"
                       >
-                        <div className="border-t border-white/10 px-4 pb-4 pt-3.5 sm:px-6 sm:pb-5 sm:pt-4 text-sm sm:text-base leading-relaxed text-white/75">
+                        <div className="border-t border-white/[0.08] px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-4 text-sm sm:text-base leading-relaxed text-white/75">
                           {faq.answer}
                         </div>
                       </motion.div>
@@ -984,75 +1012,79 @@ export function LowerSections({
           </div>
         </section>
 
-        {/* 5. Bottom Email Capture CTA */}
-        <section className="below-fold-section mt-14 sm:mt-16 text-center">
+        {/* 5. Bottom Email Capture Glass Callout */}
+        <section className="below-fold-section mt-16 sm:mt-20">
           <FadeUpReveal distance={24}>
-            <p className="mx-auto max-w-xl text-sm sm:text-base text-white/85">
-              {landing.bottomCtaTitle}
-            </p>
-          </FadeUpReveal>
-
-          <FadeUpReveal delay={0.1} distance={24}>
-          <form
-            onSubmit={handleBottomSubmit}
-            noValidate
-            className="mx-auto mt-5 flex max-w-xl flex-col sm:flex-row items-stretch sm:items-center gap-3"
-          >
-            <div className="flex-1 text-left">
-              <label htmlFor="bottom-email" className="sr-only">
-                {landing.bottomCtaPlaceholder}
-              </label>
-              <input
-                id="bottom-email"
-                type="email"
-                value={bottomEmail}
-                onChange={(e) => {
-                  setBottomEmail(e.target.value);
-                  if (bottomError) setBottomError('');
-                }}
-                placeholder={landing.bottomCtaPlaceholder}
-                className="h-[52px] w-full rounded-full border border-[#7c1216]/75 bg-[#090102]/85 px-6 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+            <div className="liquid-glass-panel relative overflow-hidden rounded-[28px] px-5 py-10 text-center sm:px-10 sm:py-12">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-0 h-44 w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.20)_0%,transparent_72%)] blur-2xl"
               />
-            </div>
+              <p className="relative mx-auto max-w-xl text-sm sm:text-base font-medium text-white/90">
+                {landing.bottomCtaTitle}
+              </p>
 
-            <button
-              type="submit"
-              className="inline-flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] px-8 text-sm sm:text-base font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-[transform,box-shadow] duration-300 ease-out hover:scale-[1.04] hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.97] whitespace-nowrap cursor-pointer"
-            >
-              <span>{landing.bottomCtaButton}</span>
-              <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
-            </button>
-          </form>
-
-          <AnimatePresence>
-            {bottomError && (
-              <motion.p
-                initial={{opacity: 0, y: -4}}
-                animate={{opacity: 1, y: 0}}
-                exit={{opacity: 0, y: -4}}
-                transition={{duration: 0.18}}
-                className="mt-2.5 text-xs text-[#ff5259]"
+              <form
+                onSubmit={handleBottomSubmit}
+                noValidate
+                className="relative mx-auto mt-6 flex max-w-[590px] flex-col sm:flex-row items-stretch sm:items-center gap-3"
               >
-                {bottomError}
-              </motion.p>
-            )}
-          </AnimatePresence>
+                <div className="flex-1 text-left">
+                  <label htmlFor="bottom-email" className="sr-only">
+                    {landing.bottomCtaPlaceholder}
+                  </label>
+                  <input
+                    id="bottom-email"
+                    type="email"
+                    value={bottomEmail}
+                    onChange={(e) => {
+                      setBottomEmail(e.target.value);
+                      if (bottomError) setBottomError('');
+                    }}
+                    placeholder={landing.bottomCtaPlaceholder}
+                    className="liquid-glass-input h-[52px] w-full rounded-full px-5 text-sm sm:text-[15px] text-white placeholder:text-white/50 transition-colors focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="liquid-glass-btn-primary inline-flex h-[52px] shrink-0 items-center justify-center gap-1.5 rounded-full px-7 text-sm sm:text-base font-semibold tracking-wide text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.03] active:scale-[0.97] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <span>{landing.bottomCtaButton}</span>
+                  <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+                </button>
+              </form>
+
+              <AnimatePresence>
+                {bottomError && (
+                  <motion.p
+                    initial={{opacity: 0, y: -4}}
+                    animate={{opacity: 1, y: 0}}
+                    exit={{opacity: 0, y: -4}}
+                    transition={{duration: 0.18}}
+                    className="relative mt-2.5 text-xs font-medium text-[#ff6b72]"
+                  >
+                    {bottomError}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
           </FadeUpReveal>
         </section>
 
-        {/* 6. Quiet Footer */}
+        {/* 6. Quiet Glass Footer */}
         <motion.footer
           initial={{opacity: 0, y: 24}}
           whileInView={{opacity: 1, y: 0}}
           viewport={VIEWPORT_ONCE}
           transition={{duration: 0.65, ease: CINEMA_EASE}}
-          className="mt-16 border-t border-white/10 pt-12 text-sm text-white/60"
+          className="mt-16 border-t border-white/[0.08] pt-12 text-sm text-white/60"
         >
           <p>
             {landing.footerQuestions}{' '}
             <a
               href={`tel:${landing.footerPhone.replace(/\s+/g, '')}`}
-              className="text-white/80 underline underline-offset-4 hover:text-white transition-colors tabular-nums"
+              className="text-white/85 underline underline-offset-4 hover:text-white transition-colors tabular-nums"
             >
               {landing.footerPhone}
             </a>
@@ -1078,7 +1110,7 @@ export function LowerSections({
                 animate={{opacity: 1, y: 0}}
                 exit={{opacity: 0, y: 4}}
                 transition={{duration: 0.22}}
-                className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-[#7c1216]/60 bg-[#0d0203]/95 px-4 py-3 text-xs text-white/85"
+                className="liquid-glass-panel mt-5 flex items-center justify-between gap-4 rounded-2xl px-4 py-3 text-xs text-white/85"
               >
                 <span>{footerInfo}</span>
                 <button
@@ -1100,9 +1132,11 @@ export function LowerSections({
                 onClick={() => setFooterLangOpen((prev) => !prev)}
                 aria-label={languageAria}
                 aria-expanded={footerLangOpen}
-                className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border border-[#7c1216]/75 bg-[#090102]/80 px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[border-color,color] duration-200 hover:border-[#E50914] hover:text-white cursor-pointer"
+                className={`liquid-glass-nav inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-[transform,border-color,color] duration-200 hover:scale-[1.02] hover:text-white cursor-pointer ${
+                  footerLangOpen ? 'border-white/40 text-white' : 'hover:border-white/35'
+                }`}
               >
-                <Languages className="h-4 w-4 text-white/80" />
+                <Languages className="h-3.5 w-3.5 text-white/80" />
                 <span>{currentLangLabel}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-white/70 transition-transform duration-200 ${
@@ -1119,7 +1153,7 @@ export function LowerSections({
                     exit={{opacity: 0, y: 6, scale: 0.96}}
                     transition={{type: 'spring', stiffness: 340, damping: 28}}
                     style={{transformOrigin: 'bottom left'}}
-                    className="absolute bottom-full left-0 mb-2 w-44 overflow-hidden rounded-2xl border border-[#7c1216]/70 bg-[#080102]/95 p-1.5 backdrop-blur-xl shadow-[0_18px_50px_rgba(0,0,0,0.88)] z-30"
+                    className="liquid-glass-panel absolute bottom-full left-0 mb-2 w-48 overflow-hidden rounded-[20px] p-1.5 z-30"
                   >
                     {LANGUAGE_OPTIONS.map((option) => {
                       const selected = option.code === language;
@@ -1133,15 +1167,15 @@ export function LowerSections({
                           }}
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                             selected
-                              ? 'bg-[#E50914]/20 font-medium text-white'
-                              : 'text-white/75 hover:bg-white/10 hover:text-white'
+                              ? 'bg-white/[0.12] font-medium text-white'
+                              : 'text-white/75 hover:bg-white/[0.08] hover:text-white'
                           }`}
                         >
                           <span className="flex items-center gap-2.5">
                             <CountryFlag code={option.code} className="h-3.5 w-5" />
                             <span>{option.label}</span>
                           </span>
-                          {selected && <Check className="h-3.5 w-3.5 text-[#ff3b43]" />}
+                          {selected && <Check className="h-3.5 w-3.5 text-[#ff4d55]" />}
                         </button>
                       );
                     })}

@@ -184,24 +184,24 @@ export function MobileBottomSheet({
             exit={{opacity: 0}}
             transition={isDragging ? {duration: 0} : {duration: 0.18}}
             onClick={onClose}
-            className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
+            className="fixed inset-0 z-[69] bg-black/45 backdrop-blur-[3px] touch-none sm:hidden"
           />
-          <div ref={sheetRef} className="fixed inset-x-0 bottom-0 z-[70] sm:hidden">
+          <div ref={sheetRef} className="fixed inset-x-2.5 bottom-[calc(0.6rem+env(safe-area-inset-bottom,0px))] z-[70] sm:hidden">
             <motion.div
               ref={scrollContainerRef}
               role={role}
               aria-modal="true"
               aria-label={ariaLabel}
-              initial={{opacity: 0, y: '100%'}}
-              animate={{opacity: 1, y: dragOffset}}
-              exit={{opacity: 0, y: '100%'}}
+              initial={{opacity: 0, y: '100%', scale: 0.98}}
+              animate={{opacity: 1, y: dragOffset, scale: 1}}
+              exit={{opacity: 0, y: '100%', scale: 0.98}}
               transition={
                 isDragging
                   ? {duration: 0}
                   : {type: 'spring', stiffness: 420, damping: 38, mass: 0.85}
               }
               onPointerDown={(e) => startTracking(e, false)}
-              className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-0 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)] will-change-transform"
+              className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-[28px] border border-white/[0.16] bg-[linear-gradient(135deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.035)_52%,rgba(255,255,255,0.02)_100%),linear-gradient(180deg,rgba(14,14,18,0.52)_0%,rgba(12,12,16,0.70)_100%)] px-4 pt-0 pb-5 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-18px_56px_rgba(0,0,0,0.52),0_16px_44px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] will-change-transform"
             >
               {/* Generous touch-none handle bar for dragging the sheet down to dismiss */}
               <div
@@ -209,12 +209,12 @@ export function MobileBottomSheet({
                   e.stopPropagation();
                   startTracking(e, true);
                 }}
-                className="sticky top-0 z-10 -mx-5 flex cursor-grab items-center justify-center bg-gradient-to-b from-[#121215]/95 via-[#121215]/85 to-transparent px-5 pt-3.5 pb-4 touch-none select-none active:cursor-grabbing"
+                className="sticky top-0 z-10 -mx-4 flex cursor-grab items-center justify-center bg-transparent px-4 pt-3 pb-3.5 touch-none select-none active:cursor-grabbing"
               >
                 <div
                   aria-hidden="true"
                   className={`h-1.5 w-11 rounded-full transition-colors duration-150 ${
-                    isDragging ? 'bg-white/55' : 'bg-white/30'
+                    isDragging ? 'bg-white/60' : 'bg-white/30'
                   }`}
                 />
               </div>

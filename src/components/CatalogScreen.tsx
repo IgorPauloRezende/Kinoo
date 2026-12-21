@@ -410,10 +410,10 @@ export function LandscapeTitleCard({
                   transformOrigin: hoverAnchor.originY === 'bottom' ? 'center bottom' : 'center top',
                   pointerEvents: isHovered ? 'auto' : 'none',
                 }}
-                className="fixed z-[55] hidden sm:block overflow-hidden rounded-md border border-white/[0.12] bg-[#181818] shadow-[0_18px_48px_rgba(0,0,0,0.94),0_0_0_1px_rgba(255,255,255,0.05)]"
+                className="fixed z-[55] hidden sm:block overflow-hidden rounded-2xl border border-white/[0.14] bg-[linear-gradient(135deg,rgba(255,255,255,0.095)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.52)_0%,rgba(12,12,16,0.68)_100%)] backdrop-blur-xl backdrop-saturate-150 shadow-[0_22px_56px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.16)]"
               >
                 {/* Top 16:9 artwork preview (crystal clear, localized backdrop halo behind title logo only) */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[#141414]">
+                <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.08] bg-black/40">
                   <button
                     type="button"
                     onClick={() => {
@@ -475,7 +475,7 @@ export function LandscapeTitleCard({
                   )}
                 </div>
 
-                {/* Netflix #181818 Preview Modal Info Panel */}
+                {/* Frosted Glass Preview Info Panel */}
                 <div className="px-4 pt-3.5 pb-4">
                   {/* Circular Icon Row: Play, Add/Check, Remove (when resuming), and right-aligned More Info ChevronDown */}
                   <div className="flex items-center gap-2">
@@ -488,13 +488,13 @@ export function LandscapeTitleCard({
                           onPlay(item);
                         }}
                         aria-label={`${primaryActionLabel}: ${item.title}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-[0_4px_14px_rgba(0,0,0,0.35)] transition-[background-color,transform] duration-150 hover:bg-white/85 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
                         <Play className="h-4 w-4 fill-current translate-x-[0.5px]" />
                       </button>
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-0 bottom-full mb-2 z-30 rounded-[4px] bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                        className="pointer-events-none absolute left-0 bottom-full mb-2 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
                       >
                         {primaryActionLabel}
                       </span>
@@ -508,10 +508,10 @@ export function LandscapeTitleCard({
                           onToggleList(item);
                         }}
                         aria-label={inList ? addedLabel : addLabel}
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-[background-color,border-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                           inList
-                            ? 'border-white bg-[#2a2a2a]/80 text-white hover:bg-[#333333]'
-                            : 'border-white/50 bg-[#2a2a2a]/60 text-white hover:border-white hover:bg-[#2a2a2a]'
+                            ? 'border-white/85 bg-white/[0.22] text-white hover:bg-white/[0.3]'
+                            : 'border-white/30 bg-white/[0.10] text-white hover:border-white/75 hover:bg-white/[0.20]'
                         }`}
                       >
                         {inList ? (
@@ -522,7 +522,7 @@ export function LandscapeTitleCard({
                       </button>
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-[4px] bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                        className="pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
                       >
                         {inList ? inListTooltip : listTooltip}
                       </span>
@@ -538,13 +538,13 @@ export function LandscapeTitleCard({
                             onRemoveFromContinue(item);
                           }}
                           aria-label={`${removeFromContinueTooltip}: ${item.title}`}
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white/50 bg-[#2a2a2a]/60 text-white transition-[background-color,border-color,color,transform] duration-150 hover:border-white hover:bg-[#2a2a2a] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/[0.10] text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-[background-color,border-color,color,transform] duration-150 hover:border-white/75 hover:bg-white/[0.20] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                         >
                           <X className="h-4 w-4" strokeWidth={2.2} />
                         </button>
                         <span
                           role="tooltip"
-                          className="pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-[4px] bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                          className="pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
                         >
                           {removeFromContinueTooltip}
                         </span>
@@ -560,13 +560,13 @@ export function LandscapeTitleCard({
                           onSelect(item);
                         }}
                         aria-label={`${infoLabel}: ${item.title}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white/50 bg-[#2a2a2a]/60 text-white transition-[background-color,border-color,transform] duration-150 hover:border-white hover:bg-[#2a2a2a] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/[0.10] text-white backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-[background-color,border-color,transform] duration-150 hover:border-white/75 hover:bg-white/[0.20] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
                         <ChevronDown className="h-4 w-4" strokeWidth={2.3} />
                       </button>
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute right-0 bottom-full mb-2 z-30 rounded-[4px] bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
+                        className="pointer-events-none absolute right-0 bottom-full mb-2 z-30 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/hoverbtn:opacity-100 group-hover/hoverbtn:translate-y-0 group-focus-within/hoverbtn:opacity-100 group-focus-within/hoverbtn:translate-y-0"
                       >
                         {detailsTooltip}
                       </span>
@@ -596,7 +596,7 @@ export function LandscapeTitleCard({
                         {!item.duration && item.year && <span>{item.year}</span>}
                       </>
                     )}
-                    <span className="rounded-[2px] border border-white/40 px-1 py-[0.5px] text-[9.5px] font-semibold uppercase tracking-wider text-white/80 leading-none">
+                    <span className="rounded-[4px] border border-white/30 bg-white/[0.06] px-1.5 py-[1px] text-[9.5px] font-semibold uppercase tracking-wider text-white/80 leading-none">
                       HD
                     </span>
                   </div>
@@ -2034,9 +2034,9 @@ export function CatalogScreen({
               }}
               aria-label={copy.searchOpenAria}
               aria-expanded={searchOpen}
-              className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              className="liquid-glass-icon-btn flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
-              <Search className="h-[19px] w-[19px]" />
+              <Search className="h-[19px] w-[19px]" strokeWidth={2} />
             </button>
 
             {/* Desktop Liquid Glass Expanding Search Capsule */}
@@ -2049,8 +2049,8 @@ export function CatalogScreen({
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-10 items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
-                  searchOpen ? 'liquid-glass-nav' : 'bg-transparent hover:bg-white/[0.08]'
+                className={`flex h-10 items-center rounded-full ${
+                  searchOpen ? 'liquid-glass-nav' : 'liquid-glass-icon-btn bg-transparent'
                 }`}
               >
                 <button
@@ -2123,7 +2123,8 @@ export function CatalogScreen({
                 onClick={() => setCategoriesOpen((prev) => !prev)}
                 aria-label={copy.categoriesAria}
                 aria-expanded={categoriesOpen}
-                className={`relative flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                data-active={categoriesOpen || activeGenre !== 'all' ? 'true' : undefined}
+                className={`liquid-glass-icon-btn relative flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                   categoriesOpen || activeGenre !== 'all'
                     ? 'text-white'
                     : 'text-white/85 hover:text-white'
@@ -2223,20 +2224,22 @@ export function CatalogScreen({
               </MobileBottomSheet>
             </div>
 
-            <ProfileHoverMenu
-              copy={copy.profileMenu}
-              activeAvatarUrl={activeAvatarUrl}
-              activeDisplayName={activeDisplayName}
-              onOpenAccount={onOpenAccount}
-              onOpenMyList={() => {
-                setNavSection('myList');
-                setSearchQuery('');
-                onClearSelectedPerson?.();
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              onViewLanding={onViewLanding}
-              onSignOut={onSignOut}
-            />
+            <div className="hidden md:block">
+              <ProfileHoverMenu
+                copy={copy.profileMenu}
+                activeAvatarUrl={activeAvatarUrl}
+                activeDisplayName={activeDisplayName}
+                onOpenAccount={onOpenAccount}
+                onOpenMyList={() => {
+                  setNavSection('myList');
+                  setSearchQuery('');
+                  onClearSelectedPerson?.();
+                  window.scrollTo({top: 0, behavior: 'smooth'});
+                }}
+                onViewLanding={onViewLanding}
+                onSignOut={onSignOut}
+              />
+            </div>
           </div>
           </div>
         </div>
@@ -2947,6 +2950,24 @@ export function CatalogScreen({
           setCategoriesOpen(false);
           window.scrollTo({top: 0, behavior: 'smooth'});
         }}
+        profileSlot={
+          <ProfileHoverMenu
+            copy={copy.profileMenu}
+            activeAvatarUrl={activeAvatarUrl}
+            activeDisplayName={activeDisplayName}
+            onOpenAccount={onOpenAccount}
+            onOpenMyList={() => {
+              setNavSection('myList');
+              setSearchQuery('');
+              onClearSelectedPerson?.();
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            onViewLanding={onViewLanding}
+            onSignOut={onSignOut}
+            avatarSizeClass="h-9 w-9"
+            dockMode
+          />
+        }
       />
     </div>
   );

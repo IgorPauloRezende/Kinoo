@@ -680,9 +680,9 @@ export function TitleDetailsPage({
               }}
               aria-label={copy.searchOpenAria}
               aria-expanded={searchOpen}
-              className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              className="liquid-glass-icon-btn flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
-              <Search className="h-[19px] w-[19px]" />
+              <Search className="h-[19px] w-[19px]" strokeWidth={2} />
             </button>
 
             {/* Desktop Liquid Glass Live Quick Search on Details */}
@@ -695,8 +695,8 @@ export function TitleDetailsPage({
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-10 items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
-                  searchOpen ? 'liquid-glass-nav' : 'bg-transparent hover:bg-white/[0.08]'
+                className={`flex h-10 items-center rounded-full ${
+                  searchOpen ? 'liquid-glass-nav' : 'liquid-glass-icon-btn bg-transparent'
                 }`}
               >
                 <button
@@ -767,7 +767,8 @@ export function TitleDetailsPage({
                 onClick={() => setCategoriesOpen((prev) => !prev)}
                 aria-label={copy.categoriesAria}
                 aria-expanded={categoriesOpen}
-                className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                data-active={categoriesOpen ? 'true' : undefined}
+                className={`liquid-glass-icon-btn flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                   categoriesOpen ? 'text-white' : 'text-white/85 hover:text-white'
                 }`}
               >
@@ -863,15 +864,17 @@ export function TitleDetailsPage({
                 )}
             </div>
 
-            <ProfileHoverMenu
-              copy={copy.profileMenu}
-              activeAvatarUrl={activeAvatarUrl}
-              activeDisplayName={activeDisplayName}
-              onOpenAccount={onOpenAccount}
-              onOpenMyList={() => onBackToCatalog('myList', 'all')}
-              onViewLanding={onViewLanding}
-              onSignOut={onSignOut}
-            />
+            <div className="hidden md:block">
+              <ProfileHoverMenu
+                copy={copy.profileMenu}
+                activeAvatarUrl={activeAvatarUrl}
+                activeDisplayName={activeDisplayName}
+                onOpenAccount={onOpenAccount}
+                onOpenMyList={() => onBackToCatalog('myList', 'all')}
+                onViewLanding={onViewLanding}
+                onSignOut={onSignOut}
+              />
+            </div>
           </div>
         </div>
 
@@ -979,7 +982,7 @@ export function TitleDetailsPage({
       <main className="relative z-10">
         <section className="relative w-full max-w-[1880px] mx-auto px-3 sm:px-5 md:px-7 lg:px-9 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:pt-[82px] md:pt-[86px] pb-4 sm:pb-6">
           <NetflixCurvedHeroFrame
-            className="bg-[#0c0c10] h-[62svh] min-h-[430px] max-h-[540px] sm:h-[68vh] sm:min-h-[500px] sm:max-h-[740px] md:h-[72vh] lg:h-[75vh] xl:h-[77vh] flex flex-col justify-end p-5 pb-10 sm:p-9 sm:pb-14 md:p-11 md:pb-16 lg:p-14 lg:pb-[70px]"
+            className="bg-[#0c0c10] h-[62svh] min-h-[430px] max-h-[540px] sm:h-[68vh] sm:min-h-[500px] sm:max-h-[740px] md:h-[72vh] lg:h-[75vh] xl:h-[77vh] flex flex-col justify-end p-5 pb-6 sm:p-9 sm:pb-14 md:p-11 md:pb-16 lg:p-14 lg:pb-[70px]"
           >
             {/* Crisp Movie Backdrop inside curved card without dimming the cover photo */}
             <motion.div
@@ -1818,6 +1821,19 @@ export function TitleDetailsPage({
         activeSection={null}
         labels={copy.nav}
         onSelectSection={(section) => onBackToCatalog(section, 'all')}
+        profileSlot={
+          <ProfileHoverMenu
+            copy={copy.profileMenu}
+            activeAvatarUrl={activeAvatarUrl}
+            activeDisplayName={activeDisplayName}
+            onOpenAccount={onOpenAccount}
+            onOpenMyList={() => onBackToCatalog('myList', 'all')}
+            onViewLanding={onViewLanding}
+            onSignOut={onSignOut}
+            avatarSizeClass="h-9 w-9"
+            dockMode
+          />
+        }
       />
     </div>
   );

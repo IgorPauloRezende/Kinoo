@@ -89,8 +89,9 @@ export function NetflixCurvedHeroFrame({
   }, []);
 
   const hasMeasured = size.width > 40 && size.height > 40;
-  const clipPathD = hasMeasured ? buildNetflixCurvedPath(size.width, size.height, 0) : '';
-  const strokePathD = hasMeasured ? buildNetflixCurvedPath(size.width, size.height, 0.75) : '';
+  const isCurved = hasMeasured && size.width >= 640;
+  const clipPathD = isCurved ? buildNetflixCurvedPath(size.width, size.height, 0) : '';
+  const strokePathD = isCurved ? buildNetflixCurvedPath(size.width, size.height, 0.75) : '';
 
   const Tag = as;
 
@@ -103,7 +104,7 @@ export function NetflixCurvedHeroFrame({
       onTouchEnd={onTouchEnd}
       className={`relative w-full drop-shadow-[0_26px_54px_rgba(0,0,0,0.88)] ${outerClassName}`}
     >
-      {hasMeasured && (
+      {isCurved && (
         <svg
           aria-hidden="true"
           width={0}
@@ -119,15 +120,17 @@ export function NetflixCurvedHeroFrame({
       )}
 
       <div
-        style={hasMeasured ? {clipPath: `url(#${clipId})`} : undefined}
+        style={isCurved ? {clipPath: `url(#${clipId})`} : undefined}
         className={`relative w-full overflow-hidden ${
-          hasMeasured ? '' : 'rounded-2xl sm:rounded-[30px]'
+          isCurved
+            ? ''
+            : `rounded-[20px] sm:rounded-[30px] ${showBorder ? 'border border-white/[0.14]' : ''}`
         } ${className}`}
       >
         {children}
       </div>
 
-      {hasMeasured && showBorder && (
+      {isCurved && showBorder && (
         <svg
           aria-hidden="true"
           viewBox={`0 0 ${size.width} ${size.height}`}
