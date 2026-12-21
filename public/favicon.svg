@@ -1,3 +1,9 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEfUlEQVR42u1aa4hNURS2vB+xPBKDIsUQeWsS5VHGYwozIYNQyC/l8YeIH0rMRfkhKaUwfiBFeSR5nJnxlsizprzyyPttccdcZ9W6Op3u3HvOPnvfubRXrc6tc+7aa3177b0eezdoYMmSJUuWLFmyZCk4EWA+AW4gwEsEeMjQGA0JcB4BXiHAOAHWEmBCnmH4NwHWyJO5NIpCUwnwnAhMCFcYML4XAZ73jKGLjxBgKxWFRshMpBLqaDa+lAA/GjC+zPXaRmGVaUyAG8UFEyYBIMBmBLjd4+q6+CcBLlZRqBUBHg8wgKPB+G4EeNHArL8lwLGqs3E64CBOROPHEOArA8bfIMCeqkrtCjGQozgGEOByAvxlwPj97ppvqWr8tJDr0FEYozUBHjRgOIO5jMFVNb4pAVaHHNQJOUYfArxrwPiXbogeHXUzWqgwsBNC/mwC/GLA+Avuss3TEYoumwDAYIjjzG4zh2sdxo8SgVoBIMAuBFhpYNZfE2CRzgzsmKIiThqZ4wyFuDOcO+jOv9/rAkBC3AoDIY6zulWhU9qAAMQVlar0yWlLgEcNzPo9AhxqssSNR/UAAhxIgA8MxPaYu9m1MF3jqwJQIf+f5br9Z83G33LrkeEeHae48X5Jri0BhwB7KEaQdGt9PQE29+m4Td5zI2ZALgGQr9F4Dpn969Bxq+e7Hy5Qq7XkADkCwBsCXJTOvX0AJLmKO0j1DUDviNncbgLsGEDHrXXI+ESAc/5FAC55N7kAOsYyyNvl3zdydQm8IMD53GgNqeOWgKB2zVUAeOPa5O7mbRQnKRZwnOdhPCsbAHAVeFi5RRUegISU3YXZAqBPmvc3Izcq1ABIelxhfQHwShosjTTmKjEF/dgTCoII/xVxCSSbHQzkDgJsbyBbjUVol+WZAqBCPIABuE6AQwzWK7EI+captFEnogf0dbOxcrdknUmAO12XOymHKnukfp9MgB3qGQDmBUaqQTZOEE73Hcu/JqfKg1Va12kywaD8mPuTJpZA2G4yL5f7BLiWK0nNiVAmLjUBQFUEhWrkGG5GpjRWwxJgPqEbAC5fv2k83NhQVyqryQO+pSy8IgDAs/9VcyeIZFMdbsADmNfo3AT5JsdZA03QZKnMLfCJnFBJS+yZBrnXde8Bcw0B4E+pi+XewkppoCgvA90ANJHzeNMgcPS4LflGO+kbflKQE9cKgOfU90MWQPjrxnw0RoCd5dyRQvy3WntbXGSMJMB3WQQhIVdr+AiuJwHu891gq4vLUwHwPSoAIofT4jtZBqFWMtGhBDgsw6Zcm7I8dxHcq/FssIWkrfEsA8FR44Bbg3SXmy6PUnzzMGVRRIBIgE+jeoBPJs/G1SyDkEx21kmNUuZbFmvSpZrjQ24mQe4HJK+8PqkHIKolhxgjoPAEt81UcBTIlZOaqB6Q4pbIQrmFEs/y/sDnDksJsF+Y0rOLeESR8GThIg9PIsBBCmVtJwKcIAeq04VLJNEplvWbiks8771P/+9iz/d8v3mI8s0xS5YsWbJkyZKl/5X+AAt7FbTxL7egAAAAAElFTkSuQmCC" width="64" height="64" preserveAspectRatio="xMidYMid meet" />
+<svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#000000" />
+  <g transform="translate(18.5, 10) scale(0.42)">
+    <path
+      fill="#E50914"
+      d="M 4 4 H 21.5 V 41 L 37.5 4 H 56 L 34.5 54 L 57 108 H 38 L 21.5 66 V 108 H 4 Z"
+    />
+  </g>
 </svg>

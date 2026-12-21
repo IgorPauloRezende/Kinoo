@@ -120,6 +120,27 @@ interface TmdbLogoItem {
   iso_639_1?: string | null;
   aspect_ratio?: number;
   vote_average?: number;
+  vote_count?: number;
+}
+
+interface TmdbPosterItem {
+  file_path?: string;
+  iso_639_1?: string | null;
+  aspect_ratio?: number;
+  vote_average?: number;
+  vote_count?: number;
+  width?: number;
+  height?: number;
+}
+
+interface TmdbBackdropItem {
+  file_path?: string;
+  iso_639_1?: string | null;
+  aspect_ratio?: number;
+  vote_average?: number;
+  vote_count?: number;
+  width?: number;
+  height?: number;
 }
 
 export interface TmdbMappedItem {
@@ -142,6 +163,7 @@ export interface TmdbMappedItem {
   synopsis: string;
   poster: string;
   posterThumb?: string;
+  posterClean?: string;
   backdrop?: string;
   backdropCard?: string;
   titleLogo?: string;
@@ -388,15 +410,18 @@ function selectBestLogoFilePath(
 
     const lowerPath = filePath.toLowerCase();
     if (lowerPath.endsWith('.png') || lowerPath.endsWith('.webp')) {
-      score += 20;
+      score += 25;
     }
 
-    if (typeof logo.aspect_ratio === 'number' && logo.aspect_ratio >= 1.2 && logo.aspect_ratio <= 6) {
+    if (typeof logo.aspect_ratio === 'number' && logo.aspect_ratio >= 1.15 && logo.aspect_ratio <= 5.5) {
       score += 15;
     }
 
     if (typeof logo.vote_average === 'number') {
       score += logo.vote_average;
+    }
+    if (typeof logo.vote_count === 'number') {
+      score += Math.min(logo.vote_count, 30) * 0.2;
     }
 
     if (score > bestScore) {
@@ -406,6 +431,93 @@ function selectBestLogoFilePath(
   }
 
   return bestPath;
+}
+
+function selectBestCleanPosterFilePath(
+  posters: TmdbPosterItem[] | undefined,
+): string | undefined {
+  if (!Array.isArray(posters) || posters.length === 0) return undefined;
+
+  let bestPath: string | undefined;
+  let bestScore = -Infinity;
+
+  for (const poster of posters) {
+    // Strictly select textless artwork (iso_639_1 === null/empty) so localized title logos never collide with baked-in poster text
+    if (poster.iso_639_1 !== null && poster.iso_639_1 !== undefined && poster.iso_639_1 !== '') {
+      continue;
+    }
+    const filePath = normalizeTmdbFilePath(poster.file_path);
+    if (!filePath) continue;
+
+    let score = 0;
+    if (typeof poster.aspect_ratio === 'number') {
+      if (poster.aspect_ratio >= 0.62 && poster.aspect_ratio <= 0.72) score += 20;
+      else if (poster.aspect_ratio >= 0.5 && poster.aspect_ratio <= 0.8) score += 8;
+    }
+    if (typeof poster.width === 'number') {
+      if (poster.width >= 1000) score += 10;
+      else if (poster.width >= 500) score += 5;
+    }
+    if (typeof poster.vote_average === 'number') {
+      score += poster.vote_average * 1.5;
+    }
+    if (typeof poster.vote_count === 'number') {
+      score += Math.min(poster.vote_count, 50) * 0.15;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestPath = filePath;
+    }
+  }
+
+  return bestPath;
+}
+
+function selectBestCleanBackdropFilePath(
+  backdrops: TmdbBackdropItem[] | undefined,
+  fallbackPath?: string | null,
+): string | undefined {
+  const normalizedFallback = normalizeTmdbFilePath(fallbackPath) ?? undefined;
+  if (!backdrops || backdrops.length === 0) return normalizedFallback;
+
+  let bestCleanPath: string | undefined;
+  let bestCleanScore = -Infinity;
+
+  for (const backdrop of backdrops) {
+    // Strictly select textless widescreen artwork (iso_639_1 === null/empty) for hero banners
+    if (backdrop.iso_639_1 !== null && backdrop.iso_639_1 !== undefined && backdrop.iso_639_1 !== '') {
+      continue;
+    }
+    const filePath = normalizeTmdbFilePath(backdrop.file_path);
+    if (!filePath) continue;
+
+    let score = 0;
+    if (typeof backdrop.aspect_ratio === 'number') {
+      if (backdrop.aspect_ratio >= 1.7 && backdrop.aspect_ratio <= 1.85) score += 20;
+      else if (backdrop.aspect_ratio >= 1.5 && backdrop.aspect_ratio <= 2.1) score += 8;
+    }
+    if (typeof backdrop.width === 'number') {
+      if (backdrop.width >= 1920) score += 14;
+      else if (backdrop.width >= 1280) score += 8;
+    }
+    if (typeof backdrop.vote_average === 'number') {
+      score += backdrop.vote_average * 2;
+    }
+    if (typeof backdrop.vote_count === 'number') {
+      score += Math.min(backdrop.vote_count, 50) * 0.2;
+    }
+    if (normalizedFallback && filePath === normalizedFallback) {
+      score += 6;
+    }
+
+    if (score > bestCleanScore) {
+      bestCleanScore = score;
+      bestCleanPath = filePath;
+    }
+  }
+
+  return bestCleanPath ?? normalizedFallback;
 }
 
 function pickTitleLogo(
@@ -420,8 +532,23 @@ function pickTitleLogo(
 }
 
 const TITLE_LOGO_CACHE_TTL_MS = 30 * 60 * 1000;
-const titleLogoCache = new Map<string, {cardLogo?: string; heroLogo?: string; expiresAt: number}>();
-const titleLogoInFlight = new Map<string, Promise<{cardLogo?: string; heroLogo?: string}>>();
+type CachedArtworkEntry = {
+  cardLogo?: string;
+  heroLogo?: string;
+  posterClean?: string;
+  backdropClean?: string;
+  backdropCardClean?: string;
+  expiresAt: number;
+};
+type ResolvedArtwork = {
+  cardLogo?: string;
+  heroLogo?: string;
+  posterClean?: string;
+  backdropClean?: string;
+  backdropCardClean?: string;
+};
+const titleLogoCache = new Map<string, CachedArtworkEntry>();
+const titleLogoInFlight = new Map<string, Promise<ResolvedArtwork>>();
 
 async function fetchTitleLogoCached(
   apiKey: string,
@@ -429,12 +556,18 @@ async function fetchTitleLogoCached(
   tmdbId: number,
   lang: TmdbLang,
   imageConfig: TmdbImageConfig,
-): Promise<{cardLogo?: string; heroLogo?: string}> {
+): Promise<ResolvedArtwork> {
   const cacheKey = `${mediaType}:${tmdbId}:${lang}`;
   const now = Date.now();
   const cached = titleLogoCache.get(cacheKey);
   if (cached && now < cached.expiresAt) {
-    return {cardLogo: cached.cardLogo, heroLogo: cached.heroLogo};
+    return {
+      cardLogo: cached.cardLogo,
+      heroLogo: cached.heroLogo,
+      posterClean: cached.posterClean,
+      backdropClean: cached.backdropClean,
+      backdropCardClean: cached.backdropCardClean,
+    };
   }
 
   const existing = titleLogoInFlight.get(cacheKey);
@@ -442,31 +575,52 @@ async function fetchTitleLogoCached(
     return existing;
   }
 
-  const request = (async () => {
+  const request = (async (): Promise<ResolvedArtwork> => {
     try {
       const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
-      const data = await fetchTmdbJson<{logos?: TmdbLogoItem[]}>(
+      const data = await fetchTmdbJson<{
+        logos?: TmdbLogoItem[];
+        posters?: TmdbPosterItem[];
+        backdrops?: TmdbBackdropItem[];
+      }>(
         `/${mediaType}/${tmdbId}/images`,
         {include_image_language: includeImageLang},
         apiKey,
       );
-      const bestPath = selectBestLogoFilePath(data.logos, lang);
-      const cardLogo = bestPath
-        ? buildTmdbImageUrl(bestPath, 'logo', 'logo-card', imageConfig)
+      const bestLogoPath = selectBestLogoFilePath(data.logos, lang);
+      const bestCleanPosterPath = selectBestCleanPosterFilePath(data.posters);
+      const bestCleanBackdropPath = selectBestCleanBackdropFilePath(data.backdrops, null);
+      const cardLogo = bestLogoPath
+        ? buildTmdbImageUrl(bestLogoPath, 'logo', 'logo-card', imageConfig)
         : undefined;
-      const heroLogo = bestPath
-        ? buildTmdbImageUrl(bestPath, 'logo', 'logo-hero', imageConfig)
+      const heroLogo = bestLogoPath
+        ? buildTmdbImageUrl(bestLogoPath, 'logo', 'logo-hero', imageConfig)
+        : undefined;
+      const posterClean = bestCleanPosterPath
+        ? buildTmdbImageUrl(bestCleanPosterPath, 'poster', 'card-poster', imageConfig)
+        : undefined;
+      const backdropClean = bestCleanBackdropPath
+        ? buildTmdbImageUrl(bestCleanBackdropPath, 'backdrop', 'hero', imageConfig)
+        : undefined;
+      const backdropCardClean = bestCleanBackdropPath
+        ? buildTmdbImageUrl(bestCleanBackdropPath, 'backdrop', 'card-landscape', imageConfig)
         : undefined;
       titleLogoCache.set(cacheKey, {
         cardLogo,
         heroLogo,
+        posterClean,
+        backdropClean,
+        backdropCardClean,
         expiresAt: Date.now() + TITLE_LOGO_CACHE_TTL_MS,
       });
-      return {cardLogo, heroLogo};
+      return {cardLogo, heroLogo, posterClean, backdropClean, backdropCardClean};
     } catch {
       titleLogoCache.set(cacheKey, {
         cardLogo: undefined,
         heroLogo: undefined,
+        posterClean: undefined,
+        backdropClean: undefined,
+        backdropCardClean: undefined,
         expiresAt: Date.now() + 60 * 1000,
       });
       return {};
@@ -494,7 +648,7 @@ export async function enrichItemsWithTitleLogos(
     }
   }
 
-  const resolvedMap = new Map<string, {cardLogo?: string; heroLogo?: string}>();
+  const resolvedMap = new Map<string, ResolvedArtwork>();
   const entries = Array.from(uniqueKeys.entries());
   const BATCH_SIZE = 12;
 
@@ -502,14 +656,14 @@ export async function enrichItemsWithTitleLogos(
     const batch = entries.slice(i, i + BATCH_SIZE);
     await Promise.all(
       batch.map(async ([id, meta]) => {
-        const logos = await fetchTitleLogoCached(
+        const artwork = await fetchTitleLogoCached(
           apiKey,
           meta.mediaType,
           meta.tmdbId,
           lang,
           imageConfig,
         );
-        resolvedMap.set(id, logos);
+        resolvedMap.set(id, artwork);
       }),
     );
   }
@@ -518,11 +672,17 @@ export async function enrichItemsWithTitleLogos(
     const resolved = resolvedMap.get(item.id);
     const titleLogo = resolved?.cardLogo ?? item.titleLogo;
     const titleLogoHigh = resolved?.heroLogo ?? item.titleLogoHigh;
-    if (!titleLogo && !titleLogoHigh) return item;
+    const posterClean = resolved?.posterClean ?? item.posterClean;
+    const backdrop = resolved?.backdropClean ?? item.backdrop;
+    const backdropCard = resolved?.backdropCardClean ?? item.backdropCard;
+    if (!titleLogo && !titleLogoHigh && !posterClean && !resolved?.backdropClean) return item;
     return {
       ...item,
       ...(titleLogo ? {titleLogo} : {}),
       ...(titleLogoHigh ? {titleLogoHigh} : {}),
+      ...(posterClean ? {posterClean} : {}),
+      ...(resolved?.backdropClean ? {backdrop} : {}),
+      ...(resolved?.backdropCardClean ? {backdropCard} : {}),
     };
   });
 }
@@ -676,7 +836,7 @@ export async function fetchTrendingItems(
     ),
   ]);
 
-  return (data.results ?? [])
+  const items = (data.results ?? [])
     .filter((r) => r.media_type === 'movie' || r.media_type === 'tv' || mediaScope !== 'all')
     .map((r, idx) =>
       mapRawItem(r, idx + 1, mediaScope === 'all' ? undefined : mediaScope, lang, imageConfig),
@@ -684,6 +844,8 @@ export async function fetchTrendingItems(
     .filter((mapped): mapped is TmdbMappedItem => Boolean(mapped))
     .slice(0, 10)
     .map((item, idx) => ({...item, rank: idx + 1}));
+
+  return enrichItemsWithTitleLogos(apiKey, items, lang, imageConfig);
 }
 
 function mapRawList(
@@ -1202,6 +1364,7 @@ export async function fetchTitleDetails(
       };
       images?: {
         logos?: TmdbLogoItem[];
+        backdrops?: TmdbBackdropItem[];
       };
       release_dates?: {
         results?: Array<{
@@ -1531,6 +1694,11 @@ export async function fetchTitleDetails(
     }
   }
 
+  const bestHeroBackdropPath = selectBestCleanBackdropFilePath(
+    details.images?.backdrops,
+    details.backdrop_path,
+  );
+
   return {
     configured: true,
     title: resolvedTitle || undefined,
@@ -1546,8 +1714,8 @@ export async function fetchTitleDetails(
         : undefined,
     ...(genreIds.length > 0 ? {genreIds} : {}),
     ...(typeof runtimeMinutes === 'number' ? {runtimeMinutes} : {}),
-    backdrop: buildTmdbImageUrl(details.backdrop_path, 'backdrop', 'details-banner', imageConfig),
-    backdropCard: buildTmdbImageUrl(details.backdrop_path, 'backdrop', 'card-landscape', imageConfig),
+    backdrop: buildTmdbImageUrl(bestHeroBackdropPath, 'backdrop', 'details-banner', imageConfig),
+    backdropCard: buildTmdbImageUrl(bestHeroBackdropPath, 'backdrop', 'card-landscape', imageConfig),
     poster: buildTmdbImageUrl(details.poster_path, 'poster', 'details-poster', imageConfig),
     posterOriginal: buildTmdbImageUrl(details.poster_path, 'poster', 'hero', imageConfig),
     titleLogo: pickTitleLogo(details.images?.logos, lang, 'logo-hero', imageConfig),

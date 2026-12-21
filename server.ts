@@ -208,6 +208,56 @@ async function startServer() {
     }
   });
 
+  app.get('/api/tmdb/image-proxy', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    let targetPath: string | null = null;
+    try {
+      const parsed = new URL(rawUrl);
+      if (
+        parsed.protocol === 'https:' &&
+        parsed.hostname === 'image.tmdb.org' &&
+        /^\/t\/p\/(?:w92|w154|w185|w300|w342|w500|w780|original)\/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)$/i.test(
+          parsed.pathname,
+        )
+      ) {
+        const fileName = parsed.pathname.split('/').pop();
+        if (fileName) {
+          targetPath = `https://image.tmdb.org/t/p/w300/${fileName}`;
+        }
+      }
+    } catch {
+      targetPath = null;
+    }
+
+    if (!targetPath) {
+      res.status(400).json({error: 'INVALID_TMDB_IMAGE_URL'});
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const upstream = await fetch(targetPath, {signal: controller.signal});
+      if (!upstream.ok) {
+        res.status(upstream.status).end();
+        return;
+      }
+      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+      if (!contentType.startsWith('image/')) {
+        res.status(415).end();
+        return;
+      }
+      const buffer = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+      res.send(buffer);
+    } catch {
+      res.status(502).end();
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
   app.get('/api/tmdb/catalog', async (req: Request, res: Response) => {
     const apiKey = getApiKey();
     if (!apiKey) {

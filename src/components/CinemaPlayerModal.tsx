@@ -1,17 +1,20 @@
 import {
+  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
   Film,
+  Layers,
   Maximize2,
   Minimize2,
-  MoreVertical,
   Pause,
   PictureInPicture2,
   Play,
+  SkipForward,
   SlidersHorizontal,
   Subtitles,
   Tv,
+  Users,
   Volume1,
   Volume2,
   VolumeX,
@@ -969,8 +972,6 @@ export function CinemaPlayerModal({
     return [];
   }, [details?.castProfiles, details?.cast]);
 
-  const leadCast = castProfiles[0] ?? null;
-
   const crewProfiles: Array<TmdbPersonRef & {roleLabel?: string}> = useMemo(() => {
     const dirLabel =
       language === 'pt' ? 'Direção' : language === 'es' ? 'Dirección' : 'Direction';
@@ -1225,18 +1226,18 @@ export function CinemaPlayerModal({
               )}
             </div>
 
-            {/* Top & bottom gradients for effortless Prime-Video-matched legibility */}
+            {/* Top & bottom Netflix-style scrim gradients for crisp legibility */}
             {!isPip && (
               <>
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-32 bg-gradient-to-b from-black/85 via-black/35 to-transparent transition-opacity duration-300 ${
+                  className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-black/75 via-black/25 to-transparent transition-opacity duration-300 ${
                     controlsVisible ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-black/95 via-black/60 to-transparent transition-opacity duration-300 ${
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-52 bg-gradient-to-t from-black/95 via-black/55 to-transparent transition-opacity duration-300 ${
                     controlsVisible ? 'opacity-100' : 'opacity-0'
                   }`}
                 />
@@ -1334,7 +1335,7 @@ export function CinemaPlayerModal({
                 </button>
                 <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25 pointer-events-none">
                   <div
-                    className="h-full bg-white"
+                    className="h-full bg-[#E50914]"
                     style={{width: `${progressPct}%`}}
                   />
                 </div>
@@ -1354,492 +1355,56 @@ export function CinemaPlayerModal({
             </div>
           ) : (
             <>
-              {/* TOP BAR (Amazon Prime Video exact arrangement, Kinoo style) */}
+              {/* NETFLIX TOP BAR: Minimal Back Arrow on Top-Left (title sits centered in bottom transport bar on desktop) */}
               <div
-                className={`relative z-30 flex items-start justify-between gap-4 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 sm:pl-[max(2rem,env(safe-area-inset-left,0px))] sm:pr-[max(2rem,env(safe-area-inset-right,0px))] sm:pt-6 transition-opacity duration-300 ${
+                className={`relative z-30 flex items-center justify-between gap-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-2 sm:pl-[max(1.75rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.75rem,env(safe-area-inset-right,0px))] sm:pt-6 transition-opacity duration-300 ${
                   controlsVisible
                     ? 'opacity-100 pointer-events-auto'
                     : 'opacity-0 pointer-events-none'
                 }`}
               >
-                {/* Left: Clean X Close + Title + Episode / Trailer Subtitle */}
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={handleClosePlayer}
-                    aria-label={closeAria}
-                    className="flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-                  >
-                    <X className="h-5 w-5 sm:h-5 sm:w-5" strokeWidth={2.2} />
-                  </button>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative group/ctrl">
+                    <button
+                      type="button"
+                      onClick={handleClosePlayer}
+                      aria-label={closeAria}
+                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/95 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                    >
+                      <ArrowLeft className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="hidden sm:block pointer-events-none absolute left-0 top-full mt-1.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                    >
+                      {closeAria}
+                    </span>
+                  </div>
 
-                  <div className="min-w-0 pt-0.5">
-                    <div className="flex items-center gap-2.5">
-                      <h1 className="font-display truncate text-lg sm:text-[22px] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                        {title}
-                      </h1>
-                    </div>
+                  {/* Mobile compact title (hidden on md+ where Netflix places title in bottom-center) */}
+                  <div className="min-w-0 md:hidden">
+                    <h1 className="font-display truncate text-base font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                      {title}
+                    </h1>
                     {headerSubtitle && (
-                      <p className="mt-0.5 truncate text-xs sm:text-[14px] font-medium text-white/80 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                      <p className="truncate text-[11px] font-medium text-white/75">
                         {headerSubtitle}
                       </p>
                     )}
                   </div>
                 </div>
-
-                {/* Right Toolbar: Subtitles · Volume + Vertical Slider · PiP · Fullscreen · Speed · Settings */}
-                <div className="flex items-center gap-1 sm:gap-2 text-white/90 shrink-0">
-                  {/* Subtitles Button + Tooltip */}
-                  <div className="relative group/ctrl">
-                    <button
-                      type="button"
-                      onClick={toggleSubtitles}
-                      aria-label={subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
-                      aria-pressed={subtitlesOn}
-                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                        subtitlesOn
-                          ? 'bg-white/20 text-white'
-                          : 'hover:bg-white/15 text-white/90'
-                      }`}
-                    >
-                      <Subtitles className="h-5 w-5" strokeWidth={1.9} />
-                    </button>
-                    <span
-                      role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
-                    >
-                      {subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
-                    </span>
-                  </div>
-
-                  {/* Volume Button + Vertical Slider Popover */}
-                  <div
-                    ref={volumeRef}
-                    className="relative"
-                    onMouseEnter={() => setVolumeOpen(true)}
-                    onMouseLeave={() => setVolumeOpen(false)}
-                  >
-                    <button
-                      type="button"
-                      onClick={toggleMute}
-                      onFocus={() => setVolumeOpen(true)}
-                      aria-label={isMuted || volume === 0 ? copy.unmute : copy.mute}
-                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                        volumeOpen ? 'bg-white/15 text-white' : 'hover:bg-white/15 text-white/90'
-                      }`}
-                    >
-                      {isMuted || volume === 0 ? (
-                        <VolumeX className="h-5 w-5" strokeWidth={1.9} />
-                      ) : volume < 45 ? (
-                        <Volume1 className="h-5 w-5" strokeWidth={1.9} />
-                      ) : (
-                        <Volume2 className="h-5 w-5" strokeWidth={1.9} />
-                      )}
-                    </button>
-
-                    <AnimatePresence>
-                      {volumeOpen && (
-                        <motion.div
-                          initial={{opacity: 0, y: -4, scale: 0.96}}
-                          animate={{opacity: 1, y: 0, scale: 1}}
-                          exit={{opacity: 0, y: -4, scale: 0.96}}
-                          transition={{duration: 0.14}}
-                          className="absolute left-1/2 top-full mt-2 z-40 flex -translate-x-1/2 flex-col items-center rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] px-3 py-3.5 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                        >
-                          <div className="relative flex h-28 w-5 items-center justify-center">
-                            <div className="relative h-24 w-1 overflow-hidden rounded-full bg-white/25">
-                              <div
-                                className="absolute inset-x-0 bottom-0 rounded-full bg-white transition-[height] duration-75"
-                                style={{height: `${isMuted ? 0 : volume}%`}}
-                              />
-                            </div>
-                            <input
-                              type="range"
-                              min={0}
-                              max={100}
-                              value={isMuted ? 0 : volume}
-                              aria-label={copy.mute}
-                              onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                              style={{writingMode: 'vertical-lr', direction: 'rtl'}}
-                            />
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute left-1/2 h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-white shadow"
-                              style={{bottom: `${isMuted ? 0 : volume}%`}}
-                            />
-                          </div>
-                          <span className="mt-2 text-[10px] font-semibold text-white/75 tabular-nums">
-                            {isMuted ? 0 : volume}%
-                          </span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-
-                  {/* Picture-in-Picture Toggle + Tooltip */}
-                  <div className="relative group/ctrl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSettingsOpen(false);
-                        setEpisodesOpen(false);
-                        setCastDrawerOpen(false);
-                        setPipPos(null);
-                        setPipState(true);
-                      }}
-                      aria-label={copy.enterPipTooltip}
-                      className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
-                    >
-                      <PictureInPicture2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
-                    </button>
-                    <span
-                      role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
-                    >
-                      {copy.enterPipTooltip}
-                    </span>
-                  </div>
-
-                  {/* Fullscreen Toggle + Tooltip */}
-                  <div className="relative group/ctrl">
-                    <button
-                      type="button"
-                      onClick={toggleFullscreen}
-                      aria-label={isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
-                      className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full hover:bg-white/15 text-white/90 transition-colors cursor-pointer"
-                    >
-                      {isFullscreen ? (
-                        <Minimize2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
-                      ) : (
-                        <Maximize2 className="h-[19px] w-[19px]" strokeWidth={1.9} />
-                      )}
-                    </button>
-                    <span
-                      role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
-                    >
-                      {isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
-                    </span>
-                  </div>
-
-                  {/* Speed Indicator Button (1x) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsOpen(true);
-                      setSettingsView('speed');
-                      scheduleHideControls();
-                    }}
-                    aria-label={copy.speedLabel}
-                    className="hidden sm:flex h-10 min-w-[40px] items-center justify-center rounded-full px-2 text-xs font-bold tracking-tight text-white/95 hover:bg-white/15 transition-colors tabular-nums cursor-pointer"
-                  >
-                    {playbackSpeed}x
-                  </button>
-
-                  {/* Settings Popover Trigger (⋮) + Kinoo Obsidian Menu */}
-                  <div ref={settingsRef} className="relative group/ctrl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSettingsOpen((prev) => {
-                          const next = !prev;
-                          if (next) setSettingsView('main');
-                          return next;
-                        });
-                        scheduleHideControls();
-                      }}
-                      aria-label={copy.settingsTooltip}
-                      aria-expanded={settingsOpen}
-                      className={`flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                        settingsOpen ? 'bg-white/20 text-white' : 'hover:bg-white/15 text-white/90'
-                      }`}
-                    >
-                      <MoreVertical className="h-5 w-5" />
-                    </button>
-
-                    {!settingsOpen && (
-                      <span
-                        role="tooltip"
-                        className="hidden sm:block pointer-events-none absolute right-0 top-full mt-2 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
-                      >
-                        {copy.settingsTooltip}
-                      </span>
-                    )}
-
-                    <AnimatePresence>
-                      {settingsOpen && (
-                        <motion.div
-                          initial={{opacity: 0, y: 8, scale: 0.97}}
-                          animate={{opacity: 1, y: 0, scale: 1}}
-                          exit={{opacity: 0, y: 6, scale: 0.97}}
-                          transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                          className="absolute right-0 top-full mt-2.5 z-50 w-72 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-2 text-sm text-white backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                        >
-                          {settingsView === 'main' ? (
-                            <div>
-                              <p className="px-3 py-2 text-center text-[13px] font-bold tracking-tight text-white">
-                                {copy.settingsTitle}
-                              </p>
-
-                              <div className="mt-1 space-y-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setSettingsView('subtitles')}
-                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-                                >
-                                  <span className="flex items-center gap-3 font-semibold text-white">
-                                    <Subtitles className="h-4 w-4 text-white/80" />
-                                    <span>{copy.subtitlesLabel}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1 text-xs text-white/60">
-                                    <span>{activeSubtitleLabel}</span>
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => setSettingsView('audio')}
-                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-                                >
-                                  <span className="flex items-center gap-3 font-semibold text-white">
-                                    <Volume2 className="h-4 w-4 text-white/80" />
-                                    <span>{copy.audioLabel}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1 text-xs text-white/60">
-                                    <span>{activeAudioLabel}</span>
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                  </span>
-                                </button>
-                              </div>
-
-                              <div className="my-2 border-t border-white/10" />
-
-                              <div className="space-y-0.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setSettingsView('speed')}
-                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-                                >
-                                  <span className="flex items-center gap-3 font-semibold text-white">
-                                    <SlidersHorizontal className="h-4 w-4 text-white/80" />
-                                    <span>{copy.speedLabel}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1 text-xs text-white/60 tabular-nums">
-                                    <span>{playbackSpeed}x</span>
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => setSettingsView('quality')}
-                                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
-                                >
-                                  <span className="flex items-center gap-3 font-semibold text-white">
-                                    <Tv className="h-4 w-4 text-white/80" />
-                                    <span>{copy.qualityLabel}</span>
-                                  </span>
-                                  <span className="flex items-center gap-1 text-xs text-white/60">
-                                    <span>{activeQualityLabel}</span>
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                  </span>
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div>
-                              <button
-                                type="button"
-                                onClick={() => setSettingsView('main')}
-                                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-white/85 hover:bg-white/10 cursor-pointer"
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                                <span>
-                                  {settingsView === 'subtitles'
-                                    ? copy.subtitlesLabel
-                                    : settingsView === 'audio'
-                                      ? copy.audioLabel
-                                      : settingsView === 'speed'
-                                        ? copy.speedLabel
-                                        : copy.qualityLabel}
-                                </span>
-                              </button>
-
-                              <div className="my-1.5 border-t border-white/10" />
-
-                              {settingsView === 'subtitles' && (
-                                <div className="space-y-0.5">
-                                  {SUBTITLE_OPTIONS.map((opt) => {
-                                    const active =
-                                      opt.id === 'off'
-                                        ? !subtitlesOn || subtitleLang === 'off'
-                                        : subtitlesOn && subtitleLang === opt.id;
-                                    return (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => {
-                                          if (opt.id === 'off') {
-                                            setSubtitlesOn(false);
-                                            setSubtitleLang('off');
-                                            sendCommand('unloadModule', ['captions']);
-                                          } else {
-                                            setSubtitlesOn(true);
-                                            setSubtitleLang(opt.id);
-                                            sendCommand('loadModule', ['captions']);
-                                          }
-                                          setSettingsView('main');
-                                        }}
-                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
-                                      >
-                                        <span>{opt.id === 'off' ? copy.subtitlesOff : opt.label}</span>
-                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {settingsView === 'audio' && (
-                                <div className="space-y-0.5">
-                                  {AUDIO_OPTIONS.map((opt) => {
-                                    const active = audioLang === opt.id;
-                                    return (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => {
-                                          setAudioLang(opt.id);
-                                          setSettingsView('main');
-                                        }}
-                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
-                                      >
-                                        <span>{opt.label}</span>
-                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {settingsView === 'speed' && (
-                                <div className="space-y-0.5">
-                                  {SPEED_OPTIONS.map((rate) => {
-                                    const active = playbackSpeed === rate;
-                                    return (
-                                      <button
-                                        key={rate}
-                                        type="button"
-                                        onClick={() => {
-                                          handleSelectSpeed(rate);
-                                          setSettingsView('main');
-                                        }}
-                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 tabular-nums cursor-pointer"
-                                      >
-                                        <span>{rate}x</span>
-                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {settingsView === 'quality' && (
-                                <div className="space-y-0.5">
-                                  {QUALITY_OPTIONS.map((opt) => {
-                                    const active = videoQuality === opt.id;
-                                    return (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => {
-                                          handleSelectQuality(opt.id, opt.yt);
-                                          setSettingsView('main');
-                                        }}
-                                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
-                                      >
-                                        <span>{opt.id === 'auto' ? copy.qualityAuto : opt.label}</span>
-                                        {active && <Check className="h-3.5 w-3.5 text-white" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
               </div>
 
-              {/* BOTTOM HUD CONTAINER (Cast X-Ray Overlay + Hover Preview Scrubber + Bottom Transport Bar + Episodes Drawer) */}
+              {/* NETFLIX BOTTOM HUD CONTAINER (Red Scrubber + 3-Zone Bottom Transport Bar + Expandable Episodes Strip) */}
               <div
-                className={`relative z-30 flex flex-col gap-3 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pl-[max(2rem,env(safe-area-inset-left,0px))] sm:pr-[max(2rem,env(safe-area-inset-right,0px))] sm:pb-7 transition-opacity duration-300 ${
+                className={`relative z-30 flex flex-col gap-2.5 sm:gap-3 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pl-[max(1.75rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.75rem,env(safe-area-inset-right,0px))] sm:pb-6 transition-opacity duration-300 ${
                   controlsVisible
                     ? 'opacity-100 pointer-events-auto'
                     : 'opacity-0 pointer-events-none'
                 }`}
               >
-                {/* "Em cena" Trigger Chip (opens Prime Video-inspired X-Ray side drawer) */}
-                {castProfiles.length > 0 && !episodesOpen && (
-                  <div className="relative flex flex-col items-start gap-2.5">
-                    {leadCast && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCastDrawerOpen((prev) => !prev)}
-                          className={`rounded-lg border px-3 py-2 text-xs font-semibold backdrop-blur-[32px] backdrop-saturate-150 transition-colors cursor-pointer ${
-                            castDrawerOpen
-                              ? 'border-white/30 bg-white/20 text-white'
-                              : 'border-white/[0.08] bg-[#141416]/[0.82] text-white/95 hover:bg-[#141416]/[0.94]'
-                          }`}
-                        >
-                          {copy.inSceneLabel}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setCastDrawerOpen((prev) => !prev)}
-                          className="group/cast flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#141416]/[0.82] py-1.5 pl-2 pr-3 text-left backdrop-blur-[32px] backdrop-saturate-150 transition-colors hover:bg-[#141416]/[0.94] cursor-pointer"
-                        >
-                          {leadCast.profileUrl ? (
-                            <img
-                              src={leadCast.profileUrl}
-                              alt={leadCast.name}
-                              className="h-8 w-8 rounded-full object-cover object-top bg-white/10"
-                            />
-                          ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/80">
-                              {leadCast.name.charAt(0)}
-                            </div>
-                          )}
-                          <div className="min-w-0 max-w-[175px]">
-                            <p className="truncate text-xs font-bold leading-tight text-white">
-                              {leadCast.name}
-                            </p>
-                            {leadCast.character && (
-                              <p className="truncate text-[11px] leading-tight text-white/65">
-                                {leadCast.character}
-                              </p>
-                            )}
-                          </div>
-                          <ChevronRight className="ml-0.5 h-3.5 w-3.5 shrink-0 text-white/65 transition-transform group-hover/cast:translate-x-0.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Custom Timeline Scrubber + Floating Thumbnail Preview Card */}
-                <div className="flex items-center gap-3.5 sm:gap-4">
-                  <span className="min-w-[44px] sm:min-w-[54px] text-left text-xs font-semibold text-white/90 tabular-nums">
-                    {formatClock(currentTimeSec)}
-                  </span>
-
+                {/* Netflix Red Seekbar + Hover Thumbnail Preview + Remaining Countdown */}
+                <div className="flex items-center gap-3 sm:gap-4">
                   <div
                     ref={scrubberRef}
                     role="slider"
@@ -1889,14 +1454,14 @@ export function CinemaPlayerModal({
                         e.currentTarget.releasePointerCapture(e.pointerId);
                       }
                     }}
-                    className="group/scrub relative flex h-6 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-sm"
+                    className="group/scrub relative flex h-7 flex-1 cursor-pointer items-center touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-sm"
                   >
-                    {/* Floating Frame Preview Card (Prime Video style) */}
+                    {/* Floating Frame Preview Card */}
                     {hoverTimeSec !== null && previewThumbnail && (
                       <div
-                        className="pointer-events-none absolute bottom-7 z-40 -translate-x-1/2 overflow-hidden rounded-xl border border-white/[0.12] bg-[#141416] shadow-[0_14px_38px_rgba(0,0,0,0.88)]"
+                        className="pointer-events-none absolute bottom-8 z-40 -translate-x-1/2 overflow-hidden rounded-lg border border-white/20 bg-[#141416] shadow-[0_14px_38px_rgba(0,0,0,0.9)]"
                         style={{
-                          left: `${Math.max(9, Math.min(91, hoverPercent))}%`,
+                          left: `${Math.max(8, Math.min(92, hoverPercent))}%`,
                         }}
                       >
                         <div className="relative h-[82px] w-[146px] sm:h-[96px] sm:w-[172px] bg-[#141416]">
@@ -1907,15 +1472,15 @@ export function CinemaPlayerModal({
                             className="h-full w-full object-cover"
                           />
                           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/90 to-transparent" />
-                          <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-md bg-[#141416]/85 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums backdrop-blur-sm">
+                          <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
                             {formatClock(hoverTimeSec)}
                           </span>
                         </div>
                       </div>
                     )}
 
-                    {/* Track Bar */}
-                    <div className="relative h-[3px] w-full rounded-full bg-white/30 transition-[height] duration-150 group-hover/scrub:h-[5px]">
+                    {/* Netflix Signature Red Track */}
+                    <div className="relative h-[4px] w-full rounded-full bg-white/30 transition-[height] duration-150 group-hover/scrub:h-[7px]">
                       {hoverTimeSec !== null && (
                         <div
                           className="absolute inset-y-0 left-0 rounded-full bg-white/35"
@@ -1923,95 +1488,514 @@ export function CinemaPlayerModal({
                         />
                       )}
                       <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-white"
+                        className="absolute inset-y-0 left-0 rounded-full bg-[#E50914]"
                         style={{width: `${progressPct}%`}}
                       />
                       <span
-                        className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.65)] transition-transform duration-150 group-hover/scrub:scale-110"
+                        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-[#E50914] shadow-[0_0_14px_rgba(229,9,20,0.9)] transition-transform duration-150 group-hover/scrub:scale-115"
                         style={{left: `${progressPct}%`}}
                       />
                     </div>
                   </div>
 
-                  <span className="min-w-[44px] sm:min-w-[54px] text-right text-xs font-semibold text-white/90 tabular-nums">
-                    {formatClock(safeDuration)}
+                  {/* Classic Netflix Remaining Time Countdown */}
+                  <span className="min-w-[48px] sm:min-w-[58px] text-right text-xs sm:text-sm font-medium text-white/90 tabular-nums">
+                    {safeDuration > 0 ? `-${formatClock(Math.max(0, safeDuration - currentTimeSec))}` : formatClock(currentTimeSec)}
                   </span>
                 </div>
 
-                {/* Bottom Transport Row: Left Episodes/Restart · Center -10 / Play / +10 · Right Next Episode */}
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 pt-0.5">
-                  {/* Left Slot */}
-                  <div className="flex items-center justify-start gap-2 min-w-0">
-                    {isSeries && !isTrailerMode ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEpisodesOpen((prev) => !prev);
-                          scheduleHideControls();
-                        }}
-                        aria-expanded={episodesOpen}
-                        className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold backdrop-blur-[32px] backdrop-saturate-150 transition-colors cursor-pointer ${
-                          episodesOpen
-                            ? 'border-white bg-white text-black'
-                            : 'border-white/[0.08] bg-[#141416]/[0.82] text-white hover:bg-[#141416]/[0.95]'
-                        }`}
-                      >
-                        <span>{copy.episodesLabel}</span>
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {/* Center Transport Controls (-10s · Translucent Play/Pause · +10s) */}
-                  <div className="flex items-center justify-center gap-5 sm:gap-7">
-                    <button
-                      type="button"
-                      onClick={() => handleSkipTime(-10)}
-                      aria-label={copy.rewind10Aria}
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-                    >
-                      <Rewind10Icon className="h-7 w-7" />
-                    </button>
-
+                {/* Netflix 3-Zone Bottom Transport Row: Left (Play/Skip/Volume) · Center (Title + Episode) · Right (Next/Episodes/CC/Settings/Cast/PiP/Fullscreen) */}
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+                  {/* Bottom-Left Controls */}
+                  <div className="flex items-center justify-start gap-1 sm:gap-3 min-w-0">
                     <button
                       type="button"
                       onClick={togglePlay}
                       aria-label={isPaused ? copy.play : copy.pause}
-                      className="flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-white/25 bg-white/[0.16] text-white backdrop-blur-md shadow-[0_8px_28px_rgba(0,0,0,0.7)] transition-[transform,background-color,border-color] duration-150 hover:scale-105 hover:bg-white/[0.26] hover:border-white/45 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/95 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
                     >
                       {isPaused ? (
-                        <Play className="h-6 w-6 translate-x-[1.5px] fill-current" />
+                        <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-current translate-x-[1px]" />
                       ) : (
-                        <Pause className="h-6 w-6 fill-current" />
+                        <Pause className="h-6 w-6 sm:h-7 sm:w-7 fill-current" />
                       )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSkipTime(-10)}
+                      aria-label={copy.rewind10Aria}
+                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
+                    >
+                      <Rewind10Icon className="h-6 w-6 sm:h-7 sm:w-7" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleSkipTime(10)}
                       aria-label={copy.forward10Aria}
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
                     >
-                      <Forward10Icon className="h-7 w-7" />
+                      <Forward10Icon className="h-6 w-6 sm:h-7 sm:w-7" />
                     </button>
-                  </div>
 
-                  {/* Right Slot: Next Episode */}
-                  <div className="flex items-center justify-end min-w-0">
-                    {nextEpisodeMeta && (
+                    {/* Volume Speaker + Inline Netflix Expanding Slider */}
+                    <div
+                      ref={volumeRef}
+                      className="relative flex items-center"
+                      onMouseEnter={() => setVolumeOpen(true)}
+                      onMouseLeave={() => setVolumeOpen(false)}
+                    >
                       <button
                         type="button"
-                        onClick={() =>
-                          handleSwitchEpisode(
-                            nextEpisodeMeta.seasonNumber,
-                            nextEpisodeMeta.episode.episodeNumber,
-                            nextEpisodeMeta.episode.runtime,
-                          )
-                        }
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141416]/[0.82] px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold text-white backdrop-blur-[32px] backdrop-saturate-150 transition-colors hover:bg-[#141416]/[0.95] cursor-pointer whitespace-nowrap"
+                        onClick={toggleMute}
+                        onFocus={() => setVolumeOpen(true)}
+                        aria-label={isMuted || volume === 0 ? copy.unmute : copy.mute}
+                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white rounded-full cursor-pointer"
                       >
-                        <span className="truncate">{copy.nextEpisodeLabel}</span>
+                        {isMuted || volume === 0 ? (
+                          <VolumeX className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        ) : volume < 45 ? (
+                          <Volume1 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        ) : (
+                          <Volume2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        )}
                       </button>
+
+                      <div
+                        className={`hidden sm:flex items-center overflow-hidden transition-[width,opacity,margin] duration-200 ease-out ${
+                          volumeOpen ? 'ml-1.5 w-24 opacity-100' : 'w-0 opacity-0 pointer-events-none'
+                        }`}
+                      >
+                        <div className="relative flex h-6 w-24 items-center">
+                          <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/30">
+                            <div
+                              className="absolute inset-y-0 left-0 rounded-full bg-[#E50914]"
+                              style={{width: `${isMuted ? 0 : volume}%`}}
+                            />
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={isMuted ? 0 : volume}
+                            aria-label={copy.mute}
+                            onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E50914] shadow"
+                            style={{left: `${isMuted ? 0 : volume}%`}}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom-Center Signature Netflix Title & Episode */}
+                  <div className="hidden md:flex items-center justify-center gap-2 min-w-0 max-w-[38vw] px-2 select-none pointer-events-none">
+                    <span className="font-display truncate text-[15px] font-bold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                      {title}
+                    </span>
+                    {headerSubtitle && (
+                      <span className="truncate text-sm font-medium text-white/65">
+                        {headerSubtitle}
+                      </span>
                     )}
+                  </div>
+
+                  {/* Bottom-Right Netflix Feature Cluster */}
+                  <div className="flex items-center justify-end gap-0.5 sm:gap-2 shrink-0">
+                    {/* Next Episode */}
+                    {nextEpisodeMeta && (
+                      <div className="relative group/ctrl">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSwitchEpisode(
+                              nextEpisodeMeta.seasonNumber,
+                              nextEpisodeMeta.episode.episodeNumber,
+                              nextEpisodeMeta.episode.runtime,
+                            )
+                          }
+                          aria-label={copy.nextEpisodeLabel}
+                          className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                        >
+                          <SkipForward className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        >
+                          {copy.nextEpisodeLabel}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Episodes Drawer Trigger */}
+                    {isSeries && !isTrailerMode && (
+                      <div className="relative group/ctrl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEpisodesOpen((prev) => !prev);
+                            scheduleHideControls();
+                          }}
+                          aria-label={copy.episodesLabel}
+                          aria-expanded={episodesOpen}
+                          className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
+                            episodesOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                          }`}
+                        >
+                          <Layers className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        >
+                          {copy.episodesLabel}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Cast Drawer Trigger (on-demand instead of Prime floating chip) */}
+                    {castProfiles.length > 0 && (
+                      <div className="relative group/ctrl hidden sm:block">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCastDrawerOpen((prev) => !prev);
+                            scheduleHideControls();
+                          }}
+                          aria-label={copy.inSceneLabel}
+                          aria-expanded={castDrawerOpen}
+                          className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
+                            castDrawerOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                          }`}
+                        >
+                          <Users className="h-5 w-5" strokeWidth={2} />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        >
+                          {copy.inSceneLabel}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Subtitles Toggle */}
+                    <div className="relative group/ctrl">
+                      <button
+                        type="button"
+                        onClick={toggleSubtitles}
+                        aria-label={subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
+                        aria-pressed={subtitlesOn}
+                        className={`relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
+                          subtitlesOn ? 'text-white' : 'text-white/85 hover:text-white'
+                        }`}
+                      >
+                        <Subtitles className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        {subtitlesOn && (
+                          <span className="absolute bottom-1.5 h-[3px] w-4 rounded-full bg-[#E50914]" />
+                        )}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                      >
+                        {subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
+                      </span>
+                    </div>
+
+                    {/* Settings & Speed Upward Popover Trigger */}
+                    <div ref={settingsRef} className="relative group/ctrl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettingsOpen((prev) => {
+                            const next = !prev;
+                            if (next) setSettingsView('main');
+                            return next;
+                          });
+                          scheduleHideControls();
+                        }}
+                        aria-label={copy.settingsTooltip}
+                        aria-expanded={settingsOpen}
+                        className={`flex h-10 min-w-[40px] sm:h-11 items-center justify-center gap-1 rounded-full px-1.5 transition-transform duration-150 hover:scale-110 cursor-pointer ${
+                          settingsOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                        }`}
+                      >
+                        <SlidersHorizontal className="h-5 w-5" strokeWidth={2} />
+                        {playbackSpeed !== 1 && (
+                          <span className="text-[11px] font-bold tabular-nums">
+                            {playbackSpeed}x
+                          </span>
+                        )}
+                      </button>
+
+                      {!settingsOpen && (
+                        <span
+                          role="tooltip"
+                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        >
+                          {copy.settingsTooltip}
+                        </span>
+                      )}
+
+                      <AnimatePresence>
+                        {settingsOpen && (
+                          <motion.div
+                            initial={{opacity: 0, y: 8, scale: 0.97}}
+                            animate={{opacity: 1, y: 0, scale: 1}}
+                            exit={{opacity: 0, y: 6, scale: 0.97}}
+                            transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                            className="absolute right-0 bottom-full mb-3 z-50 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#18181c]/[0.94] p-2 text-sm text-white backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.9)]"
+                          >
+                            {settingsView === 'main' ? (
+                              <div>
+                                <p className="px-3 py-2 text-center text-[13px] font-bold tracking-tight text-white">
+                                  {copy.settingsTitle}
+                                </p>
+
+                                <div className="mt-1 space-y-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('subtitles')}
+                                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span className="flex items-center gap-3 font-semibold text-white">
+                                      <Subtitles className="h-4 w-4 text-white/80" />
+                                      <span>{copy.subtitlesLabel}</span>
+                                    </span>
+                                    <span className="flex items-center gap-1 text-xs text-white/60">
+                                      <span>{activeSubtitleLabel}</span>
+                                      <ChevronRight className="h-3.5 w-3.5" />
+                                    </span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('audio')}
+                                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span className="flex items-center gap-3 font-semibold text-white">
+                                      <Volume2 className="h-4 w-4 text-white/80" />
+                                      <span>{copy.audioLabel}</span>
+                                    </span>
+                                    <span className="flex items-center gap-1 text-xs text-white/60">
+                                      <span>{activeAudioLabel}</span>
+                                      <ChevronRight className="h-3.5 w-3.5" />
+                                    </span>
+                                  </button>
+                                </div>
+
+                                <div className="my-2 border-t border-white/10" />
+
+                                <div className="space-y-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('speed')}
+                                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span className="flex items-center gap-3 font-semibold text-white">
+                                      <SlidersHorizontal className="h-4 w-4 text-white/80" />
+                                      <span>{copy.speedLabel}</span>
+                                    </span>
+                                    <span className="flex items-center gap-1 text-xs text-white/60 tabular-nums">
+                                      <span>{playbackSpeed}x</span>
+                                      <ChevronRight className="h-3.5 w-3.5" />
+                                    </span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => setSettingsView('quality')}
+                                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-white/10 cursor-pointer"
+                                  >
+                                    <span className="flex items-center gap-3 font-semibold text-white">
+                                      <Tv className="h-4 w-4 text-white/80" />
+                                      <span>{copy.qualityLabel}</span>
+                                    </span>
+                                    <span className="flex items-center gap-1 text-xs text-white/60">
+                                      <span>{activeQualityLabel}</span>
+                                      <ChevronRight className="h-3.5 w-3.5" />
+                                    </span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => setSettingsView('main')}
+                                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold text-white/85 hover:bg-white/10 cursor-pointer"
+                                >
+                                  <ChevronLeft className="h-4 w-4" />
+                                  <span>
+                                    {settingsView === 'subtitles'
+                                      ? copy.subtitlesLabel
+                                      : settingsView === 'audio'
+                                        ? copy.audioLabel
+                                        : settingsView === 'speed'
+                                          ? copy.speedLabel
+                                          : copy.qualityLabel}
+                                  </span>
+                                </button>
+
+                                <div className="my-1.5 border-t border-white/10" />
+
+                                {settingsView === 'subtitles' && (
+                                  <div className="space-y-0.5">
+                                    {SUBTITLE_OPTIONS.map((opt) => {
+                                      const active =
+                                        opt.id === 'off'
+                                          ? !subtitlesOn || subtitleLang === 'off'
+                                          : subtitlesOn && subtitleLang === opt.id;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            if (opt.id === 'off') {
+                                              setSubtitlesOn(false);
+                                              setSubtitleLang('off');
+                                              sendCommand('unloadModule', ['captions']);
+                                            } else {
+                                              setSubtitlesOn(true);
+                                              setSubtitleLang(opt.id);
+                                              sendCommand('loadModule', ['captions']);
+                                            }
+                                            setSettingsView('main');
+                                          }}
+                                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                        >
+                                          <span>{opt.id === 'off' ? copy.subtitlesOff : opt.label}</span>
+                                          {active && <Check className="h-3.5 w-3.5 text-[#E50914]" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {settingsView === 'audio' && (
+                                  <div className="space-y-0.5">
+                                    {AUDIO_OPTIONS.map((opt) => {
+                                      const active = audioLang === opt.id;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setAudioLang(opt.id);
+                                            setSettingsView('main');
+                                          }}
+                                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                        >
+                                          <span>{opt.label}</span>
+                                          {active && <Check className="h-3.5 w-3.5 text-[#E50914]" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {settingsView === 'speed' && (
+                                  <div className="space-y-0.5">
+                                    {SPEED_OPTIONS.map((rate) => {
+                                      const active = playbackSpeed === rate;
+                                      return (
+                                        <button
+                                          key={rate}
+                                          type="button"
+                                          onClick={() => {
+                                            handleSelectSpeed(rate);
+                                            setSettingsView('main');
+                                          }}
+                                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 tabular-nums cursor-pointer"
+                                        >
+                                          <span>{rate}x</span>
+                                          {active && <Check className="h-3.5 w-3.5 text-[#E50914]" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+
+                                {settingsView === 'quality' && (
+                                  <div className="space-y-0.5">
+                                    {QUALITY_OPTIONS.map((opt) => {
+                                      const active = videoQuality === opt.id;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            handleSelectQuality(opt.id, opt.yt);
+                                            setSettingsView('main');
+                                          }}
+                                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-white/90 hover:bg-white/10 cursor-pointer"
+                                        >
+                                          <span>{opt.id === 'auto' ? copy.qualityAuto : opt.label}</span>
+                                          {active && <Check className="h-3.5 w-3.5 text-[#E50914]" />}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Picture-in-Picture */}
+                    <div className="relative group/ctrl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettingsOpen(false);
+                          setEpisodesOpen(false);
+                          setCastDrawerOpen(false);
+                          setPipPos(null);
+                          setPipState(true);
+                        }}
+                        aria-label={copy.enterPipTooltip}
+                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                      >
+                        <PictureInPicture2 className="h-5 w-5" strokeWidth={2} />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                      >
+                        {copy.enterPipTooltip}
+                      </span>
+                    </div>
+
+                    {/* Fullscreen Toggle */}
+                    <div className="relative group/ctrl">
+                      <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        aria-label={isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
+                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                      >
+                        {isFullscreen ? (
+                          <Minimize2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        ) : (
+                          <Maximize2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                        )}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute right-0 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                      >
+                        {isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
+                      </span>
+                    </div>
                   </div>
                 </div>
 

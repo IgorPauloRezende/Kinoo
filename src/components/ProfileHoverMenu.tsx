@@ -27,7 +27,7 @@ export function ProfileHoverMenu({
   onOpenMyList,
   onViewLanding,
   onSignOut,
-  avatarSizeClass = 'h-9 w-9',
+  avatarSizeClass = 'h-8 w-8',
 }: ProfileHoverMenuProps) {
   const {activeEmail, activeProfile, profiles, selectProfile} = useAuth();
   const [open, setOpen] = useState(false);
@@ -121,7 +121,7 @@ export function ProfileHoverMenu({
                   setOpen(false);
                   onOpenMyList();
                 }}
-                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white whitespace-nowrap cursor-pointer"
+                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
               >
                 {copy.myListLink}
               </button>
@@ -135,7 +135,7 @@ export function ProfileHoverMenu({
                   setOpen(false);
                   onViewLanding();
                 }}
-                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white whitespace-nowrap cursor-pointer"
+                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
               >
                 {copy.viewLanding}
               </button>
@@ -148,7 +148,7 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onOpenAccount({view: 'edit'});
               }}
-              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white whitespace-nowrap cursor-pointer"
+              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
             >
               {copy.accountSettingsLink}
             </button>
@@ -160,7 +160,7 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onSignOut();
               }}
-              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-[#ff7a80] whitespace-nowrap cursor-pointer"
+              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-[#ff7a80] whitespace-nowrap cursor-pointer"
             >
               {copy.signOut}
             </button>
@@ -190,17 +190,17 @@ export function ProfileHoverMenu({
                   }
                   setOpen(false);
                 }}
-                className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.08] cursor-pointer"
+                className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.09] cursor-pointer"
               >
                 <ProfileAvatar
                   avatarUrl={profile.avatarUrl}
                   name={profile.name}
                   email={activeEmail}
                   sizeClass="h-8 w-8"
-                  roundedClass="rounded-full"
+                  roundedClass="rounded-[5px]"
                   className={
                     isCurrent
-                      ? 'ring-2 ring-white/85 shrink-0'
+                      ? 'ring-2 ring-white/90 shrink-0'
                       : 'border border-white/15 shrink-0'
                   }
                 />
@@ -223,9 +223,9 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onOpenAccount({view: 'add'});
               }}
-              className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white cursor-pointer"
+              className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white cursor-pointer"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.14] text-white transition-colors group-hover:bg-white/25">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-white/[0.14] text-white transition-colors group-hover:bg-white/25">
                 <Plus className="h-4 w-4" strokeWidth={2.2} />
               </span>
               <span className="text-[15px] sm:text-[14px] font-semibold whitespace-nowrap">
@@ -243,7 +243,7 @@ export function ProfileHoverMenu({
               setOpen(false);
               onOpenAccount({view: 'choose', managing: true});
             }}
-            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white whitespace-nowrap cursor-pointer"
+            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
           >
             {copy.editProfilesLink}
           </button>
@@ -255,7 +255,7 @@ export function ProfileHoverMenu({
               setOpen(false);
               onOpenAccount({view: 'icons'});
             }}
-            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-lg px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.08] hover:text-white whitespace-nowrap cursor-pointer"
+            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
           >
             {copy.changeIconLink}
           </button>
@@ -280,23 +280,23 @@ export function ProfileHoverMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={activeDisplayName || copy.manageProfiles}
-        className="group inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full p-0.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+        className="group inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center gap-1.5 rounded-[5px] p-0.5 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
       >
         <ProfileAvatar
           avatarUrl={activeAvatarUrl}
           name={activeDisplayName}
           email={activeEmail}
           sizeClass={avatarSizeClass}
-          roundedClass="rounded-full"
-          className={`border-2 transition-[border-color,box-shadow] duration-200 ${
+          roundedClass="rounded-[5px]"
+          className={`border transition-[border-color,box-shadow] duration-200 ${
             open
-              ? 'border-white shadow-[0_0_18px_rgba(255,255,255,0.28)]'
-              : 'border-white/25 shadow-[0_6px_18px_rgba(0,0,0,0.5)] group-hover:border-white'
+              ? 'border-white ring-1 ring-white/70 shadow-[0_0_14px_rgba(255,255,255,0.22)]'
+              : 'border-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.45)] group-hover:border-white/80'
           }`}
         />
         <ChevronDown
-          className={`hidden sm:block h-3.5 w-3.5 text-white/75 transition-transform duration-200 ${
-            open ? 'rotate-180 text-white' : ''
+          className={`hidden sm:block h-3.5 w-3.5 text-white/85 transition-transform duration-200 ${
+            open ? 'rotate-180 text-white' : 'group-hover:text-white'
           }`}
           strokeWidth={2.2}
         />
@@ -312,7 +312,7 @@ export function ProfileHoverMenu({
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 8, scale: 0.98}}
               transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
-              className="w-[min(94vw,520px)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto origin-top-right rounded-2xl border border-white/[0.08] bg-[#141416]/[0.88] p-7 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_64px_rgba(0,0,0,0.78)]"
+              className="w-[min(94vw,520px)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto origin-top-right rounded-md border border-white/15 bg-[#141414]/[0.96] p-6 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.88)]"
             >
               {menuContent}
             </motion.div>

@@ -46,6 +46,64 @@ a,
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+
+  .catalog-mask-top-wash {
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.88) 34%,
+      rgba(0, 0, 0, 0.48) 68%,
+      rgba(0, 0, 0, 0.16) 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 0.88) 34%,
+      rgba(0, 0, 0, 0.48) 68%,
+      rgba(0, 0, 0, 0.16) 100%
+    );
+  }
+
+  .catalog-mask-hero-bloom {
+    -webkit-mask-image: radial-gradient(
+      ellipse 88% 60% at 50% 4%,
+      rgba(0, 0, 0, 0.96) 0%,
+      rgba(0, 0, 0, 0.52) 45%,
+      transparent 82%
+    );
+    mask-image: radial-gradient(
+      ellipse 88% 60% at 50% 4%,
+      rgba(0, 0, 0, 0.96) 0%,
+      rgba(0, 0, 0, 0.52) 45%,
+      transparent 82%
+    );
+  }
+
+  .catalog-mask-ambient-shelves {
+    -webkit-mask-image:
+      radial-gradient(ellipse 78% 52% at 14% 86%, rgba(0, 0, 0, 0.72) 0%, transparent 74%),
+      radial-gradient(ellipse 70% 48% at 86% 66%, rgba(0, 0, 0, 0.6) 0%, transparent 72%);
+    mask-image:
+      radial-gradient(ellipse 78% 52% at 14% 86%, rgba(0, 0, 0, 0.72) 0%, transparent 74%),
+      radial-gradient(ellipse 70% 48% at 86% 66%, rgba(0, 0, 0, 0.6) 0%, transparent 72%);
+  }
+
+  .catalog-mask-hero-fade {
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 56%,
+      rgba(0, 0, 0, 0.42) 82%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 56%,
+      rgba(0, 0, 0, 0.42) 82%,
+      transparent 100%
+    );
+  }
 }
 
 @media (max-width: 767px) {

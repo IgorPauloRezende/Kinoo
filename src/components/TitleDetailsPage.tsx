@@ -1,14 +1,12 @@
 import {
   ArrowLeft,
   ArrowUp,
-  Bookmark,
   Captions,
   Check,
-  CheckCircle2,
   ChevronDown,
   Clapperboard,
   Film,
-  Grip,
+  LayoutGrid,
   Play,
   Plus,
   Search,
@@ -48,12 +46,12 @@ import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import {CINEMA_EASE, FadeUpReveal, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion';
 import {KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
+import {NetflixCurvedHeroFrame} from './NetflixCurvedHeroFrame';
 import {PrimeRatingBadge} from './PrimeRatingBadge';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
 
 export type TitleReaction = 'like' | 'dislike' | null;
-type DetailsTab = 'episodes' | 'related' | 'details';
 
 interface TitleDetailsPageProps {
   item: TrendingItem;
@@ -134,7 +132,6 @@ export function TitleDetailsPage({
   const [detailsLoading, setDetailsLoading] = useState<boolean>(true);
   const [logoError, setLogoError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<DetailsTab>(isSeries ? 'episodes' : 'related');
   const [selectedSeason, setSelectedSeason] = useState<number>(1);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
   const [episodes, setEpisodes] = useState<TmdbEpisodeItem[]>([]);
@@ -293,7 +290,6 @@ export function TitleDetailsPage({
     setSearchQuery('');
     setSearchResults([]);
     setCategoriesOpen(false);
-    setActiveTab(item.mediaType === 'tv' ? 'episodes' : 'related');
     setEpisodes([]);
 
     if (!item.tmdbId || !item.mediaType) {
@@ -437,8 +433,10 @@ export function TitleDetailsPage({
 
   const navItems: ReadonlyArray<{id: CatalogNavSection; label: string}> = [
     {id: 'home', label: copy.nav.home},
-    {id: 'movies', label: copy.nav.movies},
     {id: 'series', label: copy.nav.series},
+    {id: 'movies', label: copy.nav.movies},
+    {id: 'trending', label: copy.nav.trending},
+    {id: 'myList', label: copy.nav.myList},
   ];
 
   const genreMenuItems: ReadonlyArray<{id: CatalogGenreFilter; label: string}> = [
@@ -451,13 +449,11 @@ export function TitleDetailsPage({
     {id: 'animation', label: copy.genres.animation},
   ];
 
-  const metadataParts = [
+  const scoreParts = [
     typeof item.imdbRating === 'number' && item.imdbRating > 0
       ? `IMDb ${item.imdbRating.toFixed(1)}/10`
       : '',
     typeof voteValue === 'number' && voteValue > 0 ? `TMDB ${voteValue.toFixed(1)}/10` : '',
-    yearText,
-    durationText,
   ].filter(Boolean);
 
   const isResumable = watchEntry ? isEntryInProgress(watchEntry) : continueProgress > 0 && continueProgress < 95;
@@ -471,353 +467,374 @@ export function TitleDetailsPage({
       ? dp.resumePrefix
       : dp.watchMovie;
 
-  const tabs: ReadonlyArray<{id: DetailsTab; label: string}> = isSeries
-    ? [
-        {id: 'episodes', label: dp.tabs.episodes},
-        {id: 'related', label: dp.tabs.related},
-        {id: 'details', label: dp.tabs.details},
-      ]
-    : [
-        {id: 'related', label: dp.tabs.related},
-        {id: 'details', label: dp.tabs.details},
-      ];
+  const summaryMetaParts = [
+    yearText,
+    ratingText,
+    genreParts[0] ?? '',
+    durationText,
+    ...scoreParts,
+  ].filter(Boolean);
+
+  const hasDetailsCol1 = Boolean(
+    genreParts.length > 0 ||
+      details?.releaseDate ||
+      yearText ||
+      durationText ||
+      (isSeries && numberOfEpisodes) ||
+      studiosList.length > 0,
+  );
+  const hasDetailsCol2 = Boolean(
+    details?.originalLanguage ||
+      spokenLanguages.length > 0 ||
+      countriesList.length > 0 ||
+      ratingText ||
+      castRefs.length > 0 ||
+      details?.hasCaptions === true ||
+      statusText,
+  );
+  const hasDetailsCol3 = Boolean(
+    castRefs.length > 0 || directorRefs.length > 0 || producerRefs.length > 0,
+  );
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#050508] text-white">
-      {/* Shared Sticky Top Bar (compact 48px mobile bar + floating 3-zone desktop bar) */}
-      <header
-        className={`fixed inset-x-0 top-0 z-40 pointer-events-none pt-safe transition-[padding] duration-300 ease-out ${
-          headerSolid || searchOpen ? 'px-2.5 sm:px-7 md:px-10' : 'px-0'
-        }`}
+    <div className="relative isolate min-h-screen w-full overflow-x-clip bg-[#0b0b0e] text-white">
+      {/* Ambient Blurred Backdrop Layer matching Netflix (same cover image blurred behind the entire page) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
       >
-        <div className="pointer-events-auto relative w-full">
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,border-radius,box-shadow,backdrop-filter] duration-300 ease-out ${
-              headerSolid || searchOpen
-                ? 'rounded-b-2xl border-x border-b border-white/[0.08] bg-[#141416]/[0.88] backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_14px_38px_rgba(0,0,0,0.75)]'
-                : 'rounded-none border-x border-b border-transparent bg-gradient-to-b from-black/75 via-black/30 to-transparent md:bg-none'
-            }`}
-          />
-          <div
-            className={`relative z-10 flex h-12 md:h-14 w-full items-center justify-between gap-2 md:gap-4 transition-[padding] duration-300 ${
-              headerSolid || searchOpen ? 'px-3 sm:px-6' : 'px-3 sm:px-6 md:px-7'
-            }`}
-          >
-            {/* Mobile Full-Width Inline Search Mode (<md) */}
-            {searchOpen && (
-              <div
-                ref={mobileSearchContainerRef}
-                className="relative flex w-full items-center gap-1.5 md:hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => closeSearch(true)}
-                  aria-label={copy.clearSearchAria}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <ArrowLeft className="h-[18px] w-[18px]" />
-                </button>
-                <input
-                  ref={mobileSearchInputRef}
-                  type="search"
-                  enterKeyHint="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.currentTarget.blur();
-                    } else if (e.key === 'Escape') {
-                      closeSearch();
-                    }
-                  }}
-                  placeholder={copy.searchPlaceholder}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/45 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (searchQuery) {
-                      setSearchQuery('');
-                      mobileSearchInputRef.current?.focus();
-                    } else {
-                      closeSearch(true);
-                    }
-                  }}
-                  aria-label={copy.clearSearchAria}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <X className="h-[18px] w-[18px]" />
-                </button>
-              </div>
-            )}
+        {backdropUrl ? (
+          <div className="absolute -inset-20 scale-[1.14] filter blur-[38px] sm:blur-[52px] opacity-65 sm:opacity-75 brightness-[0.68] contrast-[1.06] saturate-[1.15]">
+            <TmdbImage
+              priority
+              src={backdropUrl}
+              fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
+              category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
+              sizes="100vw"
+              alt=""
+              wrapperClassName="h-full w-full overflow-hidden"
+              className="h-full w-full object-cover object-center"
+            />
+          </div>
+        ) : null}
+        <div className="absolute inset-0 bg-black/28" />
+        <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#0b0b0e]/88 via-[#0b0b0e]/30 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0b0b0e]/88 via-[#0b0b0e]/35 to-transparent" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_42%,transparent_22%,rgba(11,11,14,0.62)_100%)]" />
+      </div>
 
+      {/* Shared Sticky Netflix Top Bar */}
+      <header className="fixed inset-x-0 top-0 z-40 pt-safe">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out ${
+            headerSolid || searchOpen
+              ? 'border-b border-white/[0.08] bg-[#141414]/[0.96] backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.8)]'
+              : 'border-b border-transparent bg-gradient-to-b from-black/80 via-black/35 to-transparent'
+          }`}
+        />
+        <div className="relative z-10 flex h-14 md:h-[68px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-6 md:px-10 lg:px-12">
+          {/* Mobile Full-Width Inline Search Mode (<md) */}
+          {searchOpen && (
             <div
-              className={`items-center gap-5 lg:gap-7 shrink-0 ${
-                searchOpen ? 'hidden md:flex' : 'flex'
-              }`}
+              ref={mobileSearchContainerRef}
+              className="relative flex w-full items-center gap-1.5 md:hidden"
             >
               <button
                 type="button"
-                onClick={() => onBackToCatalog('home', 'all')}
-                aria-label={homeAria}
-                className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+                onClick={() => closeSearch(true)}
+                aria-label={copy.clearSearchAria}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
               >
-                <KinooScrollLogo expanded={headerSolid} heightClass="h-7 sm:h-8" />
+                <ArrowLeft className="h-[18px] w-[18px]" />
               </button>
-
-              <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-1 text-[13.5px] font-semibold">
-                {navItems.map((nav) => (
-                  <button
-                    key={nav.id}
-                    type="button"
-                    onClick={() => onBackToCatalog(nav.id, 'all')}
-                    className="relative cursor-pointer px-4 py-1.5 rounded-lg text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                  >
-                    {nav.label}
-                  </button>
-                ))}
-              </nav>
-            </div>
-
-            <div
-              className={`items-center gap-0.5 sm:gap-2 shrink-0 ${
-                searchOpen ? 'hidden md:flex' : 'flex'
-              }`}
-            >
-              {/* Mobile Search Trigger */}
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
+                enterKeyHint="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Escape') {
+                    closeSearch();
+                  }
+                }}
+                placeholder={copy.searchPlaceholder}
+                className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/45 focus:outline-none"
+              />
               <button
                 type="button"
                 onClick={() => {
-                  setSearchOpen(true);
-                  setCategoriesOpen(false);
-                  window.requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
+                  if (searchQuery) {
+                    setSearchQuery('');
+                    mobileSearchInputRef.current?.focus();
+                  } else {
+                    closeSearch(true);
+                  }
                 }}
-                aria-label={copy.searchOpenAria}
-                aria-expanded={searchOpen}
-                className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/15 hover:text-white active:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+                aria-label={copy.clearSearchAria}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
               >
-                <Search className="h-[19px] w-[19px]" />
+                <X className="h-[18px] w-[18px]" />
               </button>
-
-              {/* Desktop Live Quick Search on Details */}
-              <div ref={searchContainerRef} className="hidden md:flex relative items-center">
-                <motion.div
-                  initial={false}
-                  animate={{
-                    width: searchOpen ? 236 : 36,
-                    borderColor: searchOpen
-                      ? 'rgba(255, 255, 255, 0.32)'
-                      : 'rgba(255, 255, 255, 0)',
-                  }}
-                  transition={{
-                    width: {duration: 0.62, ease: [0.22, 1, 0.36, 1]},
-                    borderColor: {duration: 0.48, ease: [0.22, 1, 0.36, 1]},
-                  }}
-                  className={`flex h-9 items-center overflow-hidden rounded-full border transition-[background-color,backdrop-filter] duration-150 ${
-                    searchOpen
-                      ? 'bg-[#141416]/[0.92] backdrop-blur-md'
-                      : 'bg-transparent hover:bg-white/15 active:bg-white/20'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!searchOpen) {
-                        setSearchOpen(true);
-                        setCategoriesOpen(false);
-                        window.setTimeout(() => searchInputRef.current?.focus(), 220);
-                      } else {
-                        searchInputRef.current?.focus();
-                      }
-                    }}
-                    aria-label={copy.searchOpenAria}
-                    aria-expanded={searchOpen}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                  >
-                    <Search className="h-[18px] w-[18px]" />
-                  </button>
-
-                  <motion.div
-                    initial={false}
-                    animate={{opacity: searchOpen ? 1 : 0}}
-                    transition={{
-                      duration: searchOpen ? 0.44 : 0.22,
-                      delay: searchOpen ? 0.16 : 0,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className={`flex min-w-0 flex-1 items-center gap-1.5 pr-3 ${
-                      searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
-                    }`}
-                  >
-                    <input
-                      ref={searchInputRef}
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={copy.searchPlaceholder}
-                      tabIndex={searchOpen ? 0 : -1}
-                      className="w-full min-w-0 bg-transparent text-[13px] text-white placeholder:text-white/45 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      tabIndex={searchOpen ? 0 : -1}
-                      onClick={() => {
-                        if (searchQuery) {
-                          setSearchQuery('');
-                          searchInputRef.current?.focus();
-                        } else {
-                          closeSearch();
-                        }
-                      }}
-                      aria-label={copy.clearSearchAria}
-                      className="shrink-0 text-white/55 transition-colors hover:text-white cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </motion.div>
-                </motion.div>
-              </div>
-
-              {/* Categories 9-dot Grid Shortcut (Bottom Sheet on mobile, popover on sm+) */}
-              <div ref={categoriesRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setCategoriesOpen((prev) => !prev)}
-                  aria-label={copy.categoriesAria}
-                  aria-expanded={categoriesOpen}
-                  className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                    categoriesOpen ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white'
-                  }`}
-                >
-                  <Grip className="h-[19px] w-[19px]" strokeWidth={2} />
-                </button>
-
-                {/* Desktop Categories Popover (>= sm) */}
-                <AnimatePresence>
-                  {categoriesOpen && (
-                    <motion.div
-                      initial={{opacity: 0, y: 10, scale: 0.98}}
-                      animate={{opacity: 1, y: 0, scale: 1}}
-                      exit={{opacity: 0, y: 8, scale: 0.98}}
-                      transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                      className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-2.5 sm:w-56 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-white/[0.08] sm:bg-[#141416]/[0.88] sm:p-3 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.82)]"
-                    >
-                      <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                        {copy.categoriesHeading}
-                      </p>
-                      <div className="space-y-0.5">
-                        {genreMenuItems.map((genre) => (
-                          <button
-                            key={genre.id}
-                            type="button"
-                            onClick={() => {
-                              setCategoriesOpen(false);
-                              onBackToCatalog('home', genre.id);
-                            }}
-                            className="flex w-full items-center rounded-xl px-2.5 py-2 text-left text-[13px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                          >
-                            {genre.label}
-                          </button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Mobile Categories Bottom Sheet (< sm) portaled above MobileBottomNav */}
-                {typeof document !== 'undefined' &&
-                  createPortal(
-                    <AnimatePresence>
-                      {categoriesOpen && (
-                        <>
-                          <motion.div
-                            aria-hidden="true"
-                            initial={{opacity: 0}}
-                            animate={{opacity: 1}}
-                            exit={{opacity: 0}}
-                            transition={{duration: 0.16}}
-                            onClick={() => setCategoriesOpen(false)}
-                            className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
-                          />
-                          <div
-                            ref={categoriesMobileSheetRef}
-                            className="fixed inset-x-0 bottom-0 z-[70] sm:hidden"
-                          >
-                            <motion.div
-                              initial={{opacity: 0, y: 20, scale: 0.99}}
-                              animate={{opacity: 1, y: 0, scale: 1}}
-                              exit={{opacity: 0, y: 16, scale: 0.99}}
-                              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                              className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#121215]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
-                            >
-                              <div
-                                aria-hidden="true"
-                                className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25"
-                              />
-                              <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                                {copy.categoriesHeading}
-                              </p>
-                              <div className="space-y-1">
-                                {genreMenuItems.map((genre) => (
-                                  <button
-                                    key={genre.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setCategoriesOpen(false);
-                                      onBackToCatalog('home', genre.id);
-                                    }}
-                                    className="flex min-h-[44px] w-full items-center rounded-xl px-3 py-2.5 text-left text-[15px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                                  >
-                                    {genre.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </motion.div>
-                          </div>
-                        </>
-                      )}
-                    </AnimatePresence>,
-                    document.body,
-                  )}
-              </div>
-
-              {/* Bookmark / My List Shortcut (Desktop; on mobile this lives in MobileBottomNav) */}
-              <button
-                type="button"
-                onClick={() => onBackToCatalog('myList', 'all')}
-                aria-label={copy.myListShortcutAria}
-                className="hidden md:flex group h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
-              >
-                <Bookmark
-                  className="h-[18px] w-[18px] transition-[fill] duration-150 group-hover:fill-current"
-                  strokeWidth={2}
-                />
-              </button>
-
-              <ProfileHoverMenu
-                copy={copy.profileMenu}
-                activeAvatarUrl={activeAvatarUrl}
-                activeDisplayName={activeDisplayName}
-                onOpenAccount={onOpenAccount}
-                onOpenMyList={() => onBackToCatalog('myList', 'all')}
-                onViewLanding={onViewLanding}
-                onSignOut={onSignOut}
-              />
             </div>
+          )}
+
+          <div
+            className={`items-center gap-6 lg:gap-9 shrink-0 ${
+              searchOpen ? 'hidden md:flex' : 'flex'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => onBackToCatalog('home', 'all')}
+              aria-label={homeAria}
+              className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+            >
+              <KinooScrollLogo expanded={headerSolid} heightClass="h-5 sm:h-[22px]" />
+            </button>
+
+            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5 lg:gap-6 text-[14px]">
+              {navItems.map((nav) => (
+                <button
+                  key={nav.id}
+                  type="button"
+                  onClick={() => onBackToCatalog(nav.id, 'all')}
+                  className="relative cursor-pointer py-1.5 font-medium text-white/75 transition-colors duration-200 hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  {nav.label}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          {/* Search dropdown shared cleanly under header for mobile & desktop */}
-          <AnimatePresence>
-            {searchOpen && searchQuery.trim().length > 0 && (
+          <div
+            className={`items-center gap-1 sm:gap-3.5 shrink-0 ${
+              searchOpen ? 'hidden md:flex' : 'flex'
+            }`}
+          >
+            {/* Mobile Search Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen(true);
+                setCategoriesOpen(false);
+                window.requestAnimationFrame(() => mobileSearchInputRef.current?.focus());
+              }}
+              aria-label={copy.searchOpenAria}
+              aria-expanded={searchOpen}
+              className="flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+            >
+              <Search className="h-[19px] w-[19px]" />
+            </button>
+
+            {/* Desktop Netflix Live Quick Search on Details */}
+            <div ref={searchContainerRef} className="hidden md:flex relative items-center">
               <motion.div
-                ref={searchDropdownRef}
-                initial={{opacity: 0, y: -6, scale: 0.98}}
-                animate={{opacity: 1, y: 0, scale: 1}}
-                exit={{opacity: 0, y: -4, scale: 0.98}}
-                transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                className="fixed inset-x-2.5 top-[calc(3.35rem+env(safe-area-inset-top,0px))] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-80 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]/[0.92] p-2 backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+                initial={false}
+                animate={{
+                  width: searchOpen ? 248 : 34,
+                  borderColor: searchOpen
+                    ? 'rgba(255, 255, 255, 0.85)'
+                    : 'rgba(255, 255, 255, 0)',
+                }}
+                transition={{
+                  width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
+                  borderColor: {duration: 0.32, ease: [0.22, 1, 0.36, 1]},
+                }}
+                className={`flex h-9 items-center overflow-hidden rounded-[3px] border transition-colors duration-150 ${
+                  searchOpen
+                    ? 'bg-black/85 backdrop-blur-md shadow-[0_6px_24px_rgba(0,0,0,0.65)]'
+                    : 'bg-transparent'
+                }`}
               >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!searchOpen) {
+                      setSearchOpen(true);
+                      setCategoriesOpen(false);
+                      window.setTimeout(() => searchInputRef.current?.focus(), 180);
+                    } else {
+                      searchInputRef.current?.focus();
+                    }
+                  }}
+                  aria-label={copy.searchOpenAria}
+                  aria-expanded={searchOpen}
+                  className="flex h-9 w-[34px] shrink-0 items-center justify-center text-white/85 transition-colors duration-150 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                >
+                  <Search className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                </button>
+
+                <motion.div
+                  initial={false}
+                  animate={{opacity: searchOpen ? 1 : 0}}
+                  transition={{
+                    duration: searchOpen ? 0.3 : 0.16,
+                    delay: searchOpen ? 0.1 : 0,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-2.5 ${
+                    searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
+                  }`}
+                >
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={copy.searchPlaceholder}
+                    tabIndex={searchOpen ? 0 : -1}
+                    className="w-full min-w-0 bg-transparent text-[13.5px] text-white placeholder:text-white/50 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    tabIndex={searchOpen ? 0 : -1}
+                    onClick={() => {
+                      if (searchQuery) {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      } else {
+                        closeSearch();
+                      }
+                    }}
+                    aria-label={copy.clearSearchAria}
+                    className="shrink-0 text-white/60 transition-colors hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </motion.div>
+              </motion.div>
+            </div>
+
+            {/* Categories Grid Shortcut (Bottom Sheet on mobile, Netflix obsidian popover on sm+) */}
+            <div ref={categoriesRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setCategoriesOpen((prev) => !prev)}
+                aria-label={copy.categoriesAria}
+                aria-expanded={categoriesOpen}
+                className={`flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer ${
+                  categoriesOpen ? 'text-white' : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-[19px] w-[19px]" strokeWidth={2} />
+              </button>
+
+              {/* Desktop Categories Popover (>= sm) */}
+              <AnimatePresence>
+                {categoriesOpen && (
+                  <motion.div
+                    initial={{opacity: 0, y: 10, scale: 0.98}}
+                    animate={{opacity: 1, y: 0, scale: 1}}
+                    exit={{opacity: 0, y: 8, scale: 0.98}}
+                    transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                    className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-3 sm:w-56 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-md sm:border sm:border-white/15 sm:bg-[#141414]/[0.96] sm:p-2.5 backdrop-blur-xl shadow-[0_22px_54px_rgba(0,0,0,0.86)]"
+                  >
+                    <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                      {copy.categoriesHeading}
+                    </p>
+                    <div className="space-y-0.5">
+                      {genreMenuItems.map((genre) => (
+                        <button
+                          key={genre.id}
+                          type="button"
+                          onClick={() => {
+                            setCategoriesOpen(false);
+                            onBackToCatalog('home', genre.id);
+                          }}
+                          className="flex w-full items-center rounded-[4px] px-2.5 py-2 text-left text-[13.5px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
+                        >
+                          {genre.label}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Mobile Categories Bottom Sheet (< sm) portaled above MobileBottomNav */}
+              {typeof document !== 'undefined' &&
+                createPortal(
+                  <AnimatePresence>
+                    {categoriesOpen && (
+                      <>
+                        <motion.div
+                          aria-hidden="true"
+                          initial={{opacity: 0}}
+                          animate={{opacity: 1}}
+                          exit={{opacity: 0}}
+                          transition={{duration: 0.16}}
+                          onClick={() => setCategoriesOpen(false)}
+                          className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-sm touch-none sm:hidden"
+                        />
+                        <div
+                          ref={categoriesMobileSheetRef}
+                          className="fixed inset-x-0 bottom-0 z-[70] sm:hidden"
+                        >
+                          <motion.div
+                            initial={{opacity: 0, y: 20, scale: 0.99}}
+                            animate={{opacity: 1, y: 0, scale: 1}}
+                            exit={{opacity: 0, y: 16, scale: 0.99}}
+                            transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
+                            className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#141414]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
+                          >
+                            <div
+                              aria-hidden="true"
+                              className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-white/25"
+                            />
+                            <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                              {copy.categoriesHeading}
+                            </p>
+                            <div className="space-y-1">
+                              {genreMenuItems.map((genre) => (
+                                <button
+                                  key={genre.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCategoriesOpen(false);
+                                    onBackToCatalog('home', genre.id);
+                                  }}
+                                  className="flex min-h-[44px] w-full items-center rounded-md px-3 py-2.5 text-left text-[15px] text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                                >
+                                  {genre.label}
+                                </button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        </div>
+                      </>
+                    )}
+                  </AnimatePresence>,
+                  document.body,
+                )}
+            </div>
+
+            <ProfileHoverMenu
+              copy={copy.profileMenu}
+              activeAvatarUrl={activeAvatarUrl}
+              activeDisplayName={activeDisplayName}
+              onOpenAccount={onOpenAccount}
+              onOpenMyList={() => onBackToCatalog('myList', 'all')}
+              onViewLanding={onViewLanding}
+              onSignOut={onSignOut}
+            />
+          </div>
+        </div>
+
+        {/* Search dropdown shared cleanly under header for mobile & desktop */}
+        <AnimatePresence>
+          {searchOpen && searchQuery.trim().length > 0 && (
+            <motion.div
+              ref={searchDropdownRef}
+              initial={{opacity: 0, y: -6, scale: 0.98}}
+              animate={{opacity: 1, y: 0, scale: 1}}
+              exit={{opacity: 0, y: -4, scale: 0.98}}
+              transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+              className="fixed inset-x-2.5 top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-50 sm:absolute sm:inset-x-auto sm:right-6 md:right-10 lg:right-12 sm:top-full sm:mt-2 sm:w-80 overflow-hidden rounded-md border border-white/15 bg-[#141414]/[0.96] p-2 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.88)]"
+            >
                 {isSearching ? (
                   <div className="space-y-2 p-2">
                     {Array.from({length: 3}).map((_, idx) => (
@@ -838,7 +855,7 @@ export function TitleDetailsPage({
                           closeSearch(true);
                           onSelectTitle(hit);
                         }}
-                        className="flex min-h-[52px] w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
+                        className="flex min-h-[52px] w-full items-center gap-3 rounded-[4px] p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
                       >
                         <TmdbImage
                           src={hit.backdropCard || hit.backdrop || hit.posterThumb || hit.poster}
@@ -847,7 +864,7 @@ export function TitleDetailsPage({
                           sizes="64px"
                           maxSrcSetWidth={780}
                           alt={hit.title}
-                          wrapperClassName="relative h-10 w-16 shrink-0 overflow-hidden rounded-md bg-[#141416]"
+                          wrapperClassName="relative h-10 w-16 shrink-0 overflow-hidden rounded-[4px] bg-[#141414]"
                           className="h-full w-full object-cover"
                         />
                         <div className="min-w-0 flex-1">
@@ -867,546 +884,434 @@ export function TitleDetailsPage({
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
       </header>
 
-      {/* Prime Video-inspired Atmospheric Hero Detail Stage */}
+      {/* Netflix-inspired Curved Framed Hero Card */}
       <ScrollProgressHairline />
-      <main>
-        <section className="relative w-full overflow-hidden bg-[#050508] pb-7 sm:flex sm:min-h-[82vh] sm:flex-col sm:justify-between sm:pt-28 sm:pb-14">
-          <motion.div
-            initial={{scale: 1.07, opacity: 0.55}}
-            animate={{scale: 1, opacity: 1}}
-            transition={{duration: 1.05, ease: CINEMA_EASE}}
-            className="relative mt-[calc(3rem+env(safe-area-inset-top,0px))] h-[40svh] min-h-[250px] max-h-[350px] w-full overflow-hidden sm:mt-0 sm:absolute sm:inset-0 sm:h-full sm:max-h-none"
+      <main className="relative z-10">
+        <section className="relative w-full max-w-[1880px] mx-auto px-3 sm:px-5 md:px-7 lg:px-9 pt-[calc(3.6rem+env(safe-area-inset-top,0px))] sm:pt-18 md:pt-[76px] pb-4 sm:pb-6">
+          <NetflixCurvedHeroFrame
+            className="bg-[#0c0c10] h-[62svh] min-h-[430px] max-h-[540px] sm:h-[68vh] sm:min-h-[500px] sm:max-h-[740px] md:h-[72vh] lg:h-[75vh] xl:h-[77vh] flex flex-col justify-end p-5 pb-10 sm:p-9 sm:pb-14 md:p-11 md:pb-16 lg:p-14 lg:pb-[70px]"
           >
-            <TmdbImage
-              priority
-              src={backdropUrl}
-              fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
-              category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
-              includeOriginalInSrcSet
-              sizes="100vw"
-              alt={titleText}
-              wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
-              className="h-full w-full object-cover object-[50%_15%] sm:object-[58%_18%]"
-              fallback={
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-[#050508]"
-                />
-              }
-            />
-
-            {/* Mobile: soft top blend under header & deep fade into #050508 bottom without darkening faces */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#050508] via-[#050508]/35 to-transparent sm:hidden"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050508] via-[#050508]/65 via-45% to-transparent sm:hidden"
-            />
-
-            {/* Desktop Directional Scrims ensuring effortless legibility over vivid backdrops */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-r from-[#050508] via-[#050508]/76 via-42% to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute inset-0 bg-gradient-to-t from-[#050508] via-[#050508]/48 via-36% to-transparent"
-            />
-          </motion.div>
-
-          {/* Monumental Title Artwork cleanly anchored below top artwork frame */}
-          <motion.div
-            initial={{opacity: 0, y: 28}}
-            animate={{opacity: 1, y: 0}}
-            transition={{duration: 0.72, delay: 0.1, ease: CINEMA_EASE}}
-            className="relative z-20 -mt-12 w-full px-4 sm:mt-4 sm:px-6 md:px-10 lg:px-12"
-          >
-            <div className="max-w-3xl">
-              {titleLogoUrl ? (
-                <>
-                  <h1 className="sr-only">{titleText}</h1>
-                  <div>
-                    <img
-                      src={titleLogoUrl}
-                      alt={titleText}
-                      referrerPolicy="no-referrer"
-                      onError={() => setLogoError(true)}
-                      className="max-h-16 sm:max-h-36 lg:max-h-40 max-w-[78vw] sm:max-w-[500px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_12px_38px_rgba(0,0,0,0.96)]"
-                    />
-                  </div>
-                </>
-              ) : detailsLoading ? (
-                <>
-                  <h1 className="sr-only">{titleText}</h1>
-                  <div className="t-card-skeleton h-14 sm:h-32 w-52 sm:w-96 rounded-xl border border-white/10" />
-                </>
-              ) : (
-                <h1 className="font-display text-[clamp(1.85rem,7.5vw,4.35rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
-                  {titleText}
-                </h1>
-              )}
-            </div>
-          </motion.div>
-
-          {/* Bottom Split: Left Action Column + Center Narrative & Right Credits */}
-          <div className="relative z-20 mt-4 sm:mt-16 flex w-full flex-col gap-6 sm:gap-9 px-4 sm:px-6 md:px-10 lg:flex-row lg:items-end lg:gap-12 lg:px-12">
-            {/* Left Action Stack (Prime Video mobile reference order -> desktop order) */}
+            {/* Crisp Movie Backdrop inside curved card without dimming the cover photo */}
             <motion.div
-              initial={{opacity: 0, y: 26}}
-              animate={{opacity: 1, y: 0}}
-              transition={{duration: 0.68, delay: 0.2, ease: CINEMA_EASE}}
-              className="flex w-full flex-col lg:w-[316px] shrink-0"
+              initial={{scale: 1.05, opacity: 0.6}}
+              animate={{scale: 1, opacity: 1}}
+              transition={{duration: 0.95, ease: CINEMA_EASE}}
+              className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden select-none"
             >
-              {/* Circular Icon Toolbar (under CTAs on mobile matching reference, above primary CTA on sm+) */}
-              <div className="order-3 sm:order-1 mt-4 sm:mt-0 relative z-20 flex items-center justify-start gap-3 sm:gap-2.5">
-                <div className="relative group/btn">
+              <TmdbImage
+                priority
+                src={backdropUrl}
+                fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
+                category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
+                includeOriginalInSrcSet
+                sizes="(max-width: 1880px) 100vw, 1880px"
+                alt={titleText}
+                wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                className="h-full w-full object-cover object-[50%_15%] sm:object-[55%_18%]"
+                fallback={
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#230307] via-[#0b0102] to-[#050508]"
+                  />
+                }
+              />
+            </motion.div>
+
+            {/* Bottom-Left Title Artwork & Action Stack (clean cover without duplicated text) */}
+            <div className="relative z-20 flex w-fit max-w-2xl flex-col items-start gap-5 sm:gap-7">
+              {/* Soft blur shadow strictly behind title artwork & buttons */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-6 -inset-y-4 -z-10 bg-[radial-gradient(ellipse_90%_85%_at_45%_55%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.30)_55%,transparent_80%)] blur-xl"
+              />
+              <motion.div
+                initial={{opacity: 0, y: 24}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.72, delay: 0.1, ease: CINEMA_EASE}}
+                className="w-full"
+              >
+                {titleLogoUrl ? (
+                  <>
+                    <h1 className="sr-only">{titleText}</h1>
+                    <div>
+                      <img
+                        src={titleLogoUrl}
+                        alt={titleText}
+                        referrerPolicy="no-referrer"
+                        onError={() => setLogoError(true)}
+                        className="max-h-20 sm:max-h-32 md:max-h-40 lg:max-h-44 max-w-[78vw] sm:max-w-[480px] lg:max-w-[560px] w-auto object-contain object-left select-none drop-shadow-[0_6px_18px_rgba(0,0,0,0.96)] drop-shadow-[0_14px_42px_rgba(0,0,0,0.95)]"
+                      />
+                    </div>
+                  </>
+                ) : detailsLoading ? (
+                  <>
+                    <h1 className="sr-only">{titleText}</h1>
+                    <div className="t-card-skeleton h-16 sm:h-28 w-52 sm:w-88 rounded-xl border border-white/10" />
+                  </>
+                ) : (
+                  <h1 className="font-display text-[clamp(2.1rem,7vw,4.35rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-white [text-wrap:balance] drop-shadow-[0_8px_30px_rgba(0,0,0,0.92)]">
+                    {titleText}
+                  </h1>
+                )}
+              </motion.div>
+
+              <motion.div
+                initial={{opacity: 0, y: 24}}
+                animate={{opacity: 1, y: 0}}
+                transition={{duration: 0.68, delay: 0.2, ease: CINEMA_EASE}}
+                className="relative z-20 flex w-full flex-col items-start gap-3"
+              >
+                <div className="flex w-full flex-wrap items-center gap-2.5 sm:gap-3">
+                  {/* Primary Netflix Play / Resume CTA */}
                   <button
                     type="button"
-                    onClick={() => onToggleMyList(item)}
-                    aria-label={inList ? copy.addedToList : copy.addToList}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                      inList
-                        ? 'border-white bg-white text-black'
-                        : 'border-white/25 bg-black/55 text-white hover:border-white'
-                    }`}
+                    onClick={() =>
+                      onPlayTitle(
+                        item,
+                        isSeries
+                          ? {
+                              seasonNumber: resumeSeason,
+                              episodeNumber: resumeEpisode,
+                              restart: watchEntry?.completed ? true : undefined,
+                            }
+                          : watchEntry?.completed
+                            ? {restart: true}
+                            : undefined,
+                      )
+                    }
+                    className="inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2.5 rounded-md bg-white px-6 sm:px-7 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-black shadow-[0_6px_22px_rgba(0,0,0,0.45)] transition-[transform,background-color] duration-150 hover:bg-white/85 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                   >
-                    {inList ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    <Play className="h-[18px] w-[18px] fill-current shrink-0" />
+                    <span>{primaryCtaLabel}</span>
                   </button>
-                  <span
-                    role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-                  >
-                    {inList ? copy.inListTooltip : copy.listTooltip}
-                  </span>
-                </div>
 
-                {trailerKey && (
-                  <div className="relative group/btn">
+                  {/* Secondary Netflix Frosted Slate Trailer CTA */}
+                  {trailerKey && (
                     <button
                       type="button"
                       onClick={() => onPlayTrailer(item)}
-                      aria-label={dp.trailerAction}
-                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      className="inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#6d6d6e]/75 px-5 sm:px-6 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-white backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition-[transform,background-color] duration-150 hover:bg-[#6d6d6e]/55 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                     >
-                      <Clapperboard className="h-4 w-4" />
+                      <Clapperboard className="h-[18px] w-[18px] shrink-0" />
+                      <span>{dp.trailerTooltip}</span>
                     </button>
-                    <span
-                      role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-                    >
-                      {dp.trailerTooltip}
-                    </span>
+                  )}
+
+                  {/* Inline Netflix Circular Action Icons */}
+                  <div className="flex items-center gap-2 sm:gap-2.5">
+                    <div className="relative group/btn">
+                      <button
+                        type="button"
+                        onClick={() => onToggleMyList(item)}
+                        aria-label={inList ? copy.addedToList : copy.addToList}
+                        className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                          inList
+                            ? 'border-white bg-white text-black'
+                            : 'border-white/55 bg-[#181818]/65 text-white hover:border-white hover:bg-white/15'
+                        }`}
+                      >
+                        {inList ? (
+                          <Check className="h-[18px] w-[18px] stroke-[2.5]" />
+                        ) : (
+                          <Plus className="h-[18px] w-[18px]" />
+                        )}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      >
+                        {inList ? copy.inListTooltip : copy.listTooltip}
+                      </span>
+                    </div>
+
+                    <div className="relative group/btn">
+                      <button
+                        type="button"
+                        onClick={() => onSetReaction(item, reaction === 'like' ? null : 'like')}
+                        aria-label={dp.likeTooltip}
+                        aria-pressed={reaction === 'like'}
+                        className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                          reaction === 'like'
+                            ? 'border-white bg-white/20 text-white'
+                            : 'border-white/55 bg-[#181818]/65 text-white hover:border-white hover:bg-white/15'
+                        }`}
+                      >
+                        {reaction === 'like' ? (
+                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
+                            <rect x="2.5" y="10" width="4" height="11" rx="1" />
+                            <path d="M8.5 10.3l3.1-7a1.85 1.85 0 0 1 1.75-1.15c1.1 0 1.9.9 1.8 2l-.45 4.85h4.7a2.1 2.1 0 0 1 2.05 2.45l-1.25 7.1a2.3 2.3 0 0 1-2.25 1.95H8.5V10.3z" />
+                          </svg>
+                        ) : (
+                          <ThumbsUp className="h-[17px] w-[17px]" />
+                        )}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      >
+                        {dp.likeTooltip}
+                      </span>
+                    </div>
+
+                    <div className="relative group/btn">
+                      <button
+                        type="button"
+                        onClick={() => onSetReaction(item, reaction === 'dislike' ? null : 'dislike')}
+                        aria-label={dp.dislikeTooltip}
+                        aria-pressed={reaction === 'dislike'}
+                        className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                          reaction === 'dislike'
+                            ? 'border-white bg-white/20 text-white'
+                            : 'border-white/55 bg-[#181818]/65 text-white hover:border-white hover:bg-white/15'
+                        }`}
+                      >
+                        {reaction === 'dislike' ? (
+                          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
+                            <rect x="2.5" y="3" width="4" height="11" rx="1" />
+                            <path d="M8.5 13.7l3.1 7a1.85 1.85 0 0 0 1.75 1.15c1.1 0 1.9-.9 1.8-2l-.45-4.85h4.7a2.1 2.1 0 0 0 2.05-2.45l-1.25-7.1a2.3 2.3 0 0 0-2.25-1.95H8.5v10.2z" />
+                          </svg>
+                        ) : (
+                          <ThumbsDown className="h-[17px] w-[17px]" />
+                        )}
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2.5 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
+                      >
+                        {dp.dislikeTooltip}
+                      </span>
+                    </div>
+
+                    <div className="relative group/btn">
+                      <button
+                        type="button"
+                        onClick={handleShare}
+                        aria-label={dp.shareTooltip}
+                        className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 border-white/55 bg-[#181818]/65 text-white backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 hover:border-white hover:bg-white/15 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      >
+                        <Share2 className="h-[17px] w-[17px]" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 bottom-full mb-2.5 z-30 sm:-translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          copiedFeedback
+                            ? 'opacity-100 translate-y-0'
+                            : 'hidden sm:block opacity-0 translate-y-1 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
+                        }`}
+                      >
+                        {copiedFeedback ? dp.copiedNotice : dp.shareTooltip}
+                      </span>
+                    </div>
                   </div>
-                )}
-
-                <div className="relative group/btn">
-                  <button
-                    type="button"
-                    onClick={() => onSetReaction(item, reaction === 'like' ? null : 'like')}
-                    aria-label={dp.likeTooltip}
-                    aria-pressed={reaction === 'like'}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                      reaction === 'like'
-                        ? 'border-2 border-white/50 bg-[#0b0d12]/80 text-white hover:border-white/75'
-                        : 'border border-white/25 bg-black/55 text-white hover:border-white'
-                    }`}
-                  >
-                    {reaction === 'like' ? (
-                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
-                        <rect x="2.5" y="10" width="4" height="11" rx="1" />
-                        <path d="M8.5 10.3l3.1-7a1.85 1.85 0 0 1 1.75-1.15c1.1 0 1.9.9 1.8 2l-.45 4.85h4.7a2.1 2.1 0 0 1 2.05 2.45l-1.25 7.1a2.3 2.3 0 0 1-2.25 1.95H8.5V10.3z" />
-                      </svg>
-                    ) : (
-                      <ThumbsUp className="h-4 w-4" />
-                    )}
-                  </button>
-                  <span
-                    role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-                  >
-                    {dp.likeTooltip}
-                  </span>
                 </div>
-
-                <div className="relative group/btn">
-                  <button
-                    type="button"
-                    onClick={() => onSetReaction(item, reaction === 'dislike' ? null : 'dislike')}
-                    aria-label={dp.dislikeTooltip}
-                    aria-pressed={reaction === 'dislike'}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-[transform,border-color,background-color] duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                      reaction === 'dislike'
-                        ? 'border-2 border-white/50 bg-[#0b0d12]/80 text-white hover:border-white/75'
-                        : 'border border-white/25 bg-black/55 text-white hover:border-white'
-                    }`}
-                  >
-                    {reaction === 'dislike' ? (
-                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-[18px] w-[18px]">
-                        <rect x="2.5" y="3" width="4" height="11" rx="1" />
-                        <path d="M8.5 13.7l3.1 7a1.85 1.85 0 0 0 1.75 1.15c1.1 0 1.9-.9 1.8-2l-.45-4.85h4.7a2.1 2.1 0 0 0 2.05-2.45l-1.25-7.1a2.3 2.3 0 0 0-2.25-1.95H8.5v10.2z" />
-                      </svg>
-                    ) : (
-                      <ThumbsDown className="h-4 w-4" />
-                    )}
-                  </button>
-                  <span
-                    role="tooltip"
-                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-full mb-2 z-30 -translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0"
-                  >
-                    {dp.dislikeTooltip}
-                  </span>
-                </div>
-
-                <div className="relative group/btn">
-                  <button
-                    type="button"
-                    onClick={handleShare}
-                    aria-label={dp.shareTooltip}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-md transition-[transform,border-color] duration-150 hover:scale-105 hover:border-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
-                  >
-                    <Share2 className="h-4 w-4" />
-                  </button>
-                  <span
-                    role="tooltip"
-                    className={`pointer-events-none absolute right-0 sm:right-auto sm:left-1/2 bottom-full mb-2 z-30 sm:-translate-x-1/2 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      copiedFeedback
-                        ? 'opacity-100 translate-y-0'
-                        : 'hidden sm:block opacity-0 translate-y-1 group-hover/btn:opacity-100 group-hover/btn:translate-y-0 group-focus-within/btn:opacity-100 group-focus-within/btn:translate-y-0'
-                    }`}
-                  >
-                    {copiedFeedback ? dp.copiedNotice : dp.shareTooltip}
-                  </span>
-                </div>
-              </div>
-
-              {/* High-Contrast Primary Play / Resume CTA + Optional Resume Bar */}
-              <div className="order-1 sm:order-2 mt-0 sm:mt-5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onPlayTitle(
-                      item,
-                      isSeries
-                        ? {
-                            seasonNumber: resumeSeason,
-                            episodeNumber: resumeEpisode,
-                            restart: watchEntry?.completed ? true : undefined,
-                          }
-                        : watchEntry?.completed
-                          ? {restart: true}
-                          : undefined,
-                    )
-                  }
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold tracking-wide text-black shadow-[0_8px_28px_rgba(255,255,255,0.2)] transition-[transform,background-color,box-shadow] duration-200 hover:scale-[1.015] hover:bg-white/90 hover:shadow-[0_10px_34px_rgba(255,255,255,0.28)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
-                >
-                  <Play className="h-4 w-4 fill-current shrink-0" />
-                  <span>{primaryCtaLabel}</span>
-                </button>
 
                 {isResumable && activeProgress > 0 && (
                   <progress
                     value={activeProgress}
                     max={100}
                     aria-label={primaryCtaLabel}
-                    className="mt-2 block h-1 w-full appearance-none overflow-hidden rounded-full bg-white/20 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[#E50914]"
+                    className="block h-1 w-48 sm:w-64 appearance-none overflow-hidden rounded-full bg-white/25 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-white/25 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-[#E50914]"
                   />
                 )}
+              </motion.div>
+            </div>
+          </NetflixCurvedHeroFrame>
+        </section>
+
+        {/* Bottom Netflix-style Summary Banner, Episodes (Series), Mais detalhes (3-Column Grid) & Related */}
+        <section className="relative w-full max-w-[1880px] mx-auto px-2.5 sm:px-4 md:px-6 lg:px-8 pt-2 pb-28 sm:pt-3 md:pb-20 space-y-8 sm:space-y-10">
+          {/* 1. Horizontal Summary Banner Card */}
+          <FadeUpReveal
+            distance={20}
+            className="rounded-2xl sm:rounded-[22px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%)] backdrop-blur-xl px-5 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-7 shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
+          >
+            <h2 className="font-display text-lg sm:text-[22px] font-bold tracking-tight text-white">
+              {titleText}
+            </h2>
+
+            {summaryMetaParts.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13.5px] font-semibold text-white/80 tabular-nums">
+                {summaryMetaParts.map((part, idx) => {
+                  const isScore = part.startsWith('TMDB ') || part.startsWith('IMDb ');
+                  return (
+                    <span key={`${part}-${idx}`} className="inline-flex items-center gap-1.5">
+                      {idx > 0 && (
+                        <span aria-hidden="true" className="text-white/40 mr-0.5">
+                          •
+                        </span>
+                      )}
+                      {isScore && <Star className="h-3.5 w-3.5 fill-white text-white shrink-0" />}
+                      <span>{part}</span>
+                    </span>
+                  );
+                })}
               </div>
+            )}
 
-              {/* Stacked Secondary Actions */}
-              {trailerKey && (
-                <button
-                  type="button"
-                  onClick={() => onPlayTrailer(item)}
-                  className="order-2 sm:order-3 isolate transform-gpu mt-2.5 sm:mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/15 bg-[#1b1c22]/90 px-4 py-3 text-left text-[13px] font-semibold text-white/95 transition-colors duration-150 hover:border-white/30 hover:bg-[#262830]/95 cursor-pointer whitespace-nowrap"
-                >
-                  <span>{dp.trailerAction}</span>
-                  <Clapperboard className="h-4 w-4 text-white/75 shrink-0" />
-                </button>
-              )}
-
-              <div className="order-4 mt-3.5 flex items-center gap-2 text-xs font-medium text-white/85">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-white" />
-                <span>{dp.includedLabel}</span>
-              </div>
-            </motion.div>
-
-            {/* Center Narrative + Organized Metadata/Genres & High-Legibility Credits Summary */}
-            <div className="flex flex-1 min-w-0 flex-col justify-end gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-              <motion.div
-                initial={{opacity: 0, y: 26}}
-                animate={{opacity: 1, y: 0}}
-                transition={{duration: 0.7, delay: 0.28, ease: CINEMA_EASE}}
-                className="max-w-2xl"
-              >
-                {taglineText && (
-                  <p className="mb-2.5 text-sm sm:text-base font-medium text-white/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
-                    {taglineText}
-                  </p>
-                )}
-
-                {synopsisText && (
-                  <p className="max-w-[62ch] text-base sm:text-[17px] lg:text-[18px] leading-[1.6] text-white/95 drop-shadow-[0_2px_14px_rgba(0,0,0,0.98)]">
-                    {synopsisText}
-                  </p>
-                )}
-
-                {(metadataParts.length > 0 || genreParts.length > 0) && (
-                  <div className="mt-5 space-y-2.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]">
-                    {metadataParts.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[13px] sm:text-sm font-medium text-white/85 tabular-nums">
-                        {metadataParts.map((part, idx) => {
-                          const isScore = part.startsWith('TMDB ') || part.startsWith('IMDb ');
-                          return (
-                            <span key={`${part}-${idx}`} className="inline-flex items-center gap-1.5">
-                              {idx > 0 && (
-                                <span aria-hidden="true" className="text-white/35 mr-1">
-                                  ·
-                                </span>
-                              )}
-                              {isScore && (
-                                <Star className="h-3.5 w-3.5 fill-white text-white" />
-                              )}
-                              <span className={isScore ? 'font-semibold text-white' : ''}>
-                                {part}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </div>
+            {(taglineText || synopsisText || castRefs.length > 0 || directorRefs.length > 0) && (
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-0">
+                {(taglineText || synopsisText) && (
+                  <div
+                    className={`space-y-1.5 ${
+                      castRefs.length > 0 || directorRefs.length > 0
+                        ? 'lg:col-span-6 lg:pr-8'
+                        : 'lg:col-span-12'
+                    }`}
+                  >
+                    {taglineText && (
+                      <p className="text-sm sm:text-[15px] font-semibold text-white/90">
+                        {taglineText}
+                      </p>
                     )}
-
-                    {genreParts.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] sm:text-sm font-medium text-white/85">
-                        {genreParts.slice(0, 4).map((genreName, idx) => {
-                          const mappedFilter = mapGenreNameToFilter(genreName);
-                          const isInteractive = mappedFilter !== 'all';
-                          return (
-                            <span key={`${genreName}-${idx}`} className="inline-flex items-center gap-2.5">
-                              {idx > 0 && (
-                                <span aria-hidden="true" className="text-white/35">
-                                  ·
-                                </span>
-                              )}
-                              {isInteractive ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onBackToCatalog('home', mappedFilter)}
-                                  className="text-white/95 underline decoration-white/35 underline-offset-4 transition-colors hover:text-white hover:decoration-white cursor-pointer"
-                                >
-                                  {genreName}
-                                </button>
-                              ) : (
-                                <span>{genreName}</span>
-                              )}
-                            </span>
-                          );
-                        })}
-                      </div>
+                    {synopsisText && (
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-white/80">
+                        {synopsisText}
+                      </p>
                     )}
                   </div>
                 )}
-              </motion.div>
 
-              {(castRefs.length > 0 || directorRefs.length > 0 || ratingText || details?.hasCaptions === true) && (
-                <motion.div
-                  initial={{opacity: 0, y: 26}}
-                  animate={{opacity: 1, y: 0}}
-                  transition={{duration: 0.7, delay: 0.36, ease: CINEMA_EASE}}
-                  className="shrink-0 space-y-3.5 text-sm sm:text-[14.5px] lg:w-[300px] xl:w-[340px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.96)]"
-                >
-                  {castRefs.length > 0 && (
-                    <div>
-                      <p className="text-xs font-semibold tracking-wide text-white/60">
-                        {dp.castHeading}
-                      </p>
-                      <p className="mt-1 leading-relaxed font-medium text-white/95">
-                        {castRefs.slice(0, 5).map((person, idx, arr) => (
-                          <span key={`${person.id ?? person.name}-${idx}`}>
-                            {onSelectPerson ? (
-                              <button
-                                type="button"
-                                onClick={() => onSelectPerson(person)}
-                                className="inline text-left text-white/95 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
-                              >
-                                {person.name}
-                              </button>
-                            ) : (
-                              <span>{person.name}</span>
-                            )}
-                            {idx < arr.length - 1 ? ', ' : ''}
-                          </span>
-                        ))}
-                      </p>
-                    </div>
-                  )}
-                  {directorRefs.length > 0 && (
-                    <div>
-                      <p className="text-xs font-semibold tracking-wide text-white/60">
-                        {isSeries ? dp.creatorHeading : dp.directorHeading}
-                      </p>
-                      <p className="mt-1 leading-relaxed font-medium text-white/95">
-                        {directorRefs.slice(0, 3).map((person, idx, arr) => (
-                          <span key={`${person.id ?? person.name}-${idx}`}>
-                            {onSelectPerson ? (
-                              <button
-                                type="button"
-                                onClick={() => onSelectPerson(person)}
-                                className="inline text-left text-white/95 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
-                              >
-                                {person.name}
-                              </button>
-                            ) : (
-                              <span>{person.name}</span>
-                            )}
-                            {idx < arr.length - 1 ? ', ' : ''}
-                          </span>
-                        ))}
-                      </p>
-                    </div>
-                  )}
-
-                  {(ratingText || castRefs.length > 0 || details?.hasCaptions === true) && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {ratingText && <PrimeRatingBadge rating={ratingText} />}
-
-                      {castRefs.length > 0 && (
-                        <span
-                          aria-label={dp.xrayBadgeLabel}
-                          className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
-                        >
-                          <Zap className="h-3.5 w-3.5 fill-current" strokeWidth={1.8} />
-                        </span>
-                      )}
-
-                      {details?.hasCaptions === true && (
-                        <span
-                          aria-label={dp.captionsBadgeLabel}
-                          className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
-                        >
-                          <Captions className="h-3.5 w-3.5" strokeWidth={2} />
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom Season Dropdown & Tabbed Content (Episodes · Related · Details) */}
-        <section className="relative w-full px-4 pt-4 pb-28 sm:px-6 sm:pt-5 md:px-10 md:pb-20 lg:px-12">
-          {isSeries && seasons.length > 0 && (
-            <div ref={seasonMenuRef} className="relative mb-4 sm:mb-5 inline-block">
-              <button
-                type="button"
-                onClick={() => setSeasonMenuOpen((prev) => !prev)}
-                aria-expanded={seasonMenuOpen}
-                className="inline-flex min-h-[44px] items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
-              >
-                <span>{activeSeasonMeta?.name || `${dp.seasonLabel} ${selectedSeason}`}</span>
-                <ChevronDown
-                  className={`h-4 w-4 text-white/75 transition-transform duration-200 ${
-                    seasonMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {seasonMenuOpen && (
-                  <motion.div
-                    initial={{opacity: 0, y: -6, scale: 0.97}}
-                    animate={{opacity: 1, y: 0, scale: 1}}
-                    exit={{opacity: 0, y: -4, scale: 0.98}}
-                    transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                    className="absolute left-0 mt-2 z-30 min-w-[230px] max-w-[85vw] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#141416]/[0.92] p-1.5 backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
+                {(castRefs.length > 0 || directorRefs.length > 0) && (
+                  <div
+                    className={`space-y-2 text-sm sm:text-[14.5px] leading-relaxed text-white/80 ${
+                      synopsisText
+                        ? 'lg:col-span-6 lg:border-l lg:border-white/[0.12] lg:pl-8'
+                        : 'lg:col-span-12'
+                    }`}
                   >
-                    {seasons.map((season) => {
-                      const active = season.seasonNumber === selectedSeason;
-                      return (
-                        <button
-                          key={season.seasonNumber}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSeason(season.seasonNumber);
-                            setSeasonMenuOpen(false);
-                            setActiveTab('episodes');
-                          }}
-                          className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between gap-4 rounded-xl px-3 py-2.5 sm:py-2 text-left text-sm sm:text-[13px] transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-white text-black font-semibold'
-                              : 'text-white/80 hover:bg-white/10 hover:text-white'
-                          }`}
-                        >
-                          <span className="truncate">{season.name}</span>
-                          {season.episodeCount > 0 && (
-                            <span
-                              className={`text-[11px] tabular-nums shrink-0 ${
-                                active ? 'text-black/70' : 'text-white/50'
-                              }`}
-                            >
-                              {season.episodeCount} {dp.episodesCountSuffix}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </motion.div>
+                    {castRefs.length > 0 && (
+                      <p>
+                        <span className="font-semibold text-white">{dp.castHeading}: </span>
+                        {castRefs.slice(0, 5).map((person, idx, arr) => (
+                          <span key={`${person.id ?? person.name}-sum-${idx}`}>
+                            {onSelectPerson ? (
+                              <button
+                                type="button"
+                                onClick={() => onSelectPerson(person)}
+                                className="inline text-left text-white/85 transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                              >
+                                {person.name}
+                              </button>
+                            ) : (
+                              <span>{person.name}</span>
+                            )}
+                            {idx < arr.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+
+                    {directorRefs.length > 0 && (
+                      <p>
+                        <span className="font-semibold text-white">
+                          {isSeries ? dp.creatorHeading : dp.directorHeading}:{' '}
+                        </span>
+                        {directorRefs.slice(0, 3).map((person, idx, arr) => (
+                          <span key={`${person.id ?? person.name}-sum-dir-${idx}`}>
+                            {onSelectPerson ? (
+                              <button
+                                type="button"
+                                onClick={() => onSelectPerson(person)}
+                                className="inline text-left text-white/85 transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                              >
+                                {person.name}
+                              </button>
+                            ) : (
+                              <span>{person.name}</span>
+                            )}
+                            {idx < arr.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                  </div>
                 )}
-              </AnimatePresence>
-            </div>
-          )}
+              </div>
+            )}
+          </FadeUpReveal>
 
-          {/* Underlined Section Tabs */}
-          <div
-            role="tablist"
-            className="no-scrollbar flex items-center gap-6 sm:gap-7 overflow-x-auto border-b border-white/10"
-          >
-            {tabs.map((tab) => {
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex min-h-[44px] sm:min-h-0 items-center pb-0 sm:pb-3 text-sm sm:text-[15px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none ${
-                    selected ? 'text-white' : 'text-white/60 hover:text-white/90'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {selected && (
-                    <motion.span
-                      layoutId="details-tab-underline"
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-white"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {/* 2. Episodes Section (Series only) */}
+          {isSeries && (
+            <div>
+              <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  {dp.tabs.episodes}
+                </h2>
 
-          {/* Tab Panel Content */}
-          <div className="mt-7">
-            {activeTab === 'episodes' && isSeries ? (
-              episodesLoading ? (
+                {seasons.length > 0 && (
+                  <div ref={seasonMenuRef} className="relative inline-block">
+                    <button
+                      type="button"
+                      onClick={() => setSeasonMenuOpen((prev) => !prev)}
+                      aria-expanded={seasonMenuOpen}
+                      className="inline-flex min-h-[44px] items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{activeSeasonMeta?.name || `${dp.seasonLabel} ${selectedSeason}`}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-white/75 transition-transform duration-200 ${
+                          seasonMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {seasonMenuOpen && (
+                        <motion.div
+                          initial={{opacity: 0, y: -6, scale: 0.97}}
+                          animate={{opacity: 1, y: 0, scale: 1}}
+                          exit={{opacity: 0, y: -4, scale: 0.98}}
+                          transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
+                          className="absolute right-0 sm:left-0 sm:right-auto mt-2 z-30 min-w-[230px] max-w-[85vw] max-h-72 overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#141416]/[0.92] p-1.5 backdrop-blur-[32px] backdrop-saturate-150 shadow-[0_20px_50px_rgba(0,0,0,0.88)]"
+                        >
+                          {seasons.map((season) => {
+                            const active = season.seasonNumber === selectedSeason;
+                            return (
+                              <button
+                                key={season.seasonNumber}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSeason(season.seasonNumber);
+                                  setSeasonMenuOpen(false);
+                                }}
+                                className={`flex min-h-[44px] sm:min-h-0 w-full items-center justify-between gap-4 rounded-xl px-3 py-2.5 sm:py-2 text-left text-sm sm:text-[13px] transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-white text-black font-semibold'
+                                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                                }`}
+                              >
+                                <span className="truncate">{season.name}</span>
+                                {season.episodeCount > 0 && (
+                                  <span
+                                    className={`text-[11px] tabular-nums shrink-0 ${
+                                      active ? 'text-black/70' : 'text-white/50'
+                                    }`}
+                                  >
+                                    {season.episodeCount} {dp.episodesCountSuffix}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+
+              {episodesLoading ? (
                 <div className="space-y-3.5">
                   {Array.from({length: 4}).map((_, idx) => (
                     <div
                       key={idx}
-                      className="t-card-skeleton h-32 w-full rounded-xl border border-white/10"
+                      className="t-card-skeleton h-32 w-full rounded-2xl border border-white/10"
                     />
                   ))}
                 </div>
               ) : episodes.length === 0 ? (
-                <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-12 text-center">
                   <Film className="mx-auto h-8 w-8 text-white/55" />
                   <p className="mt-3 text-sm text-white/70">{dp.noEpisodes}</p>
                 </div>
@@ -1435,9 +1340,9 @@ export function TitleDetailsPage({
                             restart: true,
                           })
                         }
-                        className="group flex w-full flex-col gap-4 rounded-xl border border-white/10 bg-[#0c0c0e]/90 p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-[#161618] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        className="group flex w-full flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md p-3.5 text-left transition-colors duration-200 hover:border-white/25 hover:bg-white/[0.08] sm:flex-row sm:items-center sm:gap-5 sm:p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
-                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-[#141416] sm:w-64">
+                        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-[#141416] sm:w-64">
                           <TmdbImage
                             src={
                               ep.stillUrl ||
@@ -1500,24 +1405,275 @@ export function TitleDetailsPage({
                     );
                   })}
                 </div>
-              )
-            ) : activeTab === 'related' ? (
-              detailsLoading ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {Array.from({length: 8}).map((_, idx) => (
+              )}
+            </div>
+          )}
+
+          {/* 3. Mais detalhes — 3-Column Bento Grid matching reference */}
+          {(hasDetailsCol1 || hasDetailsCol2 || hasDetailsCol3) && (
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mb-4">
+                {dp.moreDetailsHeading}
+              </h2>
+
+              <FadeUpReveal distance={22} className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {hasDetailsCol1 && (
+                  <div className="rounded-2xl border border-white/[0.1] bg-[linear-gradient(155deg,rgba(255,255,255,0.08)_0%,rgba(255,255,255,0.035)_55%,rgba(255,255,255,0.02)_100%)] backdrop-blur-md p-5 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)] space-y-4">
+                    {genreParts.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.genresHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {genreParts.map((genreName, idx) => {
+                            const mappedFilter = mapGenreNameToFilter(genreName);
+                            return (
+                              <span key={`${genreName}-det-${idx}`}>
+                                {mappedFilter !== 'all' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onBackToCatalog('home', mappedFilter)}
+                                    className="inline text-left text-white/75 transition-colors hover:text-white hover:underline underline-offset-4 cursor-pointer"
+                                  >
+                                    {genreName}
+                                  </button>
+                                ) : (
+                                  <span>{genreName}</span>
+                                )}
+                                {idx < genreParts.length - 1 ? ', ' : ''}
+                              </span>
+                            );
+                          })}
+                        </p>
+                      </div>
+                    )}
+
+                    {(details?.releaseDate || yearText) && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.releaseHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70 tabular-nums">
+                          {details?.releaseDate || yearText}
+                        </p>
+                      </div>
+                    )}
+
+                    {durationText && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.durationHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70 tabular-nums">
+                          {durationText}
+                        </p>
+                      </div>
+                    )}
+
+                    {isSeries && numberOfEpisodes && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.episodesTotalHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70 tabular-nums">
+                          {numberOfEpisodes} {dp.episodesCountSuffix}
+                        </p>
+                      </div>
+                    )}
+
+                    {studiosList.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.studiosHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {studiosList.join(', ')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {hasDetailsCol2 && (
+                  <div className="rounded-2xl border border-white/[0.1] bg-[linear-gradient(155deg,rgba(255,255,255,0.08)_0%,rgba(255,255,255,0.035)_55%,rgba(255,255,255,0.02)_100%)] backdrop-blur-md p-5 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)] space-y-4">
+                    {details?.originalLanguage && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.originalLanguageHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {details.originalLanguage}
+                        </p>
+                      </div>
+                    )}
+
+                    {spokenLanguages.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.spokenLanguagesHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {spokenLanguages.join(', ')}
+                        </p>
+                      </div>
+                    )}
+
+                    {countriesList.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.originHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {countriesList.join(', ')}
+                        </p>
+                      </div>
+                    )}
+
+                    {(ratingText || castRefs.length > 0 || details?.hasCaptions === true) && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.ratingHeading}
+                        </h3>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          {ratingText && <PrimeRatingBadge rating={ratingText} />}
+
+                          {castRefs.length > 0 && (
+                            <span
+                              aria-label={dp.xrayBadgeLabel}
+                              className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
+                            >
+                              <Zap className="h-3.5 w-3.5 fill-current" strokeWidth={1.8} />
+                            </span>
+                          )}
+
+                          {details?.hasCaptions === true && (
+                            <span
+                              aria-label={dp.captionsBadgeLabel}
+                              className="inline-flex h-[22px] min-w-[24px] select-none items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.14] px-1.5 text-white/95 backdrop-blur-sm shadow-sm"
+                            >
+                              <Captions className="h-3.5 w-3.5" strokeWidth={2} />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {statusText && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.statusHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {statusText}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {hasDetailsCol3 && (
+                  <div className="rounded-2xl border border-white/[0.1] bg-[linear-gradient(155deg,rgba(255,255,255,0.08)_0%,rgba(255,255,255,0.035)_55%,rgba(255,255,255,0.02)_100%)] backdrop-blur-md p-5 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.3)] space-y-4">
+                    {castRefs.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.castHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {castRefs.slice(0, 12).map((person, idx, arr) => (
+                            <span key={`${person.id ?? person.name}-det-cast-${idx}`}>
+                              {onSelectPerson ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectPerson(person)}
+                                  className="inline text-left text-white/75 transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                >
+                                  {person.name}
+                                </button>
+                              ) : (
+                                <span>{person.name}</span>
+                              )}
+                              {idx < arr.length - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
+
+                    {directorRefs.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {isSeries ? dp.creatorHeading : dp.directorHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {directorRefs.map((person, idx, arr) => (
+                            <span key={`${person.id ?? person.name}-det-dir-${idx}`}>
+                              {onSelectPerson ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectPerson(person)}
+                                  className="inline text-left text-white/75 transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                >
+                                  {person.name}
+                                </button>
+                              ) : (
+                                <span>{person.name}</span>
+                              )}
+                              {idx < arr.length - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
+
+                    {producerRefs.length > 0 && (
+                      <div>
+                        <h3 className="text-xs sm:text-[13px] font-bold text-white">
+                          {dp.producersHeading}
+                        </h3>
+                        <p className="mt-1 text-xs sm:text-[13.5px] leading-relaxed text-white/70">
+                          {producerRefs.slice(0, 6).map((person, idx, arr) => (
+                            <span key={`${person.id ?? person.name}-det-prod-${idx}`}>
+                              {onSelectPerson ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onSelectPerson(person)}
+                                  className="inline text-left text-white/75 transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
+                                >
+                                  {person.name}
+                                </button>
+                              ) : (
+                                <span>{person.name}</span>
+                              )}
+                              {idx < arr.length - 1 ? ', ' : ''}
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </FadeUpReveal>
+            </div>
+          )}
+
+          {/* 4. Related Titles Section */}
+          {(detailsLoading || relatedItems.length > 0) && (
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mb-4">
+                {dp.tabs.related}
+              </h2>
+
+              {detailsLoading ? (
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {Array.from({length: 12}).map((_, idx) => (
                     <div
                       key={idx}
-                      className="t-card-skeleton aspect-[16/10] w-full rounded-xl border border-white/10"
+                      className="t-card-skeleton aspect-[2/3] w-full rounded-xl sm:rounded-2xl border border-white/10"
                     />
                   ))}
                 </div>
-              ) : relatedItems.length === 0 ? (
-                <div className="rounded-xl border border-white/10 bg-[#0b0b0f] px-6 py-14 text-center">
-                  <Film className="mx-auto h-8 w-8 text-white/55" />
-                  <p className="mt-3 text-sm text-white/70">{dp.noRelated}</p>
-                </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {relatedItems.map((rel, idx) => (
                     <motion.div
                       key={rel.id}
@@ -1537,6 +1693,7 @@ export function TitleDetailsPage({
                         watchLabel={copy.watchNow}
                         resumeLabel={copy.resumeTooltip}
                         includedLabel={dp.includedLabel}
+                        matchSuffix={language === 'en' ? 'match' : language === 'es' ? 'para ti' : 'relevante'}
                         infoLabel={copy.moreInfo}
                         addLabel={copy.addToList}
                         addedLabel={copy.addedToList}
@@ -1551,237 +1708,12 @@ export function TitleDetailsPage({
                     </motion.div>
                   ))}
                 </div>
-              )
-            ) : (
-              /* Prime Video-inspired 2-Column Bento Cards for Details */
-              <FadeUpReveal distance={24} className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
-                {/* Left Column: Summary Card + Creators & Cast Card */}
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
-                    <h3 className="font-display text-base sm:text-lg font-bold text-white">
-                      {titleText}
-                    </h3>
-
-                    {(genreParts.length > 0 || metadataParts.length > 0) && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] font-medium text-white/75 tabular-nums">
-                        {genreParts.map((genreName, idx) => {
-                          const mappedFilter = mapGenreNameToFilter(genreName);
-                          return (
-                            <span key={`${genreName}-det-${idx}`} className="inline-flex items-center gap-2">
-                              {idx > 0 && (
-                                <span aria-hidden="true" className="text-white/35">
-                                  ·
-                                </span>
-                              )}
-                              {mappedFilter !== 'all' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onBackToCatalog('home', mappedFilter)}
-                                  className="text-white underline decoration-white/35 underline-offset-4 hover:decoration-white cursor-pointer"
-                                >
-                                  {genreName}
-                                </button>
-                              ) : (
-                                <span>{genreName}</span>
-                              )}
-                            </span>
-                          );
-                        })}
-
-                        {metadataParts.map((part, idx) => (
-                          <span key={`${part}-det-${idx}`} className="inline-flex items-center gap-2">
-                            {(genreParts.length > 0 || idx > 0) && (
-                              <span aria-hidden="true" className="text-white/35">
-                                ·
-                              </span>
-                            )}
-                            <span>{part}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {synopsisText && (
-                      <p className="mt-4 text-sm sm:text-[15.5px] leading-relaxed text-white/85">
-                        {synopsisText}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
-                    <h3 className="font-display text-base font-bold text-white">
-                      {dp.creatorsCastCardHeading}
-                    </h3>
-
-                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm">
-                      {directorRefs.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">
-                            {isSeries ? dp.creatorHeading : dp.directorHeading}
-                          </dt>
-                          <dd className="text-white/90">
-                            {directorRefs.map((person, idx, arr) => (
-                              <span key={`${person.id ?? person.name}-${idx}`}>
-                                {onSelectPerson ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => onSelectPerson(person)}
-                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
-                                  >
-                                    {person.name}
-                                  </button>
-                                ) : (
-                                  <span>{person.name}</span>
-                                )}
-                                {idx < arr.length - 1 ? ', ' : ''}
-                              </span>
-                            ))}
-                          </dd>
-                        </div>
-                      )}
-
-                      {producerRefs.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.producersHeading}</dt>
-                          <dd className="text-white/90">
-                            {producerRefs.map((person, idx, arr) => (
-                              <span key={`${person.id ?? person.name}-${idx}`}>
-                                {onSelectPerson ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => onSelectPerson(person)}
-                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
-                                  >
-                                    {person.name}
-                                  </button>
-                                ) : (
-                                  <span>{person.name}</span>
-                                )}
-                                {idx < arr.length - 1 ? ', ' : ''}
-                              </span>
-                            ))}
-                          </dd>
-                        </div>
-                      )}
-
-                      {castRefs.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.castHeading}</dt>
-                          <dd className="text-white/90">
-                            {castRefs.map((person, idx, arr) => (
-                              <span key={`${person.id ?? person.name}-${idx}`}>
-                                {onSelectPerson ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => onSelectPerson(person)}
-                                    className="inline text-left text-white/90 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm cursor-pointer"
-                                  >
-                                    {person.name}
-                                  </button>
-                                ) : (
-                                  <span>{person.name}</span>
-                                )}
-                                {idx < arr.length - 1 ? ', ' : ''}
-                              </span>
-                            ))}
-                          </dd>
-                        </div>
-                      )}
-
-                      {studiosList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[136px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.studiosHeading}</dt>
-                          <dd className="text-white/75">{studiosList.join(', ')}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </div>
-                </div>
-
-                {/* Right Column: Classification Card + Languages Card */}
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
-                    <h3 className="font-display text-base font-bold text-white">
-                      {dp.classificationCardHeading}
-                    </h3>
-
-                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm tabular-nums">
-                      {ratingText && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.ratingHeading}</dt>
-                          <dd>
-                            <PrimeRatingBadge rating={ratingText} />
-                          </dd>
-                        </div>
-                      )}
-
-                      {(details?.releaseDate || yearText) && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.releaseHeading}</dt>
-                          <dd className="text-white/90">{details?.releaseDate || yearText}</dd>
-                        </div>
-                      )}
-
-                      {durationText && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.durationHeading}</dt>
-                          <dd className="text-white/90">{durationText}</dd>
-                        </div>
-                      )}
-
-                      {isSeries && numberOfEpisodes && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.episodesTotalHeading}</dt>
-                          <dd className="text-white/90">
-                            {numberOfEpisodes} {dp.episodesCountSuffix}
-                          </dd>
-                        </div>
-                      )}
-
-                      {statusText && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.statusHeading}</dt>
-                          <dd className="text-white/90">{statusText}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </div>
-
-                  <div className="rounded-xl border border-white/10 bg-[#0b0b0f]/90 p-5 sm:p-6">
-                    <h3 className="font-display text-base font-bold text-white">
-                      {dp.languagesCardHeading}
-                    </h3>
-
-                    <dl className="mt-4 divide-y divide-white/[0.06] sm:divide-y-0 sm:space-y-3.5 text-sm">
-                      {details?.originalLanguage && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.originalLanguageHeading}</dt>
-                          <dd className="text-white/90">{details.originalLanguage}</dd>
-                        </div>
-                      )}
-
-                      {spokenLanguages.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.spokenLanguagesHeading}</dt>
-                          <dd className="text-white/85">{spokenLanguages.join(', ')}</dd>
-                        </div>
-                      )}
-
-                      {countriesList.length > 0 && (
-                        <div className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:py-0 sm:grid-cols-[150px_1fr] sm:gap-4">
-                          <dt className="font-semibold text-white/55">{dp.originHeading}</dt>
-                          <dd className="text-white/85">{countriesList.join(', ')}</dd>
-                        </div>
-                      )}
-                    </dl>
-                  </div>
-                </div>
-              </FadeUpReveal>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Bottom-Right Back to Top Button */}
-          <div className="mt-8 sm:mt-10 flex justify-end">
+          <div className="pt-2 flex justify-end">
             <button
               type="button"
               onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}

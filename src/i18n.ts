@@ -26,6 +26,7 @@ export interface TrendingItem {
   synopsis: string;
   poster: string;
   posterThumb?: string;
+  posterClean?: string;
   backdrop?: string;
   backdropCard?: string;
   titleLogo?: string;
@@ -454,6 +455,7 @@ export interface Translations {
         related: string;
         details: string;
       };
+      moreDetailsHeading: string;
       creatorsCastCardHeading: string;
       classificationCardHeading: string;
       languagesCardHeading: string;
@@ -936,8 +938,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       myListShortcutAria: 'Ir para Minha Lista',
       detailsPage: {
         backToCatalog: 'Voltar ao catálogo',
-        watchMovie: 'Assistir agora',
-        watchEpisodePrefix: 'Reproduzir',
+        watchMovie: 'Assistir',
+        watchEpisodePrefix: 'Assistir',
         resumePrefix: 'Retomar',
         seasonShort: 'T',
         episodeShort: 'Ep.',
@@ -957,6 +959,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Relacionados',
           details: 'Detalhes',
         },
+        moreDetailsHeading: 'Mais detalhes',
         creatorsCastCardHeading: 'Criadores e elenco',
         classificationCardHeading: 'Classificação e exibição',
         languagesCardHeading: 'Idiomas e origem',
@@ -1427,7 +1430,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       myListShortcutAria: 'Go to My List',
       detailsPage: {
         backToCatalog: 'Back to catalog',
-        watchMovie: 'Play now',
+        watchMovie: 'Play',
         watchEpisodePrefix: 'Play',
         resumePrefix: 'Resume',
         seasonShort: 'S',
@@ -1448,6 +1451,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Related',
           details: 'Details',
         },
+        moreDetailsHeading: 'More details',
         creatorsCastCardHeading: 'Creators & cast',
         classificationCardHeading: 'Rating & release',
         languagesCardHeading: 'Languages & origin',
@@ -1918,7 +1922,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       myListShortcutAria: 'Ir a Mi lista',
       detailsPage: {
         backToCatalog: 'Volver al catálogo',
-        watchMovie: 'Reproducir ahora',
+        watchMovie: 'Reproducir',
         watchEpisodePrefix: 'Reproducir',
         resumePrefix: 'Reanudar',
         seasonShort: 'T',
@@ -1939,6 +1943,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           related: 'Relacionados',
           details: 'Detalles',
         },
+        moreDetailsHeading: 'Más detalles',
         creatorsCastCardHeading: 'Creadores y reparto',
         classificationCardHeading: 'Clasificación y estreno',
         languagesCardHeading: 'Idiomas y origen',

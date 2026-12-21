@@ -413,7 +413,7 @@ export async function fetchTmdbTrending(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-        `/api/tmdb/trending?lang=${lang}&type=${mediaScope}`,
+        `/api/tmdb/trending?lang=${lang}&type=${mediaScope}&cv=2`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
@@ -449,7 +449,7 @@ export async function searchTmdbCatalog(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-        `/api/tmdb/search?q=${encodeURIComponent(normalizedQuery)}&lang=${lang}`,
+        `/api/tmdb/search?q=${encodeURIComponent(normalizedQuery)}&lang=${lang}&cv=2`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.items)) {
@@ -616,7 +616,7 @@ export async function fetchTmdbCatalog(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; shelves?: TmdbCatalogShelf[]}>(
-        `/api/tmdb/catalog?lang=${lang}`,
+        `/api/tmdb/catalog?lang=${lang}&cv=2`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.shelves) && data.shelves.length > 0) {
@@ -691,7 +691,7 @@ export async function fetchTmdbDetails(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<TmdbDetailsPayload>(
-        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=4`,
+        `/api/tmdb/details/${mediaType}/${tmdbId}?lang=${lang}&tv=5`,
       );
 
       if (data && data.configured !== false) {
@@ -817,6 +817,7 @@ export async function fetchBecauseWatchedShelf(
       const qs = new URLSearchParams({
         lang,
         page: String(page),
+        cv: '2',
       });
       if (excludeQuery) qs.set('exclude', excludeQuery);
 
@@ -882,6 +883,7 @@ export async function fetchTmdbSeriesCategory(
       const qs = new URLSearchParams({
         lang,
         page: String(page),
+        cv: '2',
       });
 
       const data = await fetchJsonEndpoint<PaginatedCatalogShelfPayload>(
@@ -949,6 +951,7 @@ export async function fetchTmdbMovieCategory(
       const qs = new URLSearchParams({
         lang,
         page: String(page),
+        cv: '2',
       });
 
       const data = await fetchJsonEndpoint<PaginatedCatalogShelfPayload>(
@@ -1012,6 +1015,7 @@ export async function fetchTmdbSpecialCategory(
       const qs = new URLSearchParams({
         lang,
         page: String(page),
+        cv: '2',
       });
 
       const data = await fetchJsonEndpoint<SpecialCategoryPayload>(

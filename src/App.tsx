@@ -621,7 +621,7 @@ export default function App() {
                   className="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] rounded-sm"
                   aria-label={t.homeAria}
                 >
-                  <KinooWordmark className="h-6 w-auto sm:h-8 md:h-9" />
+                  <KinooWordmark className="h-5 w-auto sm:h-6 md:h-7" />
                 </a>
 
                 <HeaderControls

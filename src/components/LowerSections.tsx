@@ -311,9 +311,12 @@ function TrendingPosterCard({
   onSelect: (item: TrendingItem) => void;
   showRank?: boolean;
 }) {
+  const [logoFailed, setLogoFailed] = useState(false);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `kinoo-rank-rim-${uid}`;
   const isDoubleDigit = item.rank >= 10;
+  const logoUrl = !logoFailed ? item.titleLogo : undefined;
+  const useNetflixLogoCover = Boolean(item.posterClean && logoUrl);
 
   return (
     <button
@@ -377,8 +380,12 @@ function TrendingPosterCard({
 
           <div className="relative h-full w-full overflow-hidden rounded-xl sm:rounded-2xl border border-[#7c1216]/55 bg-[#0c0203] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)]">
             <TmdbImage
-              src={item.poster}
-              fallbackSrcs={[item.posterThumb, item.backdropCard, item.backdrop]}
+              src={useNetflixLogoCover ? item.posterClean : item.poster}
+              fallbackSrcs={
+                useNetflixLogoCover
+                  ? [item.poster, item.posterThumb, item.backdropCard, item.backdrop]
+                  : [item.posterThumb, item.backdropCard, item.backdrop]
+              }
               category="poster"
               sizes="(max-width: 639px) 140px, (max-width: 1023px) 192px, 206px"
               alt={item.title}
@@ -394,22 +401,36 @@ function TrendingPosterCard({
             {/* Measured bottom contrast scrim */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/92 via-black/50 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/92 via-black/48 via-58% to-transparent"
             />
 
             <KinooCardMark />
           </div>
         </div>
 
-        {/* Unscaled 1:1 pixel-crisp title & genre cleanly inset inside poster */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:translate-y-[4px] group-active:translate-y-0">
-          <p className="font-display text-[13px] sm:text-[14.5px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
-            {item.title}
-          </p>
-          <p className="mt-0.5 text-[11px] sm:text-xs text-white/75 [text-shadow:0_1px_6px_rgba(0,0,0,0.95)] truncate">
-            {item.genre}
-          </p>
-        </div>
+        {/* Personalized title artwork centered at bottom when textless cover + logo are available */}
+        {useNetflixLogoCover && logoUrl ? (
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-end justify-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:translate-y-[4px] group-active:translate-y-0">
+            <img
+              src={logoUrl}
+              alt={item.title}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoFailed(true)}
+              className="max-h-11 sm:max-h-12 max-w-[84%] w-auto object-contain object-bottom select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.96)]"
+            />
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:translate-y-[4px] group-active:translate-y-0">
+            <p className="font-display text-[13px] sm:text-[14.5px] font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.95)] truncate">
+              {item.title}
+            </p>
+            <p className="mt-0.5 text-[11px] sm:text-xs text-white/75 [text-shadow:0_1px_6px_rgba(0,0,0,0.95)] truncate">
+              {item.genre}
+            </p>
+          </div>
+        )}
       </div>
     </button>
   );
