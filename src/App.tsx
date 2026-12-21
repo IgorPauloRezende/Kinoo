@@ -614,7 +614,7 @@ export default function App() {
               {/* Cinema contrast scrim so centered Netflix typography pops cleanly over the lava bubbles */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_78%_64%_at_50%_48%,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.10)_54%,rgba(0,0,0,0.58)_100%)]"
+                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_24%_56%,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0.12)_48%,transparent_75%)]"
               />
               <div
                 aria-hidden="true"
@@ -626,7 +626,7 @@ export default function App() {
                 initial={{opacity: 0, y: -16}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.65, ease: CINEMA_EASE}}
-                className="relative z-30 mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 sm:gap-8 rounded-2xl border border-white/[0.14] bg-[linear-gradient(145deg,rgba(255,255,255,0.09)_0%,rgba(12,12,16,0.26)_48%,rgba(12,12,16,0.36)_100%)] px-4 shadow-[0_14px_38px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl backdrop-saturate-150 md:h-[62px] md:rounded-[20px] md:px-6"
+                className="relative z-30 mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 sm:gap-8 rounded-2xl border border-white/[0.14] bg-[linear-gradient(145deg,rgba(255,255,255,0.09)_0%,rgba(12,12,16,0.26)_48%,rgba(12,12,16,0.36)_100%)] px-4 shadow-[0_14px_38px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl backdrop-saturate-150 md:h-[68px] md:rounded-[20px] md:px-6"
               >
                 <a
                   href="#top"
@@ -641,7 +641,7 @@ export default function App() {
                   className="inline-flex min-h-[44px] sm:min-h-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm"
                   aria-label={t.homeAria}
                 >
-                  <KinooWordmark className="h-5 w-auto sm:h-6" />
+                  <KinooWordmark className="h-9 w-auto sm:h-10 md:h-11.5" />
                 </a>
 
                 <HeaderControls

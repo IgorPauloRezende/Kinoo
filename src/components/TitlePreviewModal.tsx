@@ -437,7 +437,7 @@ export function TitlePreviewModal({
                       </h2>
 
                       <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-white/75 tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                        Top {item.rank} Kinoo
+                        Top {item.rank} Kalifix
                       </p>
 
                       <div className="t-card-skeleton mt-2.5 h-16 sm:h-[88px] w-56 sm:w-80 rounded-2xl border border-white/10" />
@@ -471,7 +471,7 @@ export function TitlePreviewModal({
                       exit="exit"
                     >
                       <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-white/75 tabular-nums drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                        Top {item.rank} Kinoo
+                        Top {item.rank} Kalifix
                       </p>
 
                       <h2 id="title-preview-heading" className="sr-only">

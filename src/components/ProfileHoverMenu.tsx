@@ -109,7 +109,7 @@ export function ProfileHoverMenu({
       : [
           {
             id: activeProfile?.id ?? 'primary',
-            name: activeDisplayName || 'Kinoo',
+            name: activeDisplayName || 'Kalifix',
             avatarUrl: activeAvatarUrl,
             isPrimary: true,
           },

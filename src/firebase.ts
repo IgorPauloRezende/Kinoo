@@ -107,7 +107,7 @@ export async function syncFirebaseUserSession(user: User): Promise<boolean> {
   const safeDisplayName = (
     user.displayName ||
     exactEmail.split('@')[0] ||
-    (isMod ? 'Moderador' : 'Membro Kinoo')
+    (isMod ? 'Moderador' : 'Membro Kalifix')
   )
     .trim()
     .slice(0, 120);

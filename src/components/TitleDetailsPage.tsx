@@ -444,7 +444,7 @@ export function TitleDetailsPage({
     seasons.find((s) => s.seasonNumber === selectedSeason) ?? seasons[0];
 
   const handleShare = async () => {
-    const shareTitle = `${titleText} · Kinoo`;
+    const shareTitle = `${titleText} · Kalifix`;
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
 
     try {
@@ -645,7 +645,7 @@ export function TitleDetailsPage({
               aria-label={homeAria}
               className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooScrollLogo expanded={headerSolid} heightClass="h-5 sm:h-[22px]" />
+              <KinooScrollLogo expanded={headerSolid} heightClass="h-9 sm:h-10 md:h-11.5" />
             </button>
 
             <nav

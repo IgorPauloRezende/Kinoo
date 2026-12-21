@@ -1906,7 +1906,7 @@ export function CatalogScreen({
               headerSolid || isSearchMode || isPersonMode ? 'opacity-100' : 'opacity-0'
             }`}
           />
-          <div className="relative z-10 flex h-14 md:h-[62px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-5 md:px-6 lg:px-7">
+          <div className="relative z-10 flex h-16 md:h-[68px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-5 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
           {searchOpen && (
             <div
@@ -1975,7 +1975,7 @@ export function CatalogScreen({
             >
               <KinooScrollLogo
                 expanded={headerSolid || isSearchMode || isPersonMode}
-                heightClass="h-5 sm:h-[22px]"
+                heightClass="h-9 sm:h-10 md:h-11.5"
               />
             </button>
 
@@ -2604,7 +2604,7 @@ export function CatalogScreen({
                           transition={{duration: 0.5, delay: 0.04, ease: CINEMA_EASE}}
                           className="inline-flex items-center gap-2"
                         >
-                          <KinooMonogram className="h-4 sm:h-[20px] w-auto shrink-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]" />
+                          <KinooMonogram className="h-6 sm:h-7.5 md:h-8 w-auto shrink-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]" />
                           <span className="text-[11px] sm:text-[13px] font-bold uppercase tracking-[0.26em] text-white/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.98)]">
                             {heroKickerLabel}
                           </span>

@@ -20,10 +20,10 @@ const PWA_COPY: Record<
 > = {
   pt: {
     sectionLabel: 'App no celular',
-    sectionHint: 'Instale o Kinoo na tela inicial para abrir em tela cheia como um app.',
+    sectionHint: 'Instale o Kalifix na tela inicial para abrir em tela cheia como um app.',
     installButton: 'Instalar app',
     installIOSButton: 'Instalar no iPhone',
-    iosTitle: 'Instalar o Kinoo no iPhone / iPad',
+    iosTitle: 'Instalar o Kalifix no iPhone / iPad',
     iosStep1: 'Toque no botão Compartilhar na barra do Safari.',
     iosStep2: 'Role para baixo e toque em Adicionar à Tela de Início.',
     close: 'Fechar',
@@ -31,10 +31,10 @@ const PWA_COPY: Record<
   },
   en: {
     sectionLabel: 'Mobile app',
-    sectionHint: 'Install Kinoo on your home screen to launch it full screen like an app.',
+    sectionHint: 'Install Kalifix on your home screen to launch it full screen like an app.',
     installButton: 'Install app',
     installIOSButton: 'Install on iPhone',
-    iosTitle: 'Install Kinoo on iPhone / iPad',
+    iosTitle: 'Install Kalifix on iPhone / iPad',
     iosStep1: 'Tap the Share button in Safari toolbar.',
     iosStep2: 'Scroll down and tap Add to Home Screen.',
     close: 'Close',
@@ -42,10 +42,10 @@ const PWA_COPY: Record<
   },
   es: {
     sectionLabel: 'App móvil',
-    sectionHint: 'Instala Kinoo en tu pantalla de inicio para abrirla en pantalla completa.',
+    sectionHint: 'Instala Kalifix en tu pantalla de inicio para abrirla en pantalla completa.',
     installButton: 'Instalar app',
     installIOSButton: 'Instalar en iPhone',
-    iosTitle: 'Instalar Kinoo en iPhone / iPad',
+    iosTitle: 'Instalar Kalifix en iPhone / iPad',
     iosStep1: 'Toca el botón Compartir en la barra de Safari.',
     iosStep2: 'Desliza hacia abajo y toca Añadir a pantalla de inicio.',
     close: 'Cerrar',

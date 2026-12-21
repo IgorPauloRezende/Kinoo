@@ -291,7 +291,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
             typeof session.user.user_metadata?.full_name === 'string' &&
             session.user.user_metadata.full_name.trim()
               ? session.user.user_metadata.full_name.trim()
-              : session.user.email?.split('@')[0] || 'Membro Kinoo',
+              : session.user.email?.split('@')[0] || 'Membro Kalifix',
           preferredPlan:
             session.user.user_metadata?.preferred_plan === 'ads' ||
             session.user.user_metadata?.preferred_plan === 'standard' ||
@@ -440,7 +440,7 @@ export function AuthProvider({children}: {children: ReactNode}) {
     (typeof supabaseUser?.user_metadata?.full_name === 'string' &&
     supabaseUser.user_metadata.full_name.trim()
       ? supabaseUser.user_metadata.full_name.trim()
-      : moderatorUser?.displayName || activeEmail?.split('@')[0] || 'Kinoo');
+      : moderatorUser?.displayName || activeEmail?.split('@')[0] || 'Kalifix');
   const primaryFallbackAvatar =
     memberAccount?.avatarUrl ?? supabaseMetaAvatar ?? readLocalAvatar(activeEmail) ?? null;
 

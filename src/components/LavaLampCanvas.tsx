@@ -34,64 +34,54 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-// Inigo Quilez smooth polynomial minimum for authentic fluid metaball coalescence & necking
-float smin(float a, float b, float k) {
-  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-  return mix(b, a, h) - k * h * (1.0 - h);
-}
-
 // Organic fluid domain warp for liquid wax undulation
 vec2 fluidWarp(vec2 p, float t) {
-  float w1 = sin(p.y * 2.3 + t * 0.36) * cos(p.x * 1.8 - t * 0.28);
-  float w2 = cos(p.x * 3.4 - t * 0.32) * sin(p.y * 2.9 + t * 0.26);
-  float w3 = sin((p.x + p.y) * 4.6 + t * 0.42);
+  float w1 = sin(p.y * 2.7 + t * 0.42) * cos(p.x * 2.1 - t * 0.31);
+  float w2 = cos(p.x * 3.9 - t * 0.37) * sin(p.y * 3.4 + t * 0.29);
+  float w3 = sin((p.x + p.y) * 5.2 + t * 0.55);
   return vec2(
-    w1 * 0.022 + w2 * 0.011 + w3 * 0.004,
-    w2 * 0.022 - w1 * 0.011 + cos((p.x - p.y) * 4.1 - t * 0.38) * 0.004
+    w1 * 0.016 + w2 * 0.008 + w3 * 0.003,
+    w2 * 0.016 - w1 * 0.008 + cos((p.x - p.y) * 4.7 - t * 0.48) * 0.003
   );
 }
 
-// Viscoelastic liquid droplet SDF
-float blobDist(vec2 p, vec4 blob, vec4 meta) {
+// Analytical SDF + exact gradient of an anisotropic stretched metaball
+void blobSDF(vec2 p, vec4 blob, vec4 meta, out float dist, out vec2 grad) {
   vec2 rel = p - blob.xy;
   vec2 dir = meta.xy;
   float lenDir = length(dir);
-  vec2 fwd = lenDir > 0.001 ? dir / lenDir : vec2(0.0, 1.0);
+  vec2 fwd = lenDir > 0.0001 ? dir / lenDir : vec2(0.0, 1.0);
   vec2 side = vec2(-fwd.y, fwd.x);
 
-  float stretch = blob.w;
+  float stretch = blob.w; // >= 1.0 elongates along fwd
   float invStretch = 1.0 / stretch;
 
+  // Project onto local velocity frame
   float u = dot(rel, fwd);
   float v = dot(rel, side);
 
-  float asym = 1.0 + clamp(u / max(blob.z * 2.2, 0.05), -0.20, 0.20) * (stretch - 1.0) * 0.7;
+  // Subtle teardrop asymmetry along movement direction
+  float asym = 1.0 + clamp(u / max(blob.z * 2.2, 0.05), -0.22, 0.22) * (stretch - 1.0) * 0.85;
   vec2 scaled = vec2(u * invStretch, v * sqrt(stretch) * asym);
-  return (length(scaled) - blob.z) * 0.95;
-}
 
-// Scene SDF map evaluated for any query position
-float mapScene(vec2 pos) {
-  float d = 1e5;
-  for (int i = 0; i < ${BLOB_COUNT}; i++) {
-    vec4 b = uBlobs[i];
-    if (b.z <= 0.001) continue;
-    float di = blobDist(pos, b, uBlobsMeta[i]);
-    if (i == 0) {
-      d = di;
-    } else {
-      d = smin(d, di, uBlobsMeta[i].w);
-    }
-  }
-  return d;
+  float r = length(scaled);
+  float safeR = max(r, 0.00001);
+  dist = (r - blob.z) * 0.92;
+
+  // Approximate local gradient in world space
+  vec2 localGrad = scaled / safeR;
+  grad = fwd * (localGrad.x * invStretch) + side * (localGrad.y * sqrt(stretch));
+  float gLen = length(grad);
+  grad = gLen > 0.00001 ? grad / gLen : vec2(0.0, 1.0);
 }
 
 void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution) / min(uResolution.x, uResolution.y);
+  // Scale so vertical range fits [-1.0, 1.0] nicely on 16:9 screens
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   vec2 p = (gl_FragCoord.xy - 0.5 * uResolution) / (0.5 * uResolution.y);
 
-  // Pointer fluid interaction
+  // Subtle interactive pointer ripple near cursor
   vec2 pointerDelta = p - uPointer;
   float pDist = length(pointerDelta);
   vec2 pointerWarp = vec2(0.0);
@@ -102,86 +92,119 @@ void main() {
 
   vec2 q = p + fluidWarp(p, uTime) + pointerWarp;
 
-  float d = mapScene(q);
+  float d = 1e5;
+  vec2 grad = vec2(0.0, 1.0);
+  float weightedHeat = 0.0;
+  float weightSum = 0.0001;
 
-  // Central-difference normal for seamless 3D curvature across fusing necks
-  vec2 eps = vec2(0.007, 0.0);
-  vec2 grad = vec2(
-    mapScene(q + eps.xy) - d,
-    mapScene(q + eps.yx) - d
-  ) / eps.x;
+  for (int i = 0; i < ${BLOB_COUNT}; i++) {
+    vec4 b = uBlobs[i];
+    if (b.z <= 0.001) continue;
+
+    vec4 m = uBlobsMeta[i];
+    float di;
+    vec2 gi;
+    blobSDF(q, b, m, di, gi);
+
+    // Local influence weight for thermal color blending
+    float inf = exp(-max(di, 0.0) * 6.5) * (0.4 + b.z * 2.0);
+    weightedHeat += m.z * inf;
+    weightSum += inf;
+
+    if (i == 0) {
+      d = di;
+      grad = gi;
+    } else {
+      float k = m.w;
+      float h = max(k - abs(d - di), 0.0) / k;
+      float w = 0.5 * h * h;
+      if (d < di) {
+        d = d - w * h * (k / 3.0);
+        grad = mix(grad, gi, w);
+      } else {
+        d = di - w * h * (k / 3.0);
+        grad = mix(gi, grad, w);
+      }
+    }
+  }
 
   float gNorm = length(grad);
   vec2 n2 = gNorm > 0.0001 ? grad / gNorm : vec2(0.0, 1.0);
+  float localHeat = weightedHeat / weightSum;
 
   // Pixel-accurate anti-aliasing width
-  float aa = 2.4 / uResolution.y;
+  float aa = 2.2 / uResolution.y;
+
+  // Inside/outside mask
   float inside = 1.0 - smoothstep(-aa, aa, d);
 
+  // Depth inside the lava mass (0 at boundary, increasing toward core)
   float depth = max(-d, 0.0);
 
-  // 3D curved meniscus normal profile
-  float bevelR = 0.22;
-  float tBevel = clamp(depth / bevelR, 0.0, 1.0);
-  float domeZ = sqrt(max(0.0, 1.0 - pow(1.0 - tBevel, 2.0)));
-  vec3 N = normalize(vec3(n2 * (1.0 - tBevel * 0.85), domeZ * 0.94 + 0.06));
+  // Sculptural 3D normal profile along the bevel rim
+  float bevelWidth = 0.165;
+  float tBevel = clamp(depth / bevelWidth, 0.0, 1.0);
+  float domeZ = sqrt(max(0.0, 1.0 - pow(1.0 - tBevel, 2.15)));
+  vec3 N = normalize(vec3(n2 * (1.0 - tBevel * 0.88), domeZ * 0.92 + 0.08));
 
-  // Fresnel curve for liquid glass reflection
-  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 1.6);
+  // Subsurface crimson rim absorption (Beer-Lambert optical thickness)
+  float fresnel = pow(clamp(1.0 - N.z, 0.0, 1.0), 1.45);
+  float rimDecay = exp(-depth * 17.5);
+  float softGlowDecay = exp(-depth * 7.2);
 
-  // Netflix Cinema Liquid Glass Colors
-  vec3 cCore = vec3(0.065, 0.003, 0.007);      // Warm deep garnet wine core
-  vec3 cDeepRuby = vec3(0.44, 0.012, 0.024);  // Luminous blood ruby
-  vec3 cNetflixRed = vec3(0.92, 0.038, 0.068); // Signature Netflix Red (#E50914)
-  vec3 cGlint = vec3(1.0, 0.70, 0.75);        // Specular glint
+  // Directional studio rim lights matching the dramatic sculptural highlights
+  vec3 L1 = normalize(vec3(0.55, 0.72, 0.42));
+  vec3 L2 = normalize(vec3(-0.68, 0.35, 0.55));
+  vec3 L3 = normalize(vec3(0.15, -0.82, 0.45));
 
-  // Volumetric Beer-Lambert absorption
-  float vol = clamp(depth * 5.2, 0.0, 1.0);
-  vec3 glassBody = mix(cNetflixRed, cDeepRuby, smoothstep(0.0, 0.45, vol));
-  glassBody = mix(glassBody, cCore, smoothstep(0.40, 1.0, vol));
+  float diff1 = max(dot(N, L1), 0.0);
+  float diff2 = max(dot(N, L2), 0.0);
+  float diff3 = max(dot(N, L3), 0.0);
 
-  // Internal caustic refraction glow (light focusing inside the glass dome)
-  float causticRing = pow(max(0.0, 1.0 - abs(depth - 0.065) * 13.0), 2.2);
-  glassBody += cNetflixRed * causticRing * 0.65;
+  // Subtle internal thermal wave shimmering inside the glowing subsurface layer
+  float internalWave = 0.5 + 0.5 * sin(q.x * 4.5 - q.y * 3.8 + uTime * 0.65 + localHeat * 3.0);
 
-  // Liquid glass dual specular reflections:
-  // Key light: crisp high-shine highlight
-  vec3 L1 = normalize(vec3(0.48, 0.68, 0.55));
-  vec3 H1 = normalize(L1 + vec3(0.0, 0.0, 1.0));
-  float spec1 = pow(max(dot(N, H1), 0.0), 38.0);
-  float spec1Glow = pow(max(dot(N, H1), 0.0), 11.0) * 0.42;
+  // Combine rim intensity: vibrant glowing boundary fading into obsidian core
+  float rimIntensity =
+    rimDecay * (0.72 + 0.35 * fresnel) +
+    softGlowDecay * (0.16 * diff1 + 0.12 * diff2 + 0.09 * diff3) +
+    rimDecay * 0.14 * localHeat +
+    rimDecay * 0.06 * internalWave;
 
-  // Ambient fill light (secondary soft glass reflection from chamber)
-  vec3 L2 = normalize(vec3(-0.62, -0.42, 0.58));
-  vec3 H2 = normalize(L2 + vec3(0.0, 0.0, 1.0));
-  float spec2 = pow(max(dot(N, H2), 0.0), 16.0) * 0.32;
+  // Soft outer anti-aliased edge feather right at the very outermost 1.5px
+  float edgeFeather = smoothstep(0.0, 0.0085, depth);
+  rimIntensity *= mix(0.65, 1.0, edgeFeather);
 
-  // Curved glass meniscus edge reflection (Fresnel sheen)
-  float rimGloss = pow(fresnel, 1.8) * (0.55 + 0.45 * max(N.y, 0.0));
+  // Color ramp: deep obsidian core -> dark blood ruby -> Netflix crimson -> bright scarlet highlight
+  vec3 cCore = vec3(0.008, 0.000, 0.000);
+  vec3 cDeep = vec3(0.24, 0.003, 0.006);
+  vec3 cCrimson = vec3(0.78, 0.018, 0.032);
+  vec3 cScarlet = vec3(0.98, 0.075, 0.085);
 
-  vec3 specularHighlights =
-    vec3(1.0, 0.92, 0.94) * (spec1 * 0.95 + rimGloss * 0.58) +
-    cGlint * (spec1Glow + spec2);
+  float r1 = smoothstep(0.02, 0.36, rimIntensity);
+  float r2 = smoothstep(0.32, 0.78, rimIntensity);
+  float r3 = smoothstep(0.75, 1.25, rimIntensity);
 
-  // Soft edge attenuation right at the outer boundary
-  float edgeBlend = smoothstep(0.0, 0.008, depth);
-  vec3 innerColor = (glassBody + specularHighlights) * mix(0.72, 1.0, edgeBlend);
+  vec3 innerColor = mix(cCore, cDeep, r1);
+  innerColor = mix(innerColor, cCrimson, r2);
+  innerColor = mix(innerColor, cScarlet, r3);
 
-  // Outer ambient scarlet bloom around the bubbles
+  // Subtle outer crimson bloom around the silhouette
   float outerDist = max(d, 0.0);
-  float outerBloom = exp(-outerDist * 24.0) * 0.22 + exp(-outerDist * 7.5) * 0.06;
-  vec3 bloomColor = vec3(0.88, 0.025, 0.045) * outerBloom;
+  float outerBloom = exp(-outerDist * 34.0) * 0.15 + exp(-outerDist * 11.0) * 0.025;
+  vec3 outerColor = vec3(0.75, 0.015, 0.025) * outerBloom;
 
-  // Soft corner vignette
+  // Subtle vignette very softly darkening extreme corners only slightly without killing edge blobs
   float radial = length(uv * vec2(0.55, 0.75));
   float vignette = 1.0 - smoothstep(0.85, 1.65, radial) * 0.15;
 
-  vec3 finalColor = mix(bloomColor, innerColor, inside) * vignette;
+  vec3 finalColor = mix(outerColor, innerColor, inside) * vignette;
 
-  // Triangular dither to prevent dark gradient banding
+  // Triangular blue-ish pseudo-dither to eliminate 8-bit dark gradient banding
   float dither = (hash12(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5) / 255.0;
   finalColor = clamp(finalColor + dither, 0.0, 1.0);
 
+  // Keep slight lift if aspect < 1 on portrait mobile so composition stays centered
   if (aspect < 0.75) {
     finalColor *= 0.96;
   }
@@ -227,18 +250,18 @@ function createInitialBlobs(aspect: number): LavaBlob[] {
     heat: number;
   }> = [
     // Top-left sweeping reservoir
-    {ax: -0.96 * safeAspect, ay: 0.72, r: 0.56, k: 0.32, orbit: 0.12, speed: 0.22, phase: 0.2, heat: 0.55},
-    {ax: -0.58 * safeAspect, ay: 0.98, r: 0.42, k: 0.30, orbit: 0.14, speed: 0.28, phase: 1.4, heat: 0.65},
+    {ax: -0.96 * safeAspect, ay: 0.72, r: 0.56, k: 0.24, orbit: 0.12, speed: 0.22, phase: 0.2, heat: 0.55},
+    {ax: -0.58 * safeAspect, ay: 0.98, r: 0.42, k: 0.24, orbit: 0.14, speed: 0.28, phase: 1.4, heat: 0.65},
     // Top-center-right descending pendulum hook
-    {ax: 0.12 * safeAspect, ay: 0.92, r: 0.46, k: 0.34, orbit: 0.16, speed: 0.24, phase: 2.1, heat: 0.72},
-    {ax: -0.06 * safeAspect, ay: 0.34, r: 0.34, k: 0.28, orbit: 0.22, speed: 0.31, phase: 3.3, heat: 0.68},
+    {ax: 0.12 * safeAspect, ay: 0.92, r: 0.46, k: 0.26, orbit: 0.16, speed: 0.24, phase: 2.1, heat: 0.72},
+    {ax: -0.06 * safeAspect, ay: 0.34, r: 0.34, k: 0.24, orbit: 0.22, speed: 0.31, phase: 3.3, heat: 0.68},
     // Top-right corner tongue
-    {ax: 0.92 * safeAspect, ay: 0.94, r: 0.32, k: 0.26, orbit: 0.11, speed: 0.35, phase: 4.1, heat: 0.60},
+    {ax: 0.92 * safeAspect, ay: 0.94, r: 0.32, k: 0.20, orbit: 0.11, speed: 0.35, phase: 4.1, heat: 0.60},
     // Bottom-right surging lava crest
-    {ax: 0.88 * safeAspect, ay: -0.45, r: 0.58, k: 0.32, orbit: 0.14, speed: 0.21, phase: 0.9, heat: 0.82},
-    {ax: 0.52 * safeAspect, ay: -0.78, r: 0.44, k: 0.30, orbit: 0.18, speed: 0.27, phase: 2.7, heat: 0.76},
+    {ax: 0.88 * safeAspect, ay: -0.45, r: 0.58, k: 0.25, orbit: 0.14, speed: 0.21, phase: 0.9, heat: 0.82},
+    {ax: 0.52 * safeAspect, ay: -0.78, r: 0.44, k: 0.24, orbit: 0.18, speed: 0.27, phase: 2.7, heat: 0.76},
     // Bottom-center arch pool
-    {ax: -0.08 * safeAspect, ay: -1.04, r: 0.34, k: 0.28, orbit: 0.18, speed: 0.29, phase: 5.0, heat: 0.90},
+    {ax: -0.08 * safeAspect, ay: -1.04, r: 0.34, k: 0.22, orbit: 0.18, speed: 0.29, phase: 5.0, heat: 0.90},
   ];
 
   anchors.forEach((a, idx) => {
@@ -289,7 +312,7 @@ function createInitialBlobs(aspect: number): LavaBlob[] {
       heat: c.heat,
       phase: idx * 0.95,
       freq: 0.45 + (idx % 4) * 0.11,
-      smoothK: 0.26,
+      smoothK: 0.21,
       kind: 'convection',
       stretch: 1.08,
       dirX: Math.cos(angle),
@@ -326,7 +349,7 @@ function createInitialBlobs(aspect: number): LavaBlob[] {
       heat: (i % 2 === 0 ? 0.78 : 0.34),
       phase: i * 1.43,
       freq: 0.7 + (i % 5) * 0.15,
-      smoothK: 0.18,
+      smoothK: 0.14,
       kind: 'droplet',
       stretch: 1.05,
       dirX: Math.cos(angle),
