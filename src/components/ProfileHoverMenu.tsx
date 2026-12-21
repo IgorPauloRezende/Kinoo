@@ -108,7 +108,7 @@ export function ProfileHoverMenu({
       {/* Left Column: Account Navigation & Language */}
       <div className="flex flex-col justify-between sm:pr-6">
         <div>
-          <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
             {copy.accountHeading}
           </p>
 
@@ -121,7 +121,7 @@ export function ProfileHoverMenu({
                   setOpen(false);
                   onOpenMyList();
                 }}
-                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
+                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white whitespace-nowrap cursor-pointer"
               >
                 {copy.myListLink}
               </button>
@@ -135,7 +135,7 @@ export function ProfileHoverMenu({
                   setOpen(false);
                   onViewLanding();
                 }}
-                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
+                className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white whitespace-nowrap cursor-pointer"
               >
                 {copy.viewLanding}
               </button>
@@ -148,7 +148,7 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onOpenAccount({view: 'edit'});
               }}
-              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
+              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white whitespace-nowrap cursor-pointer"
             >
               {copy.accountSettingsLink}
             </button>
@@ -160,7 +160,7 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onSignOut();
               }}
-              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-[#ff7a80] whitespace-nowrap cursor-pointer"
+              className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-[#ff7a80] whitespace-nowrap cursor-pointer"
             >
               {copy.signOut}
             </button>
@@ -170,7 +170,7 @@ export function ProfileHoverMenu({
 
       {/* Right Column: Instant Profile Switcher & Actions */}
       <div className="border-t border-white/[0.12] pt-5 sm:border-t-0 sm:pl-6 sm:pt-0">
-        <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+        <p className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
           {copy.profilesHeading}
         </p>
 
@@ -190,14 +190,14 @@ export function ProfileHoverMenu({
                   }
                   setOpen(false);
                 }}
-                className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.09] cursor-pointer"
+                className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-xl px-2.5 py-2 sm:py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.1] cursor-pointer"
               >
                 <ProfileAvatar
                   avatarUrl={profile.avatarUrl}
                   name={profile.name}
                   email={activeEmail}
                   sizeClass="h-8 w-8"
-                  roundedClass="rounded-[5px]"
+                  roundedClass="rounded-lg"
                   className={
                     isCurrent
                       ? 'ring-2 ring-white/90 shrink-0'
@@ -223,9 +223,9 @@ export function ProfileHoverMenu({
                 setOpen(false);
                 onOpenAccount({view: 'add'});
               }}
-              className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white cursor-pointer"
+              className="group flex min-h-[44px] sm:min-h-0 w-full items-center gap-3 rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white cursor-pointer"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-white/[0.14] text-white transition-colors group-hover:bg-white/25">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.14] text-white transition-colors group-hover:bg-white/25">
                 <Plus className="h-4 w-4" strokeWidth={2.2} />
               </span>
               <span className="text-[15px] sm:text-[14px] font-semibold whitespace-nowrap">
@@ -243,7 +243,7 @@ export function ProfileHoverMenu({
               setOpen(false);
               onOpenAccount({view: 'choose', managing: true});
             }}
-            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
+            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white whitespace-nowrap cursor-pointer"
           >
             {copy.editProfilesLink}
           </button>
@@ -255,7 +255,7 @@ export function ProfileHoverMenu({
               setOpen(false);
               onOpenAccount({view: 'icons'});
             }}
-            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-[4px] px-2.5 py-2 sm:px-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.09] hover:text-white whitespace-nowrap cursor-pointer"
+            className="flex min-h-[44px] sm:min-h-0 w-full items-center rounded-xl px-2.5 py-2 sm:py-1.5 text-left text-[15px] sm:text-[14px] font-semibold text-white/90 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white whitespace-nowrap cursor-pointer"
           >
             {copy.changeIconLink}
           </button>
@@ -312,7 +312,7 @@ export function ProfileHoverMenu({
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: 8, scale: 0.98}}
               transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
-              className="w-[min(94vw,520px)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto origin-top-right rounded-md border border-white/15 bg-[#141414]/[0.96] p-6 backdrop-blur-xl shadow-[0_24px_64px_rgba(0,0,0,0.88)]"
+              className="w-[min(94vw,520px)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto origin-top-right rounded-2xl sm:rounded-[22px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.56)_0%,rgba(12,12,16,0.68)_100%)] p-6 backdrop-blur-xl shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
             >
               {menuContent}
             </motion.div>

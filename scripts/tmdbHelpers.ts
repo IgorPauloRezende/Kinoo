@@ -118,14 +118,18 @@ export interface TmdbRawItem {
 interface TmdbLogoItem {
   file_path?: string;
   iso_639_1?: string | null;
+  iso_3166_1?: string | null;
   aspect_ratio?: number;
   vote_average?: number;
   vote_count?: number;
+  width?: number;
+  height?: number;
 }
 
 interface TmdbPosterItem {
   file_path?: string;
   iso_639_1?: string | null;
+  iso_3166_1?: string | null;
   aspect_ratio?: number;
   vote_average?: number;
   vote_count?: number;
@@ -136,6 +140,7 @@ interface TmdbPosterItem {
 interface TmdbBackdropItem {
   file_path?: string;
   iso_639_1?: string | null;
+  iso_3166_1?: string | null;
   aspect_ratio?: number;
   vote_average?: number;
   vote_count?: number;
@@ -389,6 +394,31 @@ export function sanitizeImagePath(
   return buildTmdbImageUrl(filePath, category, purposeOrSize, config);
 }
 
+const PREFERRED_IMAGE_REGIONS: Record<TmdbLang, readonly string[]> = {
+  pt: ['BR', 'PT'],
+  en: ['US', 'GB', 'CA', 'AU'],
+  es: ['ES', 'MX', 'AR', 'CO'],
+};
+
+function isTextlessImageLang(code: string | null | undefined): boolean {
+  if (code === null || code === undefined) return true;
+  const normalized = code.trim().toLowerCase();
+  return normalized === '' || normalized === 'xx' || normalized === 'null';
+}
+
+function getRegionPreferenceScore(
+  iso3166: string | null | undefined,
+  lang: TmdbLang,
+): number {
+  const region = (iso3166 || '').trim().toUpperCase();
+  if (!region) return 0;
+  const preferred = PREFERRED_IMAGE_REGIONS[lang];
+  const idx = preferred.indexOf(region);
+  if (idx === 0) return 20;
+  if (idx > 0) return Math.max(6, 14 - idx * 3);
+  return 0;
+}
+
 function selectBestLogoFilePath(
   logos: TmdbLogoItem[] | undefined,
   lang: TmdbLang,
@@ -402,26 +432,40 @@ function selectBestLogoFilePath(
     const filePath = normalizeTmdbFilePath(logo.file_path);
     if (!filePath) continue;
 
+    const logoLang = (logo.iso_639_1 || '').trim().toLowerCase();
     let score = 0;
-    if (logo.iso_639_1 === lang) score += 100;
-    else if (logo.iso_639_1 === 'en') score += 50;
-    else if (logo.iso_639_1 === null || logo.iso_639_1 === '') score += 30;
-    else score += 10;
+    if (logoLang === lang) {
+      score += 120 + getRegionPreferenceScore(logo.iso_3166_1, lang);
+    } else if (logoLang === 'en') {
+      score += 52 + getRegionPreferenceScore(logo.iso_3166_1, 'en') * 0.4;
+    } else if (isTextlessImageLang(logo.iso_639_1)) {
+      score += 34;
+    } else {
+      score += 8;
+    }
 
     const lowerPath = filePath.toLowerCase();
     if (lowerPath.endsWith('.png') || lowerPath.endsWith('.webp')) {
-      score += 25;
+      score += 26;
+    } else if (lowerPath.endsWith('.svg')) {
+      score += 20;
     }
 
-    if (typeof logo.aspect_ratio === 'number' && logo.aspect_ratio >= 1.15 && logo.aspect_ratio <= 5.5) {
-      score += 15;
+    if (typeof logo.aspect_ratio === 'number') {
+      if (logo.aspect_ratio >= 1.3 && logo.aspect_ratio <= 5.2) score += 16;
+      else if (logo.aspect_ratio >= 0.9 && logo.aspect_ratio <= 6.8) score += 8;
+    }
+
+    if (typeof logo.width === 'number') {
+      if (logo.width >= 800) score += 8;
+      else if (logo.width >= 400) score += 4;
     }
 
     if (typeof logo.vote_average === 'number') {
-      score += logo.vote_average;
+      score += logo.vote_average * 1.4;
     }
     if (typeof logo.vote_count === 'number') {
-      score += Math.min(logo.vote_count, 30) * 0.2;
+      score += Math.min(logo.vote_count, 40) * 0.2;
     }
 
     if (score > bestScore) {
@@ -442,8 +486,8 @@ function selectBestCleanPosterFilePath(
   let bestScore = -Infinity;
 
   for (const poster of posters) {
-    // Strictly select textless artwork (iso_639_1 === null/empty) so localized title logos never collide with baked-in poster text
-    if (poster.iso_639_1 !== null && poster.iso_639_1 !== undefined && poster.iso_639_1 !== '') {
+    // Strictly select textless artwork (null/empty/xx) so localized title logos never collide with baked-in poster text
+    if (!isTextlessImageLang(poster.iso_639_1)) {
       continue;
     }
     const filePath = normalizeTmdbFilePath(poster.file_path);
@@ -451,15 +495,58 @@ function selectBestCleanPosterFilePath(
 
     let score = 0;
     if (typeof poster.aspect_ratio === 'number') {
-      if (poster.aspect_ratio >= 0.62 && poster.aspect_ratio <= 0.72) score += 20;
-      else if (poster.aspect_ratio >= 0.5 && poster.aspect_ratio <= 0.8) score += 8;
+      if (poster.aspect_ratio >= 0.64 && poster.aspect_ratio <= 0.7) score += 28;
+      else if (poster.aspect_ratio >= 0.58 && poster.aspect_ratio <= 0.74) score += 16;
+      else if (poster.aspect_ratio >= 0.5 && poster.aspect_ratio <= 0.8) score += 6;
+    }
+    if (typeof poster.width === 'number') {
+      if (poster.width >= 1000) score += 14;
+      else if (poster.width >= 600) score += 8;
+      else if (poster.width >= 400) score += 4;
+    }
+    if (typeof poster.vote_average === 'number') {
+      score += poster.vote_average * 1.6;
+    }
+    if (typeof poster.vote_count === 'number') {
+      score += Math.min(poster.vote_count, 60) * 0.15;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestPath = filePath;
+    }
+  }
+
+  return bestPath;
+}
+
+function selectBestLocalizedPosterFilePath(
+  posters: TmdbPosterItem[] | undefined,
+  lang: TmdbLang,
+): string | undefined {
+  if (!Array.isArray(posters) || posters.length === 0) return undefined;
+
+  let bestPath: string | undefined;
+  let bestScore = -Infinity;
+
+  for (const poster of posters) {
+    const posterLang = (poster.iso_639_1 || '').trim().toLowerCase();
+    if (posterLang !== lang) continue;
+
+    const filePath = normalizeTmdbFilePath(poster.file_path);
+    if (!filePath) continue;
+
+    let score = getRegionPreferenceScore(poster.iso_3166_1, lang);
+    if (typeof poster.aspect_ratio === 'number') {
+      if (poster.aspect_ratio >= 0.64 && poster.aspect_ratio <= 0.7) score += 24;
+      else if (poster.aspect_ratio >= 0.55 && poster.aspect_ratio <= 0.78) score += 12;
     }
     if (typeof poster.width === 'number') {
       if (poster.width >= 1000) score += 10;
-      else if (poster.width >= 500) score += 5;
+      else if (poster.width >= 500) score += 6;
     }
     if (typeof poster.vote_average === 'number') {
-      score += poster.vote_average * 1.5;
+      score += poster.vote_average * 1.4;
     }
     if (typeof poster.vote_count === 'number') {
       score += Math.min(poster.vote_count, 50) * 0.15;
@@ -485,8 +572,8 @@ function selectBestCleanBackdropFilePath(
   let bestCleanScore = -Infinity;
 
   for (const backdrop of backdrops) {
-    // Strictly select textless widescreen artwork (iso_639_1 === null/empty) for hero banners
-    if (backdrop.iso_639_1 !== null && backdrop.iso_639_1 !== undefined && backdrop.iso_639_1 !== '') {
+    // Strictly select textless widescreen artwork (null/empty/xx) for hero banners
+    if (!isTextlessImageLang(backdrop.iso_639_1)) {
       continue;
     }
     const filePath = normalizeTmdbFilePath(backdrop.file_path);
@@ -536,6 +623,8 @@ type CachedArtworkEntry = {
   cardLogo?: string;
   heroLogo?: string;
   posterClean?: string;
+  localizedPoster?: string;
+  localizedPosterThumb?: string;
   backdropClean?: string;
   backdropCardClean?: string;
   expiresAt: number;
@@ -544,6 +633,8 @@ type ResolvedArtwork = {
   cardLogo?: string;
   heroLogo?: string;
   posterClean?: string;
+  localizedPoster?: string;
+  localizedPosterThumb?: string;
   backdropClean?: string;
   backdropCardClean?: string;
 };
@@ -565,6 +656,8 @@ async function fetchTitleLogoCached(
       cardLogo: cached.cardLogo,
       heroLogo: cached.heroLogo,
       posterClean: cached.posterClean,
+      localizedPoster: cached.localizedPoster,
+      localizedPosterThumb: cached.localizedPosterThumb,
       backdropClean: cached.backdropClean,
       backdropCardClean: cached.backdropCardClean,
     };
@@ -577,7 +670,7 @@ async function fetchTitleLogoCached(
 
   const request = (async (): Promise<ResolvedArtwork> => {
     try {
-      const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
+      const includeImageLang = lang === 'en' ? 'en,null,xx' : `${lang},en,null,xx`;
       const data = await fetchTmdbJson<{
         logos?: TmdbLogoItem[];
         posters?: TmdbPosterItem[];
@@ -589,6 +682,7 @@ async function fetchTitleLogoCached(
       );
       const bestLogoPath = selectBestLogoFilePath(data.logos, lang);
       const bestCleanPosterPath = selectBestCleanPosterFilePath(data.posters);
+      const bestLocalizedPosterPath = selectBestLocalizedPosterFilePath(data.posters, lang);
       const bestCleanBackdropPath = selectBestCleanBackdropFilePath(data.backdrops, null);
       const cardLogo = bestLogoPath
         ? buildTmdbImageUrl(bestLogoPath, 'logo', 'logo-card', imageConfig)
@@ -598,6 +692,12 @@ async function fetchTitleLogoCached(
         : undefined;
       const posterClean = bestCleanPosterPath
         ? buildTmdbImageUrl(bestCleanPosterPath, 'poster', 'card-poster', imageConfig)
+        : undefined;
+      const localizedPoster = bestLocalizedPosterPath
+        ? buildTmdbImageUrl(bestLocalizedPosterPath, 'poster', 'card-poster', imageConfig)
+        : undefined;
+      const localizedPosterThumb = bestLocalizedPosterPath
+        ? buildTmdbImageUrl(bestLocalizedPosterPath, 'poster', 'thumb', imageConfig)
         : undefined;
       const backdropClean = bestCleanBackdropPath
         ? buildTmdbImageUrl(bestCleanBackdropPath, 'backdrop', 'hero', imageConfig)
@@ -609,16 +709,28 @@ async function fetchTitleLogoCached(
         cardLogo,
         heroLogo,
         posterClean,
+        localizedPoster,
+        localizedPosterThumb,
         backdropClean,
         backdropCardClean,
         expiresAt: Date.now() + TITLE_LOGO_CACHE_TTL_MS,
       });
-      return {cardLogo, heroLogo, posterClean, backdropClean, backdropCardClean};
+      return {
+        cardLogo,
+        heroLogo,
+        posterClean,
+        localizedPoster,
+        localizedPosterThumb,
+        backdropClean,
+        backdropCardClean,
+      };
     } catch {
       titleLogoCache.set(cacheKey, {
         cardLogo: undefined,
         heroLogo: undefined,
         posterClean: undefined,
+        localizedPoster: undefined,
+        localizedPosterThumb: undefined,
         backdropClean: undefined,
         backdropCardClean: undefined,
         expiresAt: Date.now() + 60 * 1000,
@@ -673,14 +785,26 @@ export async function enrichItemsWithTitleLogos(
     const titleLogo = resolved?.cardLogo ?? item.titleLogo;
     const titleLogoHigh = resolved?.heroLogo ?? item.titleLogoHigh;
     const posterClean = resolved?.posterClean ?? item.posterClean;
+    const localizedPoster = !posterClean ? resolved?.localizedPoster : undefined;
+    const localizedPosterThumb = !posterClean ? resolved?.localizedPosterThumb : undefined;
     const backdrop = resolved?.backdropClean ?? item.backdrop;
     const backdropCard = resolved?.backdropCardClean ?? item.backdropCard;
-    if (!titleLogo && !titleLogoHigh && !posterClean && !resolved?.backdropClean) return item;
+    if (
+      !titleLogo &&
+      !titleLogoHigh &&
+      !posterClean &&
+      !localizedPoster &&
+      !resolved?.backdropClean
+    ) {
+      return item;
+    }
     return {
       ...item,
       ...(titleLogo ? {titleLogo} : {}),
       ...(titleLogoHigh ? {titleLogoHigh} : {}),
       ...(posterClean ? {posterClean} : {}),
+      ...(localizedPoster ? {poster: localizedPoster} : {}),
+      ...(localizedPosterThumb ? {posterThumb: localizedPosterThumb} : {}),
       ...(resolved?.backdropClean ? {backdrop} : {}),
       ...(resolved?.backdropCardClean ? {backdropCard} : {}),
     };
@@ -1311,7 +1435,7 @@ export async function fetchTitleDetails(
     mediaType === 'movie'
       ? 'videos,credits,images,release_dates,recommendations'
       : 'videos,credits,images,content_ratings,recommendations';
-  const includeImageLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
+  const includeImageLang = lang === 'en' ? 'en,null,xx' : `${lang},en,null,xx`;
   const includeVideoLang = lang === 'en' ? 'en,null' : `${lang},en,null`;
 
   const [imageConfig, details] = await Promise.all([

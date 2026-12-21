@@ -413,7 +413,7 @@ export async function fetchTmdbTrending(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-        `/api/tmdb/trending?lang=${lang}&type=${mediaScope}&cv=2`,
+        `/api/tmdb/trending?lang=${lang}&type=${mediaScope}&cv=3`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.items) && data.items.length > 0) {
@@ -449,7 +449,7 @@ export async function searchTmdbCatalog(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; items?: TrendingItem[]}>(
-        `/api/tmdb/search?q=${encodeURIComponent(normalizedQuery)}&lang=${lang}&cv=2`,
+        `/api/tmdb/search?q=${encodeURIComponent(normalizedQuery)}&lang=${lang}&cv=3`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.items)) {
@@ -616,7 +616,7 @@ export async function fetchTmdbCatalog(
     cacheKey,
     async () => {
       const data = await fetchJsonEndpoint<{configured?: boolean; shelves?: TmdbCatalogShelf[]}>(
-        `/api/tmdb/catalog?lang=${lang}&cv=2`,
+        `/api/tmdb/catalog?lang=${lang}&cv=3`,
       );
 
       if (data && data.configured !== false && Array.isArray(data.shelves) && data.shelves.length > 0) {

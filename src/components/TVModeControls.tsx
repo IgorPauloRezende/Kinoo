@@ -49,23 +49,23 @@ export function TVModeSettingsRow({language = 'pt'}: {language?: Language}) {
   const copy = TV_COPY[language] ?? TV_COPY.pt;
 
   return (
-    <div className="border-t border-white/15 pt-4">
+    <div className="border-t border-[#333333] pt-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <span className="flex items-center gap-2 text-sm font-medium text-white/85">
-            <Tv className="h-4 w-4 text-white/70" />
+          <span className="flex items-center gap-2 text-sm font-medium text-[#d4d4d4]">
+            <Tv className="h-4 w-4 text-[#a3a3a3]" />
             <span>{copy.sectionLabel}</span>
           </span>
-          <p className="mt-1 text-[11px] text-white/50">{copy.sectionHint}</p>
+          <p className="mt-1 text-[11px] text-[#808080]">{copy.sectionHint}</p>
         </div>
         <button
           type="button"
           onClick={toggleTVMode}
           aria-pressed={tvModeEnabled}
-          className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[4px] border px-4 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+          className={`inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[2px] border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap ${
             tvModeEnabled
-              ? 'border-white bg-white text-black hover:bg-white/90'
-              : 'border-white/25 bg-white/10 text-white hover:border-white hover:bg-white/20'
+              ? 'border-white bg-white text-black hover:bg-[#E50914] hover:border-[#E50914] hover:text-white'
+              : 'border-[#808080] bg-transparent text-[#b3b3b3] hover:border-white hover:text-white'
           }`}
         >
           <Tv className="h-3.5 w-3.5" />

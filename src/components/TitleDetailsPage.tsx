@@ -22,6 +22,12 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {Language, Translations, TrendingItem} from '../i18n';
 import {
+  type AdaptiveThemePalette,
+  DEFAULT_ADAPTIVE_THEME,
+  extractAdaptiveTheme,
+  getCachedAdaptiveTheme,
+} from '../lib/adaptiveColor';
+import {
   fetchTmdbDetails,
   fetchTmdbImageConfiguration,
   fetchTmdbSeason,
@@ -146,6 +152,7 @@ export function TitleDetailsPage({
   const [searchResults, setSearchResults] = useState<TrendingItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [adaptiveTheme, setAdaptiveTheme] = useState<AdaptiveThemePalette>(DEFAULT_ADAPTIVE_THEME);
 
   const seasonMenuRef = useRef<HTMLDivElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
@@ -368,6 +375,30 @@ export function TitleDetailsPage({
   const synopsisText = details?.synopsis || item.synopsis;
   const taglineText = details?.tagline;
   const backdropUrl = details?.backdrop || item.backdrop || details?.posterOriginal || item.poster;
+
+  useEffect(() => {
+    if (!backdropUrl) {
+      setAdaptiveTheme(DEFAULT_ADAPTIVE_THEME);
+      return;
+    }
+
+    const immediate = getCachedAdaptiveTheme(backdropUrl);
+    if (immediate) {
+      setAdaptiveTheme(immediate);
+    }
+
+    let cancelled = false;
+    void extractAdaptiveTheme(backdropUrl).then((palette) => {
+      if (!cancelled) {
+        setAdaptiveTheme(palette);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [backdropUrl]);
+
   const titleLogoUrl = !logoError
     ? details?.titleLogo || item.titleLogoHigh || item.titleLogo || ''
     : '';
@@ -497,43 +528,64 @@ export function TitleDetailsPage({
   );
 
   return (
-    <div className="relative isolate min-h-screen w-full overflow-x-clip bg-[#0b0b0e] text-white">
-      {/* Ambient Blurred Backdrop Layer matching Netflix (same cover image blurred behind the entire page) */}
+    <div className="relative isolate min-h-screen w-full overflow-x-clip bg-black text-white">
+      {/* Top Hero Adaptive Color Backdrop matching CatalogScreen */}
+      <motion.div
+        aria-hidden="true"
+        initial={false}
+        animate={{backgroundColor: adaptiveTheme.base}}
+        transition={{duration: 0.9, ease: CINEMA_EASE}}
+        className="catalog-mask-hero-fade pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(62svh+180px)] min-h-[590px] max-h-[720px] sm:h-[calc(min(77vh,740px)+210px)] sm:min-h-[700px] sm:max-h-[950px] overflow-hidden"
+      >
+        <motion.div
+          initial={false}
+          animate={{backgroundColor: adaptiveTheme.top}}
+          transition={{duration: 0.9, ease: CINEMA_EASE}}
+          className="catalog-mask-top-wash absolute inset-0"
+        />
+        <motion.div
+          initial={false}
+          animate={{backgroundColor: adaptiveTheme.glow}}
+          transition={{duration: 0.9, ease: CINEMA_EASE}}
+          className="catalog-mask-hero-bloom absolute inset-0"
+        />
+      </motion.div>
+
+      {/* Full-page blurred cover image backdrop behind hero & frosted glass cards */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
-        {backdropUrl ? (
-          <div className="absolute -inset-20 scale-[1.14] filter blur-[38px] sm:blur-[52px] opacity-65 sm:opacity-75 brightness-[0.68] contrast-[1.06] saturate-[1.15]">
-            <TmdbImage
-              priority
-              src={backdropUrl}
-              fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
-              category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
-              sizes="100vw"
-              alt=""
-              wrapperClassName="h-full w-full overflow-hidden"
-              className="h-full w-full object-cover object-center"
-            />
-          </div>
-        ) : null}
-        <div className="absolute inset-0 bg-black/28" />
-        <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#0b0b0e]/88 via-[#0b0b0e]/30 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0b0b0e]/88 via-[#0b0b0e]/35 to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_42%,transparent_22%,rgba(11,11,14,0.62)_100%)]" />
+        <TmdbImage
+          src={backdropUrl}
+          fallbackSrcs={[details?.backdropCard, item.backdropCard, details?.poster, item.poster]}
+          category={details?.backdrop || item.backdrop ? 'backdrop' : 'poster'}
+          sizes="100vw"
+          maxSrcSetWidth={1280}
+          alt=""
+          wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+          className="h-full w-full scale-110 object-cover object-center opacity-50 blur-[60px] saturate-150"
+          fallback={
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
+          }
+        />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.22)_0%,rgba(0,0,0,0.38)_48%,rgba(0,0,0,0.72)_100%)]" />
       </div>
 
-      {/* Shared Sticky Netflix Top Bar */}
-      <header className="fixed inset-x-0 top-0 z-40 pt-safe">
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out ${
-            headerSolid || searchOpen
-              ? 'border-b border-white/[0.08] bg-[#141414]/[0.96] backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.8)]'
-              : 'border-b border-transparent bg-gradient-to-b from-black/80 via-black/35 to-transparent'
-          }`}
-        />
-        <div className="relative z-10 flex h-14 md:h-[68px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-6 md:px-10 lg:px-12">
+      {/* Shared Sticky Floating Glass Top Bar */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-5 sm:pt-3 md:px-7 lg:px-9">
+        <div className="pointer-events-auto relative mx-auto w-full max-w-[1880px] rounded-2xl md:rounded-[20px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.065)_0%,rgba(255,255,255,0.025)_55%,rgba(255,255,255,0.015)_100%),linear-gradient(180deg,rgba(12,12,16,0.14)_0%,rgba(12,12,16,0.22)_100%)] backdrop-blur-md backdrop-saturate-150 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.15] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.52)_0%,rgba(12,12,16,0.62)_100%)] backdrop-blur-xl backdrop-saturate-150 shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition-opacity duration-300 ${
+              headerSolid ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <div className="relative z-10 flex h-14 md:h-[62px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-5 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
           {searchOpen && (
             <div
@@ -596,13 +648,16 @@ export function TitleDetailsPage({
               <KinooScrollLogo expanded={headerSolid} heightClass="h-5 sm:h-[22px]" />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5 lg:gap-6 text-[14px]">
+            <nav
+              aria-label={copy.nav.home}
+              className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"
+            >
               {navItems.map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="relative cursor-pointer py-1.5 font-medium text-white/75 transition-colors duration-200 hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  className="relative z-10 cursor-pointer rounded-full px-4 py-[7px] lg:px-5 font-normal text-white/55 transition-colors duration-200 hover:bg-black/20 hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 >
                   {nav.label}
                 </button>
@@ -630,24 +685,18 @@ export function TitleDetailsPage({
               <Search className="h-[19px] w-[19px]" />
             </button>
 
-            {/* Desktop Netflix Live Quick Search on Details */}
+            {/* Desktop Liquid Glass Live Quick Search on Details */}
             <div ref={searchContainerRef} className="hidden md:flex relative items-center">
               <motion.div
                 initial={false}
                 animate={{
-                  width: searchOpen ? 248 : 34,
-                  borderColor: searchOpen
-                    ? 'rgba(255, 255, 255, 0.85)'
-                    : 'rgba(255, 255, 255, 0)',
+                  width: searchOpen ? 280 : 40,
                 }}
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
-                  borderColor: {duration: 0.32, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-9 items-center overflow-hidden rounded-[3px] border transition-colors duration-150 ${
-                  searchOpen
-                    ? 'bg-black/85 backdrop-blur-md shadow-[0_6px_24px_rgba(0,0,0,0.65)]'
-                    : 'bg-transparent'
+                className={`flex h-10 items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
+                  searchOpen ? 'liquid-glass-nav' : 'bg-transparent hover:bg-white/[0.08]'
                 }`}
               >
                 <button
@@ -663,20 +712,22 @@ export function TitleDetailsPage({
                   }}
                   aria-label={copy.searchOpenAria}
                   aria-expanded={searchOpen}
-                  className="flex h-9 w-[34px] shrink-0 items-center justify-center text-white/85 transition-colors duration-150 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                  className={`relative z-10 flex h-10 shrink-0 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    searchOpen ? 'w-10 pl-0.5 text-white/80 hover:text-white' : 'w-10 text-white/85 hover:text-white'
+                  }`}
                 >
-                  <Search className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                  <Search className="h-[18px] w-[18px]" strokeWidth={2} />
                 </button>
 
                 <motion.div
                   initial={false}
                   animate={{opacity: searchOpen ? 1 : 0}}
                   transition={{
-                    duration: searchOpen ? 0.3 : 0.16,
+                    duration: searchOpen ? 0.28 : 0.14,
                     delay: searchOpen ? 0.1 : 0,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-2.5 ${
+                  className={`relative z-10 flex min-w-0 flex-1 items-center gap-2 overflow-hidden pr-2 ${
                     searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
                   }`}
                 >
@@ -687,7 +738,7 @@ export function TitleDetailsPage({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={copy.searchPlaceholder}
                     tabIndex={searchOpen ? 0 : -1}
-                    className="w-full min-w-0 bg-transparent text-[13.5px] text-white placeholder:text-white/50 focus:outline-none"
+                    className="w-full min-w-0 bg-transparent pl-0.5 text-[13.5px] font-normal tracking-[-0.005em] text-white caret-white placeholder:text-white/50 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -701,9 +752,9 @@ export function TitleDetailsPage({
                       }
                     }}
                     aria-label={copy.clearSearchAria}
-                    className="shrink-0 text-white/60 transition-colors hover:text-white cursor-pointer"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white/75 transition-colors duration-150 hover:bg-white/[0.22] hover:text-white cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" strokeWidth={2.2} />
                   </button>
                 </motion.div>
               </motion.div>
@@ -731,9 +782,9 @@ export function TitleDetailsPage({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: 8, scale: 0.98}}
                     transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                    className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-3 sm:w-56 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-md sm:border sm:border-white/15 sm:bg-[#141414]/[0.96] sm:p-2.5 backdrop-blur-xl shadow-[0_22px_54px_rgba(0,0,0,0.86)]"
+                    className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-2.5 sm:w-60 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-white/[0.12] sm:bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.56)_0%,rgba(12,12,16,0.68)_100%)] sm:p-2.5 backdrop-blur-xl shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
                   >
-                    <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                    <p className="px-3 pb-2 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
                       {copy.categoriesHeading}
                     </p>
                     <div className="space-y-0.5">
@@ -745,7 +796,7 @@ export function TitleDetailsPage({
                             setCategoriesOpen(false);
                             onBackToCatalog('home', genre.id);
                           }}
-                          className="flex w-full items-center rounded-[4px] px-2.5 py-2 text-left text-[13.5px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
+                          className="flex w-full items-center rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-white/85 transition-colors hover:bg-white/[0.1] hover:text-white cursor-pointer"
                         >
                           {genre.label}
                         </button>
@@ -779,7 +830,7 @@ export function TitleDetailsPage({
                             animate={{opacity: 1, y: 0, scale: 1}}
                             exit={{opacity: 0, y: 16, scale: 0.99}}
                             transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                            className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[#141414]/[0.96] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl shadow-[0_-18px_50px_rgba(0,0,0,0.85)]"
+                            className="max-h-[82dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.68)_0%,rgba(12,12,16,0.82)_100%)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl shadow-[0_-18px_50px_rgba(0,0,0,0.65)]"
                           >
                             <div
                               aria-hidden="true"
@@ -833,63 +884,100 @@ export function TitleDetailsPage({
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: -4, scale: 0.98}}
               transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-              className="fixed inset-x-2.5 top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-50 sm:absolute sm:inset-x-auto sm:right-6 md:right-10 lg:right-12 sm:top-full sm:mt-2 sm:w-80 overflow-hidden rounded-md border border-white/15 bg-[#141414]/[0.96] p-2 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.88)]"
+              className="fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top,0px))] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[368px] overflow-hidden rounded-2xl sm:rounded-[22px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.56)_0%,rgba(12,12,16,0.68)_100%)] backdrop-blur-xl shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
             >
                 {isSearching ? (
-                  <div className="space-y-2 p-2">
-                    {Array.from({length: 3}).map((_, idx) => (
-                      <div key={idx} className="t-card-skeleton h-12 rounded-xl" />
+                  <div className="divide-y divide-white/[0.08]">
+                    {Array.from({length: 4}).map((_, idx) => (
+                      <div key={idx} className="flex items-center gap-3 px-3.5 py-2.5">
+                        <div className="t-card-skeleton h-11 w-[78px] shrink-0 rounded-lg" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="t-card-skeleton h-3.5 w-3/4 rounded-md" />
+                          <div className="t-card-skeleton h-3 w-1/2 rounded-md" />
+                        </div>
+                      </div>
                     ))}
                   </div>
                 ) : searchResults.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-xs text-white/60">
+                  <p className="px-4 py-6 text-center text-[13px] text-white/65">
                     {copy.searchEmpty}
                   </p>
                 ) : (
-                  <div className="max-h-[60dvh] overflow-y-auto space-y-1">
-                    {searchResults.map((hit) => (
-                      <button
-                        key={hit.id}
-                        type="button"
-                        onClick={() => {
-                          closeSearch(true);
-                          onSelectTitle(hit);
-                        }}
-                        className="flex min-h-[52px] w-full items-center gap-3 rounded-[4px] p-2 text-left transition-colors hover:bg-white/[0.08] cursor-pointer"
-                      >
-                        <TmdbImage
-                          src={hit.backdropCard || hit.backdrop || hit.posterThumb || hit.poster}
-                          fallbackSrcs={[hit.backdrop, hit.poster]}
-                          category={hit.backdropCard || hit.backdrop ? 'backdrop' : 'poster'}
-                          sizes="64px"
-                          maxSrcSetWidth={780}
-                          alt={hit.title}
-                          wrapperClassName="relative h-10 w-16 shrink-0 overflow-hidden rounded-[4px] bg-[#141414]"
-                          className="h-full w-full object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-white">
-                            {hit.title}
-                          </p>
-                          <p className="truncate text-[11px] text-white/55 tabular-nums">
-                            {[hit.year, hit.genre.split('·')[0]?.trim()]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
+                  <div className="max-h-[60dvh] overflow-y-auto divide-y divide-white/[0.08]">
+                    {searchResults.map((hit) => {
+                      const matchPct =
+                        typeof hit.voteAverage === 'number' && hit.voteAverage > 0
+                          ? Math.min(99, Math.max(60, Math.round(hit.voteAverage * 10)))
+                          : null;
+                      const genreLabel = hit.genre.split('·')[0]?.trim() || '';
+                      return (
+                        <button
+                          key={hit.id}
+                          type="button"
+                          onClick={() => {
+                            closeSearch(true);
+                            onSelectTitle(hit);
+                          }}
+                          className="group/hit flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:bg-white/[0.1] cursor-pointer"
+                        >
+                          <div className="relative h-11 w-[78px] shrink-0 overflow-hidden rounded-lg bg-black/40 ring-1 ring-inset ring-white/[0.1]">
+                            <TmdbImage
+                              src={hit.backdropCard || hit.backdrop || hit.posterThumb || hit.poster}
+                              fallbackSrcs={[hit.backdrop, hit.poster]}
+                              category={hit.backdropCard || hit.backdrop ? 'backdrop' : 'poster'}
+                              sizes="78px"
+                              maxSrcSetWidth={780}
+                              alt={hit.title}
+                              className="h-full w-full object-cover object-center transition-transform duration-200 group-hover/hit:scale-[1.04]"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover/hit:opacity-100"
+                            >
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/85 bg-black/50 text-white backdrop-blur-sm">
+                                <Play className="h-3 w-3 fill-current translate-x-[0.5px]" />
+                              </span>
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.5px] font-semibold leading-snug text-white/95 group-hover/hit:text-white">
+                              {hit.title}
+                            </p>
+                            <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] font-medium text-white/65 tabular-nums">
+                              {matchPct !== null && (
+                                <span className="font-semibold text-[#46d369]">
+                                  {matchPct}%
+                                </span>
+                              )}
+                              {matchPct !== null && (hit.year || genreLabel) && (
+                                <span aria-hidden="true" className="text-white/35">
+                                  ·
+                                </span>
+                              )}
+                              {hit.year && <span>{hit.year}</span>}
+                              {hit.year && genreLabel && (
+                                <span aria-hidden="true" className="text-white/35">
+                                  ·
+                                </span>
+                              )}
+                              {genreLabel && <span className="truncate">{genreLabel}</span>}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
       </header>
 
       {/* Netflix-inspired Curved Framed Hero Card */}
       <ScrollProgressHairline />
       <main className="relative z-10">
-        <section className="relative w-full max-w-[1880px] mx-auto px-3 sm:px-5 md:px-7 lg:px-9 pt-[calc(3.6rem+env(safe-area-inset-top,0px))] sm:pt-18 md:pt-[76px] pb-4 sm:pb-6">
+        <section className="relative w-full max-w-[1880px] mx-auto px-3 sm:px-5 md:px-7 lg:px-9 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:pt-[82px] md:pt-[86px] pb-4 sm:pb-6">
           <NetflixCurvedHeroFrame
             className="bg-[#0c0c10] h-[62svh] min-h-[430px] max-h-[540px] sm:h-[68vh] sm:min-h-[500px] sm:max-h-[740px] md:h-[72vh] lg:h-[75vh] xl:h-[77vh] flex flex-col justify-end p-5 pb-10 sm:p-9 sm:pb-14 md:p-11 md:pb-16 lg:p-14 lg:pb-[70px]"
           >
@@ -1668,7 +1756,7 @@ export function TitleDetailsPage({
                   {Array.from({length: 12}).map((_, idx) => (
                     <div
                       key={idx}
-                      className="t-card-skeleton aspect-[2/3] w-full rounded-xl sm:rounded-2xl border border-white/10"
+                      className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
                     />
                   ))}
                 </div>

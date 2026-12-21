@@ -79,19 +79,19 @@ export function PWAInstallButton({
   return (
     <>
       {variant === 'settings' ? (
-        <div className="border-t border-white/15 pt-4">
+        <div className="border-t border-[#333333] pt-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <span className="flex items-center gap-2 text-sm font-medium text-white/85">
-                <Smartphone className="h-4 w-4 text-white/70" />
+              <span className="flex items-center gap-2 text-sm font-medium text-[#d4d4d4]">
+                <Smartphone className="h-4 w-4 text-[#a3a3a3]" />
                 <span>{copy.sectionLabel}</span>
               </span>
-              <p className="mt-1 text-[11px] text-white/50">{copy.sectionHint}</p>
+              <p className="mt-1 text-[11px] text-[#808080]">{copy.sectionHint}</p>
             </div>
             <button
               type="button"
               onClick={handleAction}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[4px] border border-white/25 bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-black cursor-pointer whitespace-nowrap"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[2px] border border-[#808080] bg-transparent px-4 text-xs font-semibold uppercase tracking-[0.06em] text-[#b3b3b3] transition-colors hover:border-white hover:text-white cursor-pointer whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               <span>{isInstallable ? copy.installButton : copy.installIOSButton}</span>

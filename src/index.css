@@ -38,6 +38,22 @@ a,
   touch-action: manipulation;
 }
 
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+input[type="search"]::-ms-clear,
+input[type="search"]::-ms-reveal {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 @layer utilities {
   .pt-safe {
     padding-top: env(safe-area-inset-top, 0px);
@@ -103,6 +119,64 @@ a,
       rgba(0, 0, 0, 0.42) 82%,
       transparent 100%
     );
+  }
+
+  .liquid-glass-nav {
+    position: relative;
+    background:
+      radial-gradient(ellipse 80% 115% at 50% 112%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 72%),
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.10) 0%,
+        rgba(12, 16, 20, 0.16) 30%,
+        rgba(10, 14, 18, 0.20) 70%,
+        rgba(255, 255, 255, 0.12) 100%
+      );
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.34),
+      0 2px 6px rgba(0, 0, 0, 0.20),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.46),
+      inset 0 -1.5px 1px rgba(255, 255, 255, 0.52),
+      inset 0 4px 12px rgba(0, 0, 0, 0.22),
+      inset 0 -6px 14px rgba(255, 255, 255, 0.14),
+      inset 1.5px 0 2px rgba(255, 255, 255, 0.18),
+      inset -1.5px 0 2px rgba(255, 255, 255, 0.18);
+  }
+
+  .liquid-glass-nav::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 9999px;
+    pointer-events: none;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.50) 0%,
+      rgba(255, 255, 255, 0.08) 26%,
+      rgba(255, 255, 255, 0.04) 68%,
+      rgba(255, 255, 255, 0.68) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  .liquid-glass-nav-active {
+    background:
+      radial-gradient(ellipse 95% 95% at 32% 28%, rgba(12, 16, 20, 0.44) 0%, rgba(16, 22, 28, 0.26) 62%, rgba(255, 255, 255, 0.08) 100%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.14),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.16),
+      0 2px 8px rgba(0, 0, 0, 0.14);
   }
 }
 

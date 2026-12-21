@@ -63,6 +63,7 @@ import {CINEMA_EASE, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion
 import {KinooCardMark, KinooMonogram, KinooScrollLogo} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
 import {MobileBottomSheet} from './MobileBottomSheet';
+import {PersonalizedTitleArtwork} from './PersonalizedTitleArtwork';
 import {PrimeRatingBadge} from './PrimeRatingBadge';
 import {ProfileHoverMenu} from './ProfileHoverMenu';
 import {TmdbImage} from './TmdbImage';
@@ -226,13 +227,12 @@ export function LandscapeTitleCard({
   const hoverImage = item.backdropCard || item.backdrop || item.poster;
   const hoverCategory = item.backdropCard || item.backdrop ? 'backdrop' : 'poster';
   const logoUrl = !logoFailed ? item.titleLogo : undefined;
-  const useNetflixLogoCover = Boolean(item.posterClean && logoUrl);
-  const cardImage = useNetflixLogoCover
-    ? item.posterClean
-    : item.poster || item.backdrop;
-  const cardCategory = useNetflixLogoCover || item.poster ? 'poster' : 'backdrop';
   const hasProgress = showProgress && progress > 0;
   const normalizedProgress = Math.max(1, Math.min(99, progress));
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [item.titleLogo, item.id]);
 
   const clearTimers = useCallback(() => {
     if (openTimerRef.current !== null) {
@@ -357,7 +357,7 @@ export function LandscapeTitleCard({
         ref={cardBoxRef}
         onMouseEnter={handleCardMouseEnter}
         onMouseLeave={scheduleClose}
-        className="relative aspect-[2/3] w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/15 bg-[#0d0d11] shadow-[0_10px_28px_rgba(0,0,0,0.6)] transition-[border-color,box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:border-white/45"
+        className="relative aspect-[2/3] w-full overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#141414] ring-1 ring-inset ring-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:ring-white/35"
       >
         <button
           type="button"
@@ -365,54 +365,15 @@ export function LandscapeTitleCard({
           aria-label={item.title}
           className="block h-full w-full text-left focus-visible:outline-none cursor-pointer"
         >
-          <TmdbImage
-            src={cardImage}
-            fallbackSrcs={
-              useNetflixLogoCover
-                ? [item.poster, item.posterThumb, item.backdropCard, item.backdrop]
-                : [item.posterThumb, item.backdropCard, item.backdrop]
-            }
-            category={cardCategory}
+          <PersonalizedTitleArtwork
+            item={item}
             sizes="(max-width: 639px) 38vw, 200px"
-            maxSrcSetWidth={780}
-            alt={item.title}
-            className="h-full w-full object-cover object-center transition-transform duration-500 ease-out sm:group-hover/card:scale-[1.035]"
-            fallback={
-              <div className="flex h-full w-full items-center justify-center bg-[#141416]">
-                <Film className="h-7 w-7 text-white/50" />
-              </div>
-            }
+            hasProgress={hasProgress}
+            imageClassName="h-full w-full object-cover object-center transition-transform duration-500 ease-out sm:group-hover/card:scale-[1.03]"
           />
-          {(useNetflixLogoCover || showProgress) && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/92 via-black/48 via-58% to-transparent"
-            />
-          )}
         </button>
 
-        <KinooCardMark />
-
         <h3 className="sr-only">{item.title}</h3>
-
-        {/* Centered bottom personalized title artwork image (Netflix style) */}
-        {useNetflixLogoCover && logoUrl && (
-          <div
-            className={`pointer-events-none absolute inset-x-3 z-10 flex items-end justify-center ${
-              showProgress ? 'bottom-3.5' : 'bottom-3'
-            }`}
-          >
-            <img
-              src={logoUrl}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setLogoFailed(true)}
-              className="max-h-11 sm:max-h-12 max-w-[84%] w-auto object-contain object-bottom select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.96)]"
-            />
-          </div>
-        )}
 
         {showProgress && remainingLabel && (
           <span className="pointer-events-none absolute left-2 top-2 z-20 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-white/95 backdrop-blur-sm tabular-nums">
@@ -685,19 +646,16 @@ function CatalogRankedCard({
   rank: number;
   onSelect: (item: TrendingItem) => void;
 }) {
-  const [logoFailed, setLogoFailed] = useState(false);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `catalog-rank-rim-${uid}`;
   const isDoubleDigit = rank >= 10;
-  const logoUrl = !logoFailed ? item.titleLogo : undefined;
-  const useNetflixLogoCover = Boolean(item.posterClean && logoUrl);
 
   return (
     <button
       type="button"
       onClick={() => onSelect(item)}
       aria-label={`${rank}. ${item.title}`}
-      className={`group/card relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
+      className={`group/card relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-[8px] active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
         isDoubleDigit
           ? 'w-[214px] pl-[78px] sm:w-[298px] sm:pl-[112px] md:w-[322px] md:pl-[124px]'
           : 'w-[188px] pl-[52px] sm:w-[264px] sm:pl-[78px] md:w-[284px] md:pl-[86px]'
@@ -740,46 +698,12 @@ function CatalogRankedCard({
       </svg>
 
       {/* Poster card sits ABOVE (z-10) so the right side of the numeral tucks cleanly behind it */}
-      <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/15 bg-[#0e0e10] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)] transition-[transform,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.035] sm:group-hover/card:border-white/50 sm:group-hover/card:shadow-[-16px_14px_40px_rgba(0,0,0,0.92)]">
-        <TmdbImage
-          src={useNetflixLogoCover ? item.posterClean : (item.poster || item.backdrop)}
-          fallbackSrcs={
-            useNetflixLogoCover
-              ? [item.poster, item.posterThumb, item.backdropCard, item.backdrop]
-              : [item.posterThumb, item.backdropCard, item.backdrop]
-          }
-          category={useNetflixLogoCover || item.poster ? 'poster' : 'backdrop'}
+      <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#141414] ring-1 ring-inset ring-white/[0.08] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.03] sm:group-hover/card:ring-white/35 sm:group-hover/card:shadow-[-16px_14px_40px_rgba(0,0,0,0.92)]">
+        <PersonalizedTitleArtwork
+          item={item}
           sizes="(max-width: 639px) 136px, 200px"
-          alt={item.title}
-          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-105"
-          fallback={
-            <div className="flex h-full w-full items-center justify-center bg-[#141416]">
-              <Film className="h-7 w-7 text-white/50" />
-            </div>
-          }
+          imageClassName="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.04]"
         />
-
-        {useNetflixLogoCover && logoUrl && (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/92 via-black/48 via-58% to-transparent"
-            />
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-center">
-              <img
-                src={logoUrl}
-                alt={item.title}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setLogoFailed(true)}
-                className="max-h-11 sm:max-h-12 max-w-[84%] w-auto object-contain object-bottom select-none drop-shadow-[0_3px_12px_rgba(0,0,0,0.96)]"
-              />
-            </div>
-          </>
-        )}
-
-        <KinooCardMark />
       </div>
     </button>
   );
@@ -1164,8 +1088,8 @@ function CatalogShelfRow({
                 key={`skeleton-${category.id}-${idx}`}
                 className={
                   category.kind === 'ranked'
-                    ? 't-card-skeleton aspect-[7/10] w-[140px] sm:w-[204px] shrink-0 rounded-xl sm:rounded-2xl border border-white/10'
-                    : 't-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-xl sm:rounded-2xl border border-white/10'
+                    ? 't-card-skeleton aspect-[7/10] w-[140px] sm:w-[204px] shrink-0 rounded-[6px] sm:rounded-[8px]'
+                    : 't-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]'
                 }
               />
             ))
@@ -1243,7 +1167,7 @@ function CatalogShelfRow({
                 Array.from({length: 2}).map((_, idx) => (
                   <div
                     key={`more-${category.id}-${idx}`}
-                    className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-xl sm:rounded-2xl border border-white/10"
+                    className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]"
                   />
                 ))}
             </>
@@ -1926,18 +1850,63 @@ export function CatalogScreen({
           className="catalog-mask-hero-bloom absolute inset-0"
         />
       </motion.div>
+
+      {/* Full-page blurred cover image backdrop behind hero & shelves */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <AnimatePresence mode="sync">
+          {adaptiveThemeSourceUrl ? (
+            <motion.div
+              key={adaptiveThemeSourceUrl}
+              initial={{opacity: 0}}
+              animate={{opacity: 1}}
+              exit={{opacity: 0}}
+              transition={{duration: 0.7, ease: CINEMA_EASE}}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              <TmdbImage
+                src={adaptiveThemeSourceUrl}
+                fallbackSrcs={[
+                  heroBackdrop,
+                  activeDetails?.backdropCard,
+                  activeFeatured?.backdropCard,
+                  activeDetails?.poster,
+                  activeFeatured?.poster,
+                ]}
+                category={heroBackdropCategory}
+                sizes="100vw"
+                maxSrcSetWidth={1280}
+                alt=""
+                wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
+                className="h-full w-full scale-110 object-cover object-center opacity-50 blur-[60px] saturate-150"
+                fallback={
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
+                }
+              />
+            </motion.div>
+          ) : (
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
+          )}
+        </AnimatePresence>
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.22)_0%,rgba(0,0,0,0.38)_48%,rgba(0,0,0,0.72)_100%)]" />
+      </div>
       <ScrollProgressHairline />
-      {/* Sticky Netflix Top Bar */}
-      <header className="fixed inset-x-0 top-0 z-40 pt-safe">
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out ${
-            headerSolid || isSearchMode || searchOpen
-              ? 'border-b border-white/[0.08] bg-[#141414]/[0.96] backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.8)]'
-              : 'border-b border-transparent bg-gradient-to-b from-black/80 via-black/35 to-transparent'
-          }`}
-        />
-        <div className="relative z-10 flex h-14 md:h-[68px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-6 md:px-10 lg:px-12">
+      {/* Sticky Floating Glass Top Bar */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-3 md:px-7">
+        <div className="pointer-events-auto relative mx-auto w-full rounded-2xl md:rounded-[20px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.065)_0%,rgba(255,255,255,0.025)_55%,rgba(255,255,255,0.015)_100%),linear-gradient(180deg,rgba(12,12,16,0.14)_0%,rgba(12,12,16,0.22)_100%)] backdrop-blur-md backdrop-saturate-150 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.15] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.52)_0%,rgba(12,12,16,0.62)_100%)] backdrop-blur-xl backdrop-saturate-150 shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition-opacity duration-300 ${
+              headerSolid || isSearchMode || isPersonMode ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <div className="relative z-10 flex h-14 md:h-[62px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-5 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
           {searchOpen && (
             <div
@@ -2010,7 +1979,10 @@ export function CatalogScreen({
               />
             </button>
 
-            <nav aria-label={copy.nav.home} className="hidden md:flex items-center gap-5 lg:gap-6 text-[14px]">
+            <nav
+              aria-label={copy.nav.home}
+              className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"
+            >
               {navItems.map((nav) => {
                 const active = navSection === nav.id && !isSearchMode && !isPersonMode;
                 return (
@@ -2024,22 +1996,22 @@ export function CatalogScreen({
                       onClearSelectedPerson?.();
                       window.scrollTo({top: 0, behavior: 'smooth'});
                     }}
-                    className={`relative cursor-pointer py-1.5 transition-colors duration-200 whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    className={`relative z-10 cursor-pointer rounded-full px-4 py-[7px] lg:px-5 transition-colors duration-200 whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                       active
-                        ? 'font-bold text-white'
-                        : 'font-medium text-white/75 hover:text-white/95'
+                        ? 'font-medium text-white'
+                        : 'font-normal text-white/55 hover:text-white/90'
                     }`}
                   >
-                    <span>{nav.label}</span>
                     {active && (
                       <motion.span
-                        layoutId="catalog-nav-netflix-active"
+                        layoutId="catalog-nav-glass-pill"
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-[2.5px] rounded-full bg-[#E50914]"
+                        className="liquid-glass-nav-active pointer-events-none absolute inset-0 rounded-full"
                         initial={false}
                         transition={{type: 'spring', stiffness: 420, damping: 34}}
                       />
                     )}
+                    <span className="relative z-10">{nav.label}</span>
                   </button>
                 );
               })}
@@ -2067,24 +2039,18 @@ export function CatalogScreen({
               <Search className="h-[19px] w-[19px]" />
             </button>
 
-            {/* Desktop Netflix Expanding Sharp Search Bar */}
+            {/* Desktop Liquid Glass Expanding Search Capsule */}
             <div ref={searchContainerRef} className="hidden md:flex relative items-center">
               <motion.div
                 initial={false}
                 animate={{
-                  width: searchOpen ? 252 : 34,
-                  borderColor: searchOpen
-                    ? 'rgba(255, 255, 255, 0.85)'
-                    : 'rgba(255, 255, 255, 0)',
+                  width: searchOpen ? 280 : 40,
                 }}
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
-                  borderColor: {duration: 0.32, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-9 items-center overflow-hidden rounded-[3px] border transition-colors duration-150 ${
-                  searchOpen
-                    ? 'bg-black/85 backdrop-blur-md shadow-[0_6px_24px_rgba(0,0,0,0.65)]'
-                    : 'bg-transparent'
+                className={`flex h-10 items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
+                  searchOpen ? 'liquid-glass-nav' : 'bg-transparent hover:bg-white/[0.08]'
                 }`}
               >
                 <button
@@ -2100,9 +2066,11 @@ export function CatalogScreen({
                   }}
                   aria-label={copy.searchOpenAria}
                   aria-expanded={searchOpen}
-                  className="flex h-9 w-[34px] shrink-0 items-center justify-center text-white/85 transition-colors duration-150 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                  className={`relative z-10 flex h-10 shrink-0 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    searchOpen ? 'w-10 pl-0.5 text-white/80 hover:text-white' : 'w-10 text-white/85 hover:text-white'
+                  }`}
                 >
-                  <Search className="h-[19px] w-[19px]" strokeWidth={2.1} />
+                  <Search className="h-[18px] w-[18px]" strokeWidth={2} />
                 </button>
 
                 <motion.div
@@ -2111,11 +2079,11 @@ export function CatalogScreen({
                     opacity: searchOpen ? 1 : 0,
                   }}
                   transition={{
-                    duration: searchOpen ? 0.3 : 0.16,
+                    duration: searchOpen ? 0.28 : 0.14,
                     delay: searchOpen ? 0.1 : 0,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 pr-2.5 ${
+                  className={`relative z-10 flex min-w-0 flex-1 items-center gap-2 overflow-hidden pr-2 ${
                     searchOpen ? 'pointer-events-auto' : 'pointer-events-none'
                   }`}
                 >
@@ -2126,7 +2094,7 @@ export function CatalogScreen({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={copy.searchPlaceholder}
                     tabIndex={searchOpen ? 0 : -1}
-                    className="w-full min-w-0 bg-transparent text-[13.5px] text-white placeholder:text-white/50 focus:outline-none"
+                    className="w-full min-w-0 bg-transparent pl-0.5 text-[13.5px] font-normal tracking-[-0.005em] text-white caret-white placeholder:text-white/50 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -2140,9 +2108,9 @@ export function CatalogScreen({
                       }
                     }}
                     aria-label={copy.clearSearchAria}
-                    className="shrink-0 text-white/60 transition-colors hover:text-white cursor-pointer"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-white/75 transition-colors duration-150 hover:bg-white/[0.22] hover:text-white cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" strokeWidth={2.2} />
                   </button>
                 </motion.div>
               </motion.div>
@@ -2178,9 +2146,9 @@ export function CatalogScreen({
                     animate={{opacity: 1, y: 0, scale: 1}}
                     exit={{opacity: 0, y: 8, scale: 0.98}}
                     transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
-                    className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-3 sm:w-56 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-md sm:border sm:border-white/15 sm:bg-[#141414]/[0.96] sm:p-2.5 backdrop-blur-xl shadow-[0_22px_54px_rgba(0,0,0,0.86)]"
+                    className="hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-50 sm:mt-2.5 sm:w-60 sm:max-h-[calc(100dvh-5.5rem)] sm:overflow-y-auto sm:rounded-2xl sm:border sm:border-white/[0.12] sm:bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.56)_0%,rgba(12,12,16,0.68)_100%)] sm:p-2.5 backdrop-blur-xl shadow-[0_14px_40px_rgba(0,0,0,0.45)]"
                   >
-                    <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
+                    <p className="px-3 pb-2 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
                       {copy.categoriesHeading}
                     </p>
                     <div className="space-y-0.5">
@@ -2198,10 +2166,10 @@ export function CatalogScreen({
                               closeSearch(true);
                               setCategoriesOpen(false);
                             }}
-                            className={`flex w-full items-center justify-between rounded-[4px] px-2.5 py-2 text-left text-[13.5px] transition-colors cursor-pointer ${
+                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors cursor-pointer ${
                               selected
-                                ? 'bg-white/[0.12] font-semibold text-white'
-                                : 'text-white/80 hover:bg-white/[0.08] hover:text-white'
+                                ? 'bg-white/[0.14] font-semibold text-white'
+                                : 'font-medium text-white/85 hover:bg-white/[0.1] hover:text-white'
                             }`}
                           >
                             <span>{genre.label}</span>
@@ -2270,6 +2238,7 @@ export function CatalogScreen({
               onSignOut={onSignOut}
             />
           </div>
+          </div>
         </div>
       </header>
 
@@ -2296,7 +2265,7 @@ export function CatalogScreen({
                 {Array.from({length: 12}).map((_, idx) => (
                   <div
                     key={idx}
-                    className="t-card-skeleton aspect-[2/3] w-full rounded-xl sm:rounded-2xl border border-white/10"
+                    className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
                   />
                 ))}
               </div>
@@ -2424,7 +2393,7 @@ export function CatalogScreen({
                 {Array.from({length: 12}).map((_, idx) => (
                   <div
                     key={idx}
-                    className="t-card-skeleton aspect-[2/3] w-full rounded-xl sm:rounded-2xl border border-white/10"
+                    className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
                   />
                 ))}
               </div>
@@ -2494,7 +2463,7 @@ export function CatalogScreen({
                     {Array.from({length: 7}).map((_, cardIdx) => (
                       <div
                         key={cardIdx}
-                        className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-xl sm:rounded-2xl"
+                        className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]"
                       />
                     ))}
                   </div>
@@ -2518,7 +2487,7 @@ export function CatalogScreen({
           <>
             {/* Auto-advancing + Touch-Swipeable Framed Cinema Hero Billboard */}
             {activeFeatured && navSection !== 'myList' && (
-              <div className="px-3 pt-[62px] sm:px-6 sm:pt-[74px] md:px-7 md:pt-[76px]">
+              <div className="px-3 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[82px] md:px-7 md:pt-[86px]">
                 <section
                   onMouseEnter={() => setHeroPaused(true)}
                   onMouseLeave={() => setHeroPaused(false)}
@@ -2794,14 +2763,10 @@ export function CatalogScreen({
               </div>
             )}
 
-            {/* Genre Filter Bar */}
-            <div
-              className={`w-full px-4 sm:px-6 md:px-7 ${
-                navSection === 'myList' || !activeFeatured ? 'pt-20 sm:pt-28' : 'mt-4 sm:mt-6'
-              } relative z-20`}
-            >
-              {navSection === 'myList' && (
-                <div className="mb-5 sm:mb-6">
+            {/* My List Header (horizontal genre bar removed; filter lives in header Categories menu) */}
+            {navSection === 'myList' && (
+              <div className="relative z-20 w-full px-4 sm:px-6 md:px-7 pt-20 sm:pt-28">
+                <div className="mb-2 sm:mb-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
                     <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
                       {copy.nav.myList}
@@ -2817,42 +2782,19 @@ export function CatalogScreen({
                     {copy.myListSubtitle}
                   </p>
                 </div>
-              )}
-
-              <div
-                role="tablist"
-                aria-label={copy.genresLabel}
-                className="no-scrollbar flex items-center gap-5 overflow-x-auto border-b border-white/10"
-              >
-                {genreItems.map((genre) => {
-                  const selected = activeGenre === genre.id;
-                  return (
-                    <button
-                      key={genre.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveGenre(genre.id)}
-                      className={`relative flex min-h-[44px] sm:min-h-0 items-center pb-0 sm:pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        selected ? 'text-white font-semibold' : 'text-white/60 hover:text-white/90'
-                      }`}
-                    >
-                      <span>{genre.label}</span>
-                      {selected && (
-                        <span
-                          className={`absolute inset-x-0 bottom-0 h-0.5 ${
-                            navSection === 'myList' ? 'bg-[#E50914]' : 'bg-white'
-                          }`}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
               </div>
-            </div>
+            )}
 
             {/* Catalog Content Area */}
-            <div className="relative z-10 mt-6 sm:mt-8 space-y-8 sm:space-y-10">
+            <div
+              className={`relative z-10 ${
+                navSection === 'myList'
+                  ? 'mt-5 sm:mt-6'
+                  : !activeFeatured
+                    ? 'pt-20 sm:pt-28'
+                    : 'mt-4 sm:mt-6'
+              } space-y-8 sm:space-y-10`}
+            >
               {navSection === 'myList' ? (
                 myList.length === 0 ? (
                   <div className="mx-auto max-w-xl px-4 py-8 sm:py-14">
