@@ -573,7 +573,13 @@ export function TitleDetailsPage({
       </div>
 
       {/* Shared Sticky Floating Glass Top Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-5 sm:pt-3 md:px-7 lg:px-9">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-[45] px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-5 sm:pt-3 md:px-7 lg:px-9">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/75 via-black/35 to-transparent transition-opacity duration-300 ${
+            headerSolid ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         <div className="pointer-events-auto relative mx-auto w-full max-w-[1880px]">
           <div className="relative z-10 flex h-[66px] md:h-[76px] w-full items-center justify-between gap-2 md:gap-6 px-2 sm:px-4 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
@@ -633,9 +639,9 @@ export function TitleDetailsPage({
               type="button"
               onClick={() => onBackToCatalog('home', 'all')}
               aria-label={homeAria}
-              className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="liquid-glass-nav flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/90 hover:text-white hover:border-white/35 active:scale-95 transition-[transform,color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
-              <KinooMonogram className="h-[52px] sm:h-[58px] md:h-[64px] w-auto shrink-0" />
+              <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
             </button>
 
             <nav
@@ -972,6 +978,8 @@ export function TitleDetailsPage({
       <main className="relative z-10">
         <section className="relative w-full max-w-[1880px] mx-auto px-3 sm:px-5 md:px-7 lg:px-9 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:pt-[82px] md:pt-[86px] pb-4 sm:pb-6">
           <NetflixCurvedHeroFrame
+            glowColor={adaptiveTheme.bottomShadow}
+            rimColor={adaptiveTheme.bottomRim}
             className="bg-[#0c0c10] h-[62svh] min-h-[430px] max-h-[540px] sm:h-[68vh] sm:min-h-[500px] sm:max-h-[740px] md:h-[72vh] lg:h-[75vh] xl:h-[77vh] flex flex-col justify-end p-5 pb-6 sm:p-9 sm:pb-14 md:p-11 md:pb-16 lg:p-14 lg:pb-[70px]"
           >
             {/* Crisp Movie Backdrop inside curved card without dimming the cover photo */}

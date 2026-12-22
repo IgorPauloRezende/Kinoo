@@ -24,7 +24,8 @@ import {
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KalifixTiltedHero} from './components/KalifixTiltedHero';
-import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
+import {KinooRefreshLoader} from './components/KinooWordmark';
+import {LiquidGlassScrollbar} from './components/LiquidGlassScrollbar';
 import {LavaButton} from './components/LavaButton';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
 import {LowerSections} from './components/LowerSections';
@@ -521,6 +522,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-clip bg-[#050507] text-white">
+        <LiquidGlassScrollbar />
         <svg
           aria-hidden="true"
           width="0"
@@ -692,23 +694,9 @@ export default function App() {
                     <div className="crimson-grain-surface absolute inset-0 opacity-[0.06] mix-blend-overlay" />
                   </div>
 
-                  {/* Floating Minimal Header (NO outer bar — individual Liquid Glass controls) */}
+                  {/* Floating Minimal Header (NO outer bar — individual Liquid Glass controls, logo hidden) */}
                   <header className="relative z-40 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3 sm:px-7 sm:pt-5 md:px-10">
-                    <a
-                      href="#top"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setSubscribeOpen(false);
-                        setLoginOpen(false);
-                        setAccountOpen(false);
-                        setSelectedTitle(null);
-                        window.scrollTo({top: 0, behavior: 'smooth'});
-                      }}
-                      aria-label={t.homeAria}
-                      className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                    >
-                      <KinooWordmark className="h-[34px] min-[400px]:h-[38px] sm:h-[44px] md:h-[48px] w-auto drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)]" />
-                    </a>
+                    <div aria-hidden="true" className="hidden lg:block lg:w-[140px] shrink-0" />
 
                     <nav
                       aria-label="Navegação principal"

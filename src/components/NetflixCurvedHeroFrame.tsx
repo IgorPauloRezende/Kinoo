@@ -5,6 +5,8 @@ interface NetflixCurvedHeroFrameProps {
   className?: string;
   outerClassName?: string;
   showBorder?: boolean;
+  glowColor?: string;
+  rimColor?: string;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
   onTouchStart?: React.TouchEventHandler<HTMLElement>;
@@ -51,6 +53,8 @@ export function NetflixCurvedHeroFrame({
   className = '',
   outerClassName = '',
   showBorder = true,
+  glowColor,
+  rimColor,
   onMouseEnter,
   onMouseLeave,
   onTouchStart,
@@ -95,63 +99,81 @@ export function NetflixCurvedHeroFrame({
 
   const Tag = as;
 
+  const dropFilter = glowColor
+    ? `drop-shadow(0 28px 60px ${glowColor}) drop-shadow(0 16px 32px rgba(0, 0, 0, 0.92))`
+    : 'drop-shadow(0 26px 54px rgba(0, 0, 0, 0.9))';
+
   return (
-    <Tag
-      ref={containerRef as React.RefObject<HTMLDivElement & HTMLElement>}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-      className={`relative w-full drop-shadow-[0_26px_54px_rgba(0,0,0,0.88)] ${outerClassName}`}
-    >
-      {isCurved && (
-        <svg
+    <div className="relative w-full">
+      {/* Strong bottom ambient bloom reinforcing the top adaptive color */}
+      {glowColor && (
+        <div
           aria-hidden="true"
-          width={0}
-          height={0}
-          className="pointer-events-none absolute overflow-hidden"
-        >
-          <defs>
-            <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
-              <path d={clipPathD} />
-            </clipPath>
-          </defs>
-        </svg>
+          className="pointer-events-none absolute -bottom-7 inset-x-[4%] z-0 h-28 rounded-full opacity-90 blur-3xl transition-colors duration-700"
+          style={{
+            background: `radial-gradient(ellipse 85% 90% at 50% 40%, ${glowColor} 0%, ${rimColor ?? glowColor} 45%, transparent 78%)`,
+          }}
+        />
       )}
 
-      <div
-        style={isCurved ? {clipPath: `url(#${clipId})`} : undefined}
-        className={`relative w-full overflow-hidden ${
-          isCurved
-            ? ''
-            : `rounded-[20px] sm:rounded-[30px] ${showBorder ? 'border border-white/[0.14]' : ''}`
-        } ${className}`}
+      <Tag
+        ref={containerRef as React.RefObject<HTMLDivElement & HTMLElement>}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        style={{filter: dropFilter}}
+        className={`relative z-10 w-full transition-[filter] duration-700 ${outerClassName}`}
       >
-        {children}
-      </div>
+        {isCurved && (
+          <svg
+            aria-hidden="true"
+            width={0}
+            height={0}
+            className="pointer-events-none absolute overflow-hidden"
+          >
+            <defs>
+              <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
+                <path d={clipPathD} />
+              </clipPath>
+            </defs>
+          </svg>
+        )}
 
-      {isCurved && showBorder && (
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${size.width} ${size.height}`}
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
+        <div
+          style={isCurved ? {clipPath: `url(#${clipId})`} : undefined}
+          className={`relative w-full overflow-hidden ${
+            isCurved
+              ? ''
+              : `rounded-[20px] sm:rounded-[30px] ${showBorder ? 'border border-white/[0.14]' : ''}`
+          } ${className}`}
         >
-          <defs>
-            <linearGradient id={strokeGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.16)" />
-              <stop offset="68%" stopColor="rgba(255,255,255,0.22)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.38)" />
-            </linearGradient>
-          </defs>
-          <path
-            d={strokePathD}
-            fill="none"
-            stroke={`url(#${strokeGradId})`}
-            strokeWidth={1.5}
-          />
-        </svg>
-      )}
-    </Tag>
+          {children}
+        </div>
+
+        {isCurved && showBorder && (
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${size.width} ${size.height}`}
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
+          >
+            <defs>
+              <linearGradient id={strokeGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.16)" />
+                <stop offset="64%" stopColor={rimColor ?? 'rgba(255,255,255,0.24)'} />
+                <stop offset="100%" stopColor={rimColor ?? 'rgba(255,255,255,0.44)'} />
+              </linearGradient>
+            </defs>
+            <path
+              d={strokePathD}
+              fill="none"
+              stroke={`url(#${strokeGradId})`}
+              strokeWidth={1.6}
+            />
+          </svg>
+        )}
+      </Tag>
+    </div>
   );
 }

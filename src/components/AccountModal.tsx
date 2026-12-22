@@ -325,15 +325,7 @@ export function AccountModal({
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#141414] text-white"
         >
           {/* Top Navigation Bar — clean flat Netflix chrome */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-5">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={copy.backHome}
-              className="inline-flex min-h-[44px] sm:min-h-0 items-center rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-            >
-              <KinooWordmark className="h-[52px] w-auto sm:h-[66px]" />
-            </button>
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-end px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-5">
 
             <div className="flex items-center gap-3 sm:gap-5">
               {isEmailVerified && (

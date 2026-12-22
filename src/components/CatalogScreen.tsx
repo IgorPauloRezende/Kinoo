@@ -1899,7 +1899,13 @@ export function CatalogScreen({
       </div>
       <ScrollProgressHairline />
       {/* Sticky Floating Glass Top Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-3 md:px-7">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-[45] px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-3 md:px-7">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/75 via-black/35 to-transparent transition-opacity duration-300 ${
+            headerSolid ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         <div className="pointer-events-auto relative mx-auto w-full">
           <div className="relative z-10 flex h-[66px] md:h-[76px] w-full items-center justify-between gap-2 md:gap-6 px-2 sm:px-4 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
@@ -1956,21 +1962,6 @@ export function CatalogScreen({
               searchOpen ? 'hidden md:flex' : 'flex'
             }`}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setNavSection('home');
-                setActiveGenre('all');
-                setSearchQuery('');
-                onClearSelectedPerson?.();
-                window.scrollTo({top: 0, behavior: 'smooth'});
-              }}
-              aria-label={homeAria}
-              className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-            >
-              <KinooMonogram className="h-[52px] sm:h-[58px] md:h-[64px] w-auto shrink-0" />
-            </button>
-
             <nav
               aria-label={copy.nav.home}
               className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"
@@ -2482,7 +2473,14 @@ export function CatalogScreen({
           <>
             {/* Auto-advancing + Touch-Swipeable Framed Cinema Hero Billboard */}
             {activeFeatured && navSection !== 'myList' && (
-              <div className="px-3 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[82px] md:px-7 md:pt-[86px]">
+              <div className="relative px-3 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[82px] md:px-7 md:pt-[86px]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-6 inset-x-[6%] z-0 h-28 rounded-full opacity-85 blur-3xl transition-colors duration-700"
+                  style={{
+                    background: `radial-gradient(ellipse 85% 90% at 50% 45%, ${adaptiveTheme.bottomShadow} 0%, ${adaptiveTheme.bottomRim} 46%, transparent 78%)`,
+                  }}
+                />
                 <section
                   onMouseEnter={() => setHeroPaused(true)}
                   onMouseLeave={() => setHeroPaused(false)}
@@ -2508,7 +2506,10 @@ export function CatalogScreen({
                       );
                     }
                   }}
-                  className="group/hero relative flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-6 pt-8 sm:pb-11 sm:pt-10 shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
+                  style={{
+                    boxShadow: `0 34px 92px -10px ${adaptiveTheme.bottomShadow}, 0 18px 48px -8px ${adaptiveTheme.bottomRim}, 0 24px 70px rgba(0, 0, 0, 0.88)`,
+                  }}
+                  className="group/hero relative z-10 flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-6 pt-8 sm:pb-11 sm:pt-10 transition-shadow duration-700"
                 >
                   <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/hero:scale-[1.02]">
                     <AnimatePresence mode="sync">
@@ -2596,7 +2597,6 @@ export function CatalogScreen({
                           transition={{duration: 0.5, delay: 0.04, ease: CINEMA_EASE}}
                           className="inline-flex items-center gap-2"
                         >
-                          <KinooMonogram className="h-10 sm:h-12 md:h-14 w-auto shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]" />
                           <span className="text-[11px] sm:text-[13px] font-bold uppercase tracking-[0.26em] text-white/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.98)]">
                             {heroKickerLabel}
                           </span>
@@ -2701,10 +2701,10 @@ export function CatalogScreen({
                           <button
                             type="button"
                             onClick={() => onSelectTitle(activeFeatured)}
-                            className="inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#6d6d6e]/75 px-5 sm:px-6 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-white backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition-[transform,background-color] duration-150 hover:bg-[#6d6d6e]/55 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                            className="liquid-glass-btn-slate inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2 rounded-md px-5 sm:px-6 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-white transition-[transform,box-shadow,background] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                           >
-                            <Info className="h-[18px] w-[18px] shrink-0" />
-                            <span>{copy.moreInfo}</span>
+                            <Info className="relative z-10 h-[18px] w-[18px] shrink-0" />
+                            <span className="relative z-10">{copy.moreInfo}</span>
                           </button>
 
                           <button

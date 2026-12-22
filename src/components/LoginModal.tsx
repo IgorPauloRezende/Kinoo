@@ -814,15 +814,7 @@ export function LoginModal({
           </div>
 
           {/* Netflix-style Top Header Bar */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-between px-4 pt-[calc(0.875rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-6">
-            <button
-              type="button"
-              onClick={resetAndClose}
-              aria-label={copy.closeAria}
-              className="inline-flex min-h-[44px] items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
-            >
-              <KinooWordmark className="h-[56px] w-auto sm:h-[74px]" />
-            </button>
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-end px-4 pt-[calc(0.875rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-6">
 
             <button
               type="button"

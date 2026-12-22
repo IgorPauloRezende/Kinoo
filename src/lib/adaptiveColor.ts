@@ -11,6 +11,10 @@ export interface AdaptiveThemePalette {
   headerGlass: string;
   /** Subtle border tint harmonizing with the active title */
   borderTint: string;
+  /** Rich bottom under-glow shadow color reinforcing the top adaptive hue */
+  bottomShadow: string;
+  /** Soft bottom highlight glow hugging the lower edge of curved/framed heroes */
+  bottomRim: string;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -74,6 +78,8 @@ export function buildAdaptiveThemeFromHsl(hue: number, saturation: number): Adap
     lowerGlow: hslToCss(h, lowerSat, 16),
     headerGlass: hslToRgba(h, topSat * 0.8, 12, 0.84),
     borderTint: hslToRgba(h, glowSat, 62, 0.22),
+    bottomShadow: hslToRgba(h, clamp(glowSat + 10, 58, 96), 44, 0.62),
+    bottomRim: hslToRgba(h, clamp(glowSat + 12, 64, 98), 58, 0.36),
   };
 }
 
