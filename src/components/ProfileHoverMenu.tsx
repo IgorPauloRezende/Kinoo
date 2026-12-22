@@ -458,21 +458,23 @@ export function ProfileHoverMenu({
         className={
           dockMode
             ? 'group relative z-10 flex min-h-[50px] w-full items-center justify-center rounded-full transition-transform duration-150 hover:scale-[1.04] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer'
-            : 'group inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center gap-1.5 rounded-[5px] p-0.5 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer'
+            : `liquid-glass-nav group inline-flex h-11 md:h-10 items-center justify-center gap-1.5 rounded-full pl-1 pr-2.5 transition-[transform,border-color] duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+                open ? 'border-white/45' : 'hover:border-white/35'
+              }`
         }
       >
         <ProfileAvatar
           avatarUrl={activeAvatarUrl}
           name={activeDisplayName}
           email={activeEmail}
-          sizeClass={avatarSizeClass}
-          roundedClass={dockMode ? 'rounded-[9px]' : 'rounded-[5px]'}
+          sizeClass={dockMode ? avatarSizeClass : 'h-8 w-8 md:h-[30px] md:w-[30px]'}
+          roundedClass={dockMode ? 'rounded-[9px]' : 'rounded-full'}
           className={`border transition-[border-color,box-shadow] duration-200 ${
             open
-              ? 'border-white ring-1 ring-white/70 shadow-[0_0_14px_rgba(255,255,255,0.28)]'
+              ? 'border-white/85 ring-1 ring-white/50 shadow-[0_0_12px_rgba(255,255,255,0.22)]'
               : dockMode
                 ? 'border-white/35 shadow-[0_4px_14px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] group-hover:border-white/85'
-                : 'border-white/20 shadow-[0_4px_14px_rgba(0,0,0,0.45)] group-hover:border-white/80'
+                : 'border-white/30 shadow-[0_2px_10px_rgba(0,0,0,0.4)] group-hover:border-white/70'
           }`}
         />
         {!dockMode && (

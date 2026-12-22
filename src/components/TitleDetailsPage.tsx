@@ -670,7 +670,7 @@ export function TitleDetailsPage({
               }}
               aria-label={copy.searchOpenAria}
               aria-expanded={searchOpen}
-              className="liquid-glass-icon-btn flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              className="liquid-glass-nav flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/90 hover:text-white hover:border-white/35 active:scale-95 transition-[transform,color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
               <Search className="h-[19px] w-[19px]" strokeWidth={2} />
             </button>
@@ -685,8 +685,8 @@ export function TitleDetailsPage({
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-10 items-center rounded-full ${
-                  searchOpen ? 'liquid-glass-nav' : 'liquid-glass-icon-btn bg-transparent'
+                className={`liquid-glass-nav flex h-10 items-center rounded-full transition-[border-color] duration-200 ${
+                  searchOpen ? 'border-white/45' : 'hover:border-white/35'
                 }`}
               >
                 <button
@@ -758,8 +758,8 @@ export function TitleDetailsPage({
                 aria-label={copy.categoriesAria}
                 aria-expanded={categoriesOpen}
                 data-active={categoriesOpen ? 'true' : undefined}
-                className={`liquid-glass-icon-btn flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
-                  categoriesOpen ? 'text-white' : 'text-white/85 hover:text-white'
+                className={`liquid-glass-nav flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full transition-[transform,color,border-color] duration-200 hover:scale-[1.03] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+                  categoriesOpen ? 'border-white/45 text-white' : 'text-white/90 hover:text-white hover:border-white/35'
                 }`}
               >
                 <LayoutGrid className="h-[19px] w-[19px]" strokeWidth={2} />

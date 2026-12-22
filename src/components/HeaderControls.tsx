@@ -101,7 +101,7 @@ export function HeaderControls({
               exit={{opacity: 0, y: -6, scale: 0.96}}
               transition={{type: 'spring', stiffness: 360, damping: 28, mass: 0.8}}
               style={{transformOrigin: 'top right'}}
-              className="liquid-glass-panel absolute right-0 top-full mt-5 sm:mt-7 md:mt-8 w-48 overflow-hidden rounded-[20px] p-1.5 z-50 shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
+              className="liquid-glass-panel absolute right-0 top-full mt-2.5 w-48 overflow-hidden rounded-[20px] p-1.5 z-50 shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
             >
               {LANGUAGE_OPTIONS.map((option, idx) => {
                 const selected = option.code === language;
@@ -120,15 +120,15 @@ export function HeaderControls({
                     }}
                     className={`flex min-h-[42px] sm:min-h-0 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm sm:text-[13px] transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-white/[0.12] font-medium text-white'
-                        : 'text-white/75 hover:bg-white/[0.08] hover:text-white'
+                        ? 'liquid-glass-btn-primary font-medium text-white'
+                        : 'liquid-glass-icon-btn text-white/75 hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
                       <CountryFlag code={option.code} className="h-3.5 w-5" />
                       <span>{option.label}</span>
                     </span>
-                    {selected && <Check className="h-3.5 w-3.5 text-[#ff4d55]" strokeWidth={2.4} />}
+                    {selected && <Check className="h-3.5 w-3.5 text-white" strokeWidth={2.4} />}
                   </motion.button>
                 );
               })}

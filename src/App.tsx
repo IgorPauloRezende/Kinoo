@@ -17,14 +17,13 @@ import {
 } from './lib/watchHistory';
 import type {TmdbPersonRef} from './lib/tmdbClient';
 import {
-  CINEMA_EASE,
   FadeUpReveal,
   MaskedLineReveal,
   ScrollProgressHairline,
 } from './components/CinemaMotion';
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
-import {DragonSinisterHeader} from './components/DragonSinisterHeader';
 import {HeaderControls} from './components/HeaderControls';
+import {KalifixTiltedHero} from './components/KalifixTiltedHero';
 import {KinooRefreshLoader, KinooWordmark} from './components/KinooWordmark';
 import {LavaButton} from './components/LavaButton';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
@@ -521,7 +520,48 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div id="top" className="min-h-screen w-full overflow-x-clip bg-black text-white">
+      <div id="top" className="min-h-screen w-full overflow-x-clip bg-[#050507] text-white">
+        <svg
+          aria-hidden="true"
+          width="0"
+          height="0"
+          className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+        >
+          <defs>
+            <filter
+              id="kalifix-liquid-bottom-wave"
+              x="-8%"
+              y="-8%"
+              width="116%"
+              height="116%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.044 0.011"
+                numOctaves="2"
+                seed="7"
+                result="waves"
+              />
+              <feGaussianBlur in="waves" stdDeviation="1.4" result="smoothWaves" />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="smoothWaves"
+                scale="10"
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="warped"
+              />
+              <feGaussianBlur in="warped" stdDeviation="0.65" result="meltedGlass" />
+              <feColorMatrix
+                in="meltedGlass"
+                type="saturate"
+                values="1.18"
+                result="richGlass"
+              />
+            </filter>
+          </defs>
+        </svg>
         <AnimatePresence>
           {showSplash && (
             <motion.div
@@ -606,7 +646,7 @@ export default function App() {
           )
         ) : (
           <>
-            {/* Kalifix Poster-Editorial Hero with Peeking Dragon & Sinister Dragon Bar */}
+            {/* Kalifix Liquid Glass Hero with Curved 3D Streaming Gallery */}
             <ScrollProgressHairline />
             {(() => {
               const ed =
@@ -631,7 +671,11 @@ export default function App() {
                         navFaq: 'Dúvidas',
                       };
 
-              const dragonNavItems = [
+              const heroNavItems: Array<{
+                label: string;
+                href?: string;
+                onClick?: () => void;
+              }> = [
                 {label: ed.navAbout, href: '#kinoo-reasons'},
                 {label: ed.navTrending, href: '#kinoo-trending'},
                 {label: ed.navPlans, onClick: () => openSubscribe('plan', '', 'ads')},
@@ -639,181 +683,228 @@ export default function App() {
               ];
 
               return (
-                <section className="relative w-full bg-[#050507] px-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-5 sm:pt-4 md:px-7">
-                  <div className="relative mx-auto w-full max-w-[1440px]">
-                    {/* Rounded Crimson-Obsidian Poster Backdrop (z-0 so rounded shelf sits in front at z-20 while dragon claws overhang at z-30) */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 bottom-0 z-0 overflow-hidden rounded-t-[26px] sm:rounded-t-[38px] bg-[linear-gradient(180deg,#080203_0%,#190205_24%,#76050C_52%,#9E0913_78%,#540308_100%)] ring-1 ring-inset ring-[#FF5C63]/20 shadow-[0_30px_90px_rgba(229,9,20,0.18)]"
-                    >
-                      <div className="absolute right-[12%] top-[28%] h-[520px] w-[620px] rounded-full bg-[radial-gradient(circle,rgba(255,32,44,0.34)_0%,rgba(140,8,16,0.14)_46%,transparent_72%)] blur-3xl" />
-                      <div className="crimson-grain-surface absolute inset-0 opacity-[0.11] mix-blend-overlay" />
-                      <div className="absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(180deg,transparent_0%,rgba(0,0,0,0.45)_100%)]" />
-                    </div>
-
-                    {/* 1. Monumental Top KALIFIX Brand Display Band */}
-                    <div className="relative z-10 flex w-full items-center justify-center px-4 pt-5 pb-1 sm:px-8 sm:pt-7 md:pt-8">
-                      <a
-                        href="#top"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setSubscribeOpen(false);
-                          setLoginOpen(false);
-                          setAccountOpen(false);
-                          setSelectedTitle(null);
-                          window.scrollTo({top: 0, behavior: 'smooth'});
-                        }}
-                        aria-label={t.homeAria}
-                        className="relative inline-flex items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                      >
-                        <KinooWordmark className="h-[68px] min-[400px]:h-[80px] sm:h-[108px] md:h-[132px] lg:h-[150px] w-auto drop-shadow-[0_14px_38px_rgba(0,0,0,0.85)]" />
-                      </a>
-                    </div>
-
-                    {/* 2. Sinister Forged-Dragon Navigation Bar (replaces the old pill bar) */}
-                    <div className="relative z-40 px-2 sm:px-4 md:px-6">
-                      <DragonSinisterHeader
-                        navItems={dragonNavItems}
-                        rightControls={
-                          <HeaderControls
-                            language={language}
-                            onChangeLanguage={setLanguage}
-                            onOpenLogin={() => handleOpenAccountOrLogin(false)}
-                            languageAria={t.languageAria}
-                            signInLabel={t.signIn}
-                            isAuthenticated={isAuthenticated}
-                            accountLabel={t.myAccount}
-                            activeAvatarUrl={activeAvatarUrl}
-                            activeDisplayName={activeDisplayName || activeEmail || ''}
-                            catalogLabel={
-                              isAuthenticated && isEmailVerified
-                                ? t.catalog.openCatalogCta
-                                : undefined
-                            }
-                            onOpenCatalog={
-                              isAuthenticated && isEmailVerified
-                                ? () => {
-                                    setBrowseLanding(false);
-                                    window.scrollTo({top: 0, behavior: 'smooth'});
-                                  }
-                                : undefined
-                            }
-                            profileMenuCopy={isAuthenticated ? t.catalog.profileMenu : undefined}
-                            onOpenAccountLaunch={openAccountWithLaunch}
-                            onOpenMyList={
-                              isAuthenticated && isEmailVerified
-                                ? () => {
-                                    setCatalogSection('myList');
-                                    setBrowseLanding(false);
-                                    window.scrollTo({top: 0, behavior: 'smooth'});
-                                  }
-                                : undefined
-                            }
-                            onSignOut={() => {
-                              void signOutAll();
-                            }}
-                          />
-                        }
-                      />
-                    </div>
-
-                    {/* 3. Hero Stage: Left Copy + Liquid Glass CTA | Right Peeking Dragon Gripping Over the Shelf */}
-                    <main className="relative z-30 flex min-h-[420px] flex-col justify-between gap-4 px-5 pt-6 pb-10 sm:min-h-[480px] sm:px-8 sm:pt-8 sm:pb-14 md:px-12 lg:min-h-[520px] lg:flex-row lg:items-end lg:pb-20">
-                      {/* Left Column: Bold Headline + Subtext + Working Liquid Glass CTA */}
-                      <div className="relative z-30 max-w-md lg:max-w-[460px] pb-2 lg:pb-10">
-                        <h1 className="font-condensed text-[clamp(2.4rem,4.4vw,3.9rem)] font-extrabold leading-[0.95] tracking-[-0.015em] text-[#F7F5F2] [text-wrap:balance] drop-shadow-[0_10px_28px_rgba(0,0,0,0.72)]">
-                          <MaskedLineReveal delay={0.06}>{t.headlineLines[0]}</MaskedLineReveal>
-                          <MaskedLineReveal delay={0.14}>{t.headlineLines[1]}</MaskedLineReveal>
-                          <MaskedLineReveal delay={0.22}>{t.headlineLines[2]}</MaskedLineReveal>
-                        </h1>
-
-                        <FadeUpReveal immediate delay={0.32} distance={14} duration={0.55}>
-                          <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-white/85 drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]">
-                            {t.heroSubtext}
-                          </p>
-                        </FadeUpReveal>
-
-                        {isAuthenticated && isEmailVerified ? (
-                          <FadeUpReveal immediate delay={0.42} distance={16} duration={0.58} className="mt-6">
-                            <LavaButton
-                              onClick={() => {
-                                setBrowseLanding(false);
-                                window.scrollTo({top: 0, behavior: 'smooth'});
-                              }}
-                            >
-                              {t.catalog.openCatalogCta}
-                            </LavaButton>
-                          </FadeUpReveal>
-                        ) : (
-                          <FadeUpReveal immediate delay={0.42} distance={16} duration={0.58} className="mt-5">
-                            <form
-                              onSubmit={handleHeroEmailSubmit}
-                              noValidate
-                              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
-                            >
-                              <div className="flex-1 min-w-0">
-                                <label htmlFor="hero-email" className="sr-only">
-                                  {t.landing.bottomCtaPlaceholder}
-                                </label>
-                                <input
-                                  id="hero-email"
-                                  type="email"
-                                  value={heroEmail}
-                                  onChange={(e) => {
-                                    setHeroEmail(e.target.value);
-                                    if (heroEmailError) setHeroEmailError('');
-                                  }}
-                                  placeholder={t.landing.bottomCtaPlaceholder}
-                                  className="liquid-glass-input h-[48px] w-full rounded-full px-5 text-sm text-white placeholder:text-white/55 focus:outline-none"
-                                />
-                              </div>
-
-                              <button
-                                type="submit"
-                                className="liquid-glass-btn-primary inline-flex h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full px-6 text-sm font-semibold tracking-wide text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.03] active:scale-[0.97] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                              >
-                                <span>{t.landing.bottomCtaButton}</span>
-                                <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
-                              </button>
-                            </form>
-
-                            <AnimatePresence>
-                              {heroEmailError && (
-                                <motion.p
-                                  initial={{opacity: 0, y: -4}}
-                                  animate={{opacity: 1, y: 0}}
-                                  exit={{opacity: 0, y: -4}}
-                                  transition={{duration: 0.18}}
-                                  className="mt-2 text-xs font-medium text-[#FFD0D2] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
-                                >
-                                  {heroEmailError}
-                                </motion.p>
-                              )}
-                            </AnimatePresence>
-                          </FadeUpReveal>
-                        )}
-                      </div>
-
-                      {/* Mobile Dragon Image (stacks cleanly right above & gripping the Em Alta shelf) */}
-                      <div className="relative z-30 -mx-5 mt-2 flex justify-center overflow-visible lg:hidden pointer-events-none select-none">
-                        <img
-                          src="/assets/aistudio/kalifix_peeking_dragon_cutout.png"
-                          alt="Kalifix dragon"
-                          className="relative -mb-[14%] w-[112%] max-w-[540px] h-auto object-contain drop-shadow-[0_20px_28px_rgba(0,0,0,0.92)]"
-                        />
-                      </div>
-
-                      {/* Desktop Peeking Dragon (soars behind the nav crest & grips right over the rounded Em Alta shelf edge!) */}
-                      <motion.img
-                        src="/assets/aistudio/kalifix_peeking_dragon_cutout.png"
-                        alt="Kalifix dragon"
-                        initial={{opacity: 0, y: 26, scale: 0.96}}
-                        animate={{opacity: 1, y: 0, scale: 1}}
-                        transition={{duration: 0.85, ease: CINEMA_EASE, delay: 0.12}}
-                        className="pointer-events-none hidden lg:block absolute z-30 right-[-2%] xl:right-[1%] bottom-[-11%] w-[68%] xl:w-[64%] max-w-[920px] h-auto select-none object-contain drop-shadow-[0_24px_34px_rgba(0,0,0,0.94)]"
-                      />
-                    </main>
+                <section className="relative w-full bg-[#050507]">
+                  {/* Ambient obsidian + ruby glow field behind the floating Liquid Glass UI */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute left-1/2 -top-28 h-[560px] w-[1080px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.28)_0%,rgba(140,8,16,0.12)_44%,transparent_72%)] blur-3xl" />
+                    <div className="absolute left-[10%] top-[44%] h-[360px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,44,54,0.16)_0%,transparent_70%)] blur-3xl" />
+                    <div className="absolute right-[8%] top-[46%] h-[380px] w-[440px] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.18)_0%,transparent_70%)] blur-3xl" />
+                    <div className="crimson-grain-surface absolute inset-0 opacity-[0.06] mix-blend-overlay" />
                   </div>
+
+                  {/* Floating Minimal Header (NO outer bar — individual Liquid Glass controls) */}
+                  <header className="relative z-40 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3 sm:px-7 sm:pt-5 md:px-10">
+                    <a
+                      href="#top"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setSubscribeOpen(false);
+                        setLoginOpen(false);
+                        setAccountOpen(false);
+                        setSelectedTitle(null);
+                        window.scrollTo({top: 0, behavior: 'smooth'});
+                      }}
+                      aria-label={t.homeAria}
+                      className="inline-flex shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                    >
+                      <KinooWordmark className="h-[34px] min-[400px]:h-[38px] sm:h-[44px] md:h-[48px] w-auto drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)]" />
+                    </a>
+
+                    <nav
+                      aria-label="Navegação principal"
+                      className="hidden lg:flex items-center gap-2.5"
+                    >
+                      {heroNavItems.map((item) =>
+                        item.href ? (
+                          <a
+                            key={item.label}
+                            href={item.href}
+                            className="liquid-glass-nav inline-flex h-9 items-center justify-center rounded-full px-4 text-[13px] font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97] whitespace-nowrap"
+                          >
+                            {item.label}
+                          </a>
+                        ) : (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={item.onClick}
+                            className="liquid-glass-nav inline-flex h-9 items-center justify-center rounded-full px-4 text-[13px] font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+                          >
+                            {item.label}
+                          </button>
+                        ),
+                      )}
+                    </nav>
+
+                    <HeaderControls
+                      language={language}
+                      onChangeLanguage={setLanguage}
+                      onOpenLogin={() => handleOpenAccountOrLogin(false)}
+                      languageAria={t.languageAria}
+                      signInLabel={t.signIn}
+                      isAuthenticated={isAuthenticated}
+                      accountLabel={t.myAccount}
+                      activeAvatarUrl={activeAvatarUrl}
+                      activeDisplayName={activeDisplayName || activeEmail || ''}
+                      catalogLabel={
+                        isAuthenticated && isEmailVerified
+                          ? t.catalog.openCatalogCta
+                          : undefined
+                      }
+                      onOpenCatalog={
+                        isAuthenticated && isEmailVerified
+                          ? () => {
+                              setBrowseLanding(false);
+                              window.scrollTo({top: 0, behavior: 'smooth'});
+                            }
+                          : undefined
+                      }
+                      profileMenuCopy={isAuthenticated ? t.catalog.profileMenu : undefined}
+                      onOpenAccountLaunch={openAccountWithLaunch}
+                      onOpenMyList={
+                        isAuthenticated && isEmailVerified
+                          ? () => {
+                              setCatalogSection('myList');
+                              setBrowseLanding(false);
+                              window.scrollTo({top: 0, behavior: 'smooth'});
+                            }
+                          : undefined
+                      }
+                      onSignOut={() => {
+                        void signOutAll();
+                      }}
+                    />
+                  </header>
+
+                  {/* Full-bleed 3D Curved Streaming Gallery Hero */}
+                  <main className="relative z-10 w-full">
+                    <KalifixTiltedHero
+                      language={language}
+                      speed={4.6}
+                      tileHeight={30}
+                      aspectRatio={16 / 9}
+                      gap={5}
+                      axis={51}
+                      curve={78}
+                      fade={14}
+                      className="h-[calc(100dvh-76px)] min-h-[600px] max-h-[860px] w-full sm:min-h-[660px] lg:min-h-[710px]"
+                    >
+                      {/* Subtle atmospheric scrims so headline & floating Liquid Glass controls stay crisp */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-44 bg-[linear-gradient(180deg,rgba(5,5,7,0.82)_0%,rgba(5,5,7,0.34)_62%,transparent_100%)]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-52 bg-[linear-gradient(0deg,#050507_0%,rgba(5,5,7,0.82)_34%,rgba(5,5,7,0.28)_72%,transparent_100%)]"
+                      />
+
+                      <div className="relative z-10 flex h-full w-full flex-col items-center justify-between px-4 pt-5 pb-8 text-center sm:px-6 sm:pt-7 sm:pb-10 lg:pt-8 lg:pb-11">
+                        {/* Top Centered Monumental Copy */}
+                        <div className="mx-auto max-w-2xl">
+                          <h1 className="font-condensed text-[clamp(2.35rem,4.9vw,4.35rem)] font-extrabold leading-[0.94] tracking-[-0.015em] text-[#F7F5F2] [text-wrap:balance] drop-shadow-[0_12px_32px_rgba(0,0,0,0.85)]">
+                            <MaskedLineReveal delay={0.06}>{t.headlineLines[0]}</MaskedLineReveal>
+                            <MaskedLineReveal delay={0.14}>{t.headlineLines[1]}</MaskedLineReveal>
+                            <MaskedLineReveal delay={0.22}>{t.headlineLines[2]}</MaskedLineReveal>
+                          </h1>
+
+                          <FadeUpReveal immediate delay={0.3} distance={12} duration={0.55}>
+                            <p className="mx-auto mt-3 max-w-lg text-sm sm:text-[15px] leading-relaxed text-white/80 [text-wrap:balance] drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                              {t.heroSubtext}
+                            </p>
+                          </FadeUpReveal>
+                        </div>
+
+                        {/* Bottom Centered Floating Liquid Glass Controls */}
+                        <div className="mx-auto flex w-full max-w-[600px] flex-col items-center gap-3.5">
+                          {isAuthenticated && isEmailVerified ? (
+                            <FadeUpReveal immediate delay={0.38} distance={14} duration={0.56}>
+                              <LavaButton
+                                onClick={() => {
+                                  setBrowseLanding(false);
+                                  window.scrollTo({top: 0, behavior: 'smooth'});
+                                }}
+                              >
+                                {t.catalog.openCatalogCta}
+                              </LavaButton>
+                            </FadeUpReveal>
+                          ) : (
+                            <FadeUpReveal immediate delay={0.38} distance={14} duration={0.56} className="w-full">
+                              <form
+                                onSubmit={handleHeroEmailSubmit}
+                                noValidate
+                                className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center"
+                              >
+                                <div className="flex-1 min-w-0">
+                                  <label htmlFor="hero-email" className="sr-only">
+                                    {t.landing.bottomCtaPlaceholder}
+                                  </label>
+                                  <input
+                                    id="hero-email"
+                                    type="email"
+                                    value={heroEmail}
+                                    onChange={(e) => {
+                                      setHeroEmail(e.target.value);
+                                      if (heroEmailError) setHeroEmailError('');
+                                    }}
+                                    placeholder={t.landing.bottomCtaPlaceholder}
+                                    className="liquid-glass-input h-[50px] w-full rounded-full px-5 text-sm text-white placeholder:text-white/55 focus:outline-none"
+                                  />
+                                </div>
+
+                                <button
+                                  type="submit"
+                                  className="liquid-glass-btn-primary inline-flex h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full px-7 text-sm font-semibold tracking-wide text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.03] active:scale-[0.97] whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                >
+                                  <span>{t.landing.bottomCtaButton}</span>
+                                  <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+                                </button>
+                              </form>
+
+                              <AnimatePresence>
+                                {heroEmailError && (
+                                  <motion.p
+                                    initial={{opacity: 0, y: -4}}
+                                    animate={{opacity: 1, y: 0}}
+                                    exit={{opacity: 0, y: -4}}
+                                    transition={{duration: 0.18}}
+                                    className="mt-2 text-xs font-medium text-[#FFD0D2] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+                                  >
+                                    {heroEmailError}
+                                  </motion.p>
+                                )}
+                              </AnimatePresence>
+                            </FadeUpReveal>
+                          )}
+
+                          {/* Quick floating anchor pills */}
+                          <FadeUpReveal immediate delay={0.46} distance={10} duration={0.5}>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              <a
+                                href="#kinoo-trending"
+                                className="liquid-glass-nav inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97]"
+                              >
+                                {ed.navTrending}
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => openSubscribe('plan', '', 'ads')}
+                                className="liquid-glass-nav inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97] cursor-pointer"
+                              >
+                                {ed.navPlans}
+                              </button>
+                              <a
+                                href="#kinoo-faq"
+                                className="liquid-glass-nav lg:hidden inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97]"
+                              >
+                                {ed.navFaq}
+                              </a>
+                            </div>
+                          </FadeUpReveal>
+                        </div>
+                      </div>
+                    </KalifixTiltedHero>
+                  </main>
                 </section>
               );
             })()}

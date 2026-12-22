@@ -65,10 +65,33 @@ export function PersonalizedTitleArtwork({
         }
       />
 
+      {/* Bottom wavy melted liquid-glass refraction matching reference photo */}
+      <div
+        aria-hidden="true"
+        className="liquid-bottom-refract-layer pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <TmdbImage
+          src={cardImage}
+          fallbackSrcs={fallbackSrcs}
+          category={cardCategory}
+          sizes={sizes}
+          maxSrcSetWidth={maxSrcSetWidth}
+          alt=""
+          className={`${imageClassName} scale-[1.015]`}
+          fallback={null}
+        />
+      </div>
+
+      {/* Luminous bottom glass rim light */}
+      <div
+        aria-hidden="true"
+        className="liquid-bottom-refract-glow pointer-events-none absolute inset-0 z-[2]"
+      />
+
       {(showCenteredLogo || showCenteredTitleFallback || hasProgress) && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/94 via-black/48 via-44% to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[30%] bg-gradient-to-t from-black/42 via-black/12 via-50% to-transparent"
         />
       )}
 

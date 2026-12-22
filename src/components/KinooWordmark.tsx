@@ -1,7 +1,7 @@
 import {useId} from 'react';
 import {motion, useReducedMotion} from 'motion/react';
 
-const DRAGON_K_ASSET = '/assets/aistudio/kalifix_dragon_k_red_white.png';
+import dragonKAsset from '../assets/kalifix_dragon_k_red_white.png';
 
 // Letters: A - L - I - F - I - X (Netflix CinemaScope curved bottom arch)
 // Locked to exact red "K" vertical span: flat top y=41.5, bottom arch y=124.5 (outer) -> y=109.5 (center)
@@ -40,9 +40,16 @@ const WORDMARK_LETTERS = [
 
 export function KalifixWordmark({className = ''}: {className?: string}) {
   const uid = useId().replace(/:/g, '');
-  const redGradId = `kalifix-red-${uid}`;
-  const redRimId = `kalifix-rim-${uid}`;
-  const shadowId = `kalifix-shadow-${uid}`;
+  const rubyFillId = `kalifix-lg-ruby-${uid}`;
+  const rimGradId = `kalifix-lg-rim-${uid}`;
+  const topHighlightId = `kalifix-lg-top-${uid}`;
+  const sheenGradId = `kalifix-lg-sheen-${uid}`;
+  const causticId = `kalifix-lg-caustic-${uid}`;
+  const dragonSheenMaskId = `kalifix-lg-dmask-${uid}`;
+  const lettersClipId = `kalifix-lg-clip-${uid}`;
+  const lettersFilterId = `kalifix-lg-lglass-${uid}`;
+  const dragonFilterId = `kalifix-lg-dglass-${uid}`;
+  const groupShadowId = `kalifix-lg-shadow-${uid}`;
 
   return (
     <svg
@@ -55,53 +62,184 @@ export function KalifixWordmark({className = ''}: {className?: string}) {
       className={`block overflow-visible select-none ${className}`}
     >
       <defs>
-        {/* Forged metallic Netflix crimson red gradient matching the crimson "K" */}
-        <linearGradient id={redGradId} x1="0%" y1="0%" x2="10%" y2="100%">
-          <stop offset="0%" stopColor="#FF5C63" />
-          <stop offset="28%" stopColor="#E50914" />
-          <stop offset="56%" stopColor="#B80610" />
-          <stop offset="84%" stopColor="#8A040B" />
-          <stop offset="100%" stopColor="#C90812" />
+        {/* Translucent poured ruby liquid-glass body gradient matching the app's Liquid Glass buttons */}
+        <linearGradient id={rubyFillId} x1="0%" y1="0%" x2="8%" y2="100%">
+          <stop offset="0%" stopColor="#FF9CA2" stopOpacity="0.92" />
+          <stop offset="20%" stopColor="#FF3D47" stopOpacity="0.86" />
+          <stop offset="48%" stopColor="#D60712" stopOpacity="0.82" />
+          <stop offset="78%" stopColor="#8E030A" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#E51D28" stopOpacity="0.92" />
         </linearGradient>
 
-        {/* Crisp bevel highlight stroke so red letters stay razor sharp over dark or bright posters */}
-        <linearGradient id={redRimId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFD6D8" stopOpacity="0.62" />
-          <stop offset="50%" stopColor="#7A0208" stopOpacity="0.58" />
-          <stop offset="100%" stopColor="#4F0105" stopOpacity="0.7" />
+        {/* Crisp glass meniscus rim light (bright white-rose top & bottom edges, sheer ruby sides) */}
+        <linearGradient id={rimGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="16%" stopColor="#FFD1D4" stopOpacity="0.72" />
+          <stop offset="50%" stopColor="#FF8A90" stopOpacity="0.24" />
+          <stop offset="84%" stopColor="#FFB8BC" stopOpacity="0.58" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.88" />
         </linearGradient>
 
-        {/* Grounded crisp cinema shadow behind both the solid white dragon and crimson letters */}
-        <filter id={shadowId} x="-12%" y="-12%" width="124%" height="128%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2.4" floodColor="#000000" floodOpacity="0.82" />
-        </filter>
-      </defs>
+        {/* Top wet-glass curved reflection */}
+        <linearGradient id={topHighlightId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.68" />
+          <stop offset="45%" stopColor="#FFE6E8" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
 
-      <g filter={`url(#${shadowId})`}>
-        {/* Towering Solid White Chinese Dragon coiled around the metallic crimson red "K" */}
-        <image
-          href={DRAGON_K_ASSET}
-          x="0"
-          y="0"
-          width="85"
-          height="132"
-          preserveAspectRatio="xMidYMid meet"
-        />
+        {/* Diagonal crystal light streak sweeping across the glass */}
+        <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="30%" stopColor="#FFFFFF" stopOpacity="0.06" />
+          <stop offset="42%" stopColor="#FFFFFF" stopOpacity="0.52" />
+          <stop offset="50%" stopColor="#FFEFF0" stopOpacity="0.18" />
+          <stop offset="66%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
 
-        {/* Metallic Crimson Red ALIFIX Typography aligned with the top & base of the crimson K */}
-        <g
-          fill={`url(#${redGradId})`}
-          stroke={`url(#${redRimId})`}
-          strokeWidth="0.7"
-          strokeLinejoin="round"
-        >
+        {/* Bottom internal ruby caustic bounce */}
+        <radialGradient id={causticId} cx="54%" cy="100%" r="72%" fx="54%" fy="96%">
+          <stop offset="0%" stopColor="#FFD4D8" stopOpacity="0.62" />
+          <stop offset="38%" stopColor="#FF4F5A" stopOpacity="0.30" />
+          <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
+        </radialGradient>
+
+        {/* Letter silhouette clip path */}
+        <clipPath id={lettersClipId}>
           {WORDMARK_LETTERS.map((letter, idx) => (
             <path
               key={idx}
               d={letter.d}
-              fillRule={letter.evenOdd ? 'evenodd' : 'nonzero'}
+              clipRule={letter.evenOdd ? 'evenodd' : 'nonzero'}
             />
           ))}
+        </clipPath>
+
+        {/* Mask strictly matching the Dragon-K alpha for a clean glossy reflection pass */}
+        <mask id={dragonSheenMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="85" height="132">
+          <image
+            href={dragonKAsset}
+            x="0"
+            y="0"
+            width="85"
+            height="132"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </mask>
+
+        {/* 3D specular bevel lighting for sculpted Liquid Glass ALIFIX letters */}
+        <filter id={lettersFilterId} x="-8%" y="-10%" width="116%" height="122%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.9" result="bump" />
+          <feSpecularLighting
+            in="bump"
+            surfaceScale="5.4"
+            specularConstant="1.15"
+            specularExponent="26"
+            lightingColor="#FFFFFF"
+            result="spec"
+          >
+            <fePointLight x="200" y="-42" z="155" />
+          </feSpecularLighting>
+          <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClip" />
+          <feComponentTransfer in="specClip" result="specSoft">
+            <feFuncA type="linear" slope="0.72" />
+          </feComponentTransfer>
+          <feBlend in="SourceGraphic" in2="specSoft" mode="screen" result="litGlass" />
+        </filter>
+
+        {/* Sculpted icy-crystal dragon + ruby liquid-glass K lighting filter */}
+        <filter id={dragonFilterId} x="-10%" y="-10%" width="120%" height="122%" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="1.05 0    0.02 0 0.01
+                    0.01 1.04 0.04 0 0.01
+                    0.02 0.03 1.09 0 0.02
+                    0    0    0    0.96 0"
+            result="pearlTint"
+          />
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="bump" />
+          <feSpecularLighting
+            in="bump"
+            surfaceScale="4.5"
+            specularConstant="1.05"
+            specularExponent="24"
+            lightingColor="#FFFFFF"
+            result="spec"
+          >
+            <fePointLight x="36" y="-26" z="118" />
+          </feSpecularLighting>
+          <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClip" />
+          <feComponentTransfer in="specClip" result="specSoft">
+            <feFuncA type="linear" slope="0.68" />
+          </feComponentTransfer>
+          <feBlend in="pearlTint" in2="specSoft" mode="screen" result="glassBody" />
+        </filter>
+
+        {/* Grounded cinema depth + luminous ruby liquid-glass caustic shadow */}
+        <filter id={groupShadowId} x="-14%" y="-16%" width="128%" height="136%">
+          <feDropShadow dx="0" dy="4" stdDeviation="6.5" floodColor="#E50914" floodOpacity="0.34" result="caustic" />
+          <feDropShadow in="caustic" dx="0" dy="2" stdDeviation="2.6" floodColor="#000000" floodOpacity="0.78" />
+        </filter>
+      </defs>
+
+      <g filter={`url(#${groupShadowId})`}>
+        {/* Towering Crystal-Glass White Dragon coiled around the Ruby Liquid-Glass "K" */}
+        <g filter={`url(#${dragonFilterId})`}>
+          <image
+            href={dragonKAsset}
+            x="0"
+            y="0"
+            width="85"
+            height="132"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </g>
+
+        {/* Diagonal crystal reflection ribbon clipped cleanly to the Dragon-K silhouette */}
+        <rect
+          x="0"
+          y="0"
+          width="85"
+          height="132"
+          fill={`url(#${sheenGradId})`}
+          mask={`url(#${dragonSheenMaskId})`}
+          style={{mixBlendMode: 'screen'}}
+          opacity="0.72"
+        />
+
+        {/* Sculpted Translucent Ruby Liquid-Glass ALIFIX Typography */}
+        <g filter={`url(#${lettersFilterId})`}>
+          {/* Main ruby glass body */}
+          <g fill={`url(#${rubyFillId})`}>
+            {WORDMARK_LETTERS.map((letter, idx) => (
+              <path
+                key={idx}
+                d={letter.d}
+                fillRule={letter.evenOdd ? 'evenodd' : 'nonzero'}
+              />
+            ))}
+          </g>
+
+          {/* Clipped internal glass caustics, top meniscus, and diagonal crystal sheen */}
+          <g clipPath={`url(#${lettersClipId})`}>
+            <rect x="82" y="40" width="264" height="32" fill={`url(#${topHighlightId})`} />
+            <rect x="82" y="76" width="264" height="54" fill={`url(#${causticId})`} />
+            <rect x="82" y="38" width="264" height="90" fill={`url(#${sheenGradId})`} />
+          </g>
+
+          {/* Razor-sharp luminous white-rose glass rim stroke */}
+          <g
+            fill="none"
+            stroke={`url(#${rimGradId})`}
+            strokeWidth="1.45"
+            strokeLinejoin="round"
+            opacity="0.95"
+          >
+            {WORDMARK_LETTERS.map((letter, idx) => (
+              <path key={idx} d={letter.d} />
+            ))}
+          </g>
         </g>
       </g>
     </svg>
@@ -110,7 +248,10 @@ export function KalifixWordmark({className = ''}: {className?: string}) {
 
 export function KalifixMonogram({className = ''}: {className?: string}) {
   const uid = useId().replace(/:/g, '');
-  const shadowId = `kalifix-mono-shadow-${uid}`;
+  const sheenGradId = `kalifix-mlg-sheen-${uid}`;
+  const sheenMaskId = `kalifix-mlg-mask-${uid}`;
+  const glassFilterId = `kalifix-mlg-filter-${uid}`;
+  const shadowFilterId = `kalifix-mlg-shadow-${uid}`;
 
   return (
     <svg
@@ -123,20 +264,82 @@ export function KalifixMonogram({className = ''}: {className?: string}) {
       className={`block overflow-visible select-none ${className}`}
     >
       <defs>
-        <filter id={shadowId} x="-16%" y="-16%" width="132%" height="132%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2.8" floodColor="#000000" floodOpacity="0.88" />
+        <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="30%" stopColor="#FFFFFF" stopOpacity="0.06" />
+          <stop offset="42%" stopColor="#FFFFFF" stopOpacity="0.54" />
+          <stop offset="50%" stopColor="#FFEFF0" stopOpacity="0.18" />
+          <stop offset="66%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
+
+        <mask id={sheenMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="85" height="132">
+          <image
+            href={dragonKAsset}
+            x="0"
+            y="0"
+            width="85"
+            height="132"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </mask>
+
+        <filter id={glassFilterId} x="-10%" y="-10%" width="120%" height="122%" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="1.05 0    0.02 0 0.01
+                    0.01 1.04 0.04 0 0.01
+                    0.02 0.03 1.09 0 0.02
+                    0    0    0    0.96 0"
+            result="pearlTint"
+          />
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="bump" />
+          <feSpecularLighting
+            in="bump"
+            surfaceScale="4.4"
+            specularConstant="1.05"
+            specularExponent="24"
+            lightingColor="#FFFFFF"
+            result="spec"
+          >
+            <fePointLight x="36" y="-26" z="118" />
+          </feSpecularLighting>
+          <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClip" />
+          <feComponentTransfer in="specClip" result="specSoft">
+            <feFuncA type="linear" slope="0.68" />
+          </feComponentTransfer>
+          <feBlend in="pearlTint" in2="specSoft" mode="screen" />
+        </filter>
+
+        <filter id={shadowFilterId} x="-18%" y="-18%" width="136%" height="136%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4.8" floodColor="#E50914" floodOpacity="0.34" result="caustic" />
+          <feDropShadow in="caustic" dx="0" dy="2" stdDeviation="2.4" floodColor="#000000" floodOpacity="0.82" />
         </filter>
       </defs>
-      {/* Standalone Solid White Dragon + Crimson Red "K" Monogram */}
-      <image
-        href={DRAGON_K_ASSET}
-        x="0"
-        y="0"
-        width="85"
-        height="132"
-        preserveAspectRatio="xMidYMid meet"
-        filter={`url(#${shadowId})`}
-      />
+
+      <g filter={`url(#${shadowFilterId})`}>
+        <g filter={`url(#${glassFilterId})`}>
+          <image
+            href={dragonKAsset}
+            x="0"
+            y="0"
+            width="85"
+            height="132"
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </g>
+        <rect
+          x="0"
+          y="0"
+          width="85"
+          height="132"
+          fill={`url(#${sheenGradId})`}
+          mask={`url(#${sheenMaskId})`}
+          style={{mixBlendMode: 'screen'}}
+          opacity="0.72"
+        />
+      </g>
     </svg>
   );
 }
@@ -177,7 +380,7 @@ export function KinooRefreshLoader({
       initial={{opacity: 0, scale: 0.94}}
       animate={{opacity: 1, scale: 1}}
       transition={{duration: 0.5, ease: [0.16, 1, 0.3, 1]}}
-      className="relative flex items-center justify-center select-none drop-shadow-[0_10px_36px_rgba(229,9,20,0.36)]"
+      className="relative flex items-center justify-center select-none drop-shadow-[0_14px_42px_rgba(229,9,20,0.42)]"
     >
       <KalifixWordmark className={className} />
     </motion.div>
@@ -192,7 +395,7 @@ export function KinooCardMark({className = ''}: {className?: string}) {
       aria-hidden="true"
       className={`pointer-events-none absolute inset-x-0 top-0 z-10 select-none ${className}`}
     >
-      <KalifixWordmark className="absolute right-2 top-2 h-[18px] sm:h-[22px] w-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" />
+      <KalifixMonogram className="absolute left-2 top-2 h-[24px] sm:h-[28px] w-auto drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)]" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {fetchTmdbTrending, searchTmdbCatalog} from '../lib/tmdbClient';
 import {CARD_RESIZE_VARIANTS, CardResizeShell} from './CardResizeShell';
 import {CINEMA_EASE, FadeUpReveal, VIEWPORT_ONCE} from './CinemaMotion';
 import {CountryFlag} from './CountryFlag';
+import {KinooMonogram} from './KinooWordmark';
 import {PersonalizedTitleArtwork} from './PersonalizedTitleArtwork';
 import {PWAInstallButton} from './PWAInstallControls';
 
@@ -285,6 +286,7 @@ function TrendingPosterCard({
     <button
       type="button"
       onClick={() => onSelect(item)}
+      aria-label={item.title}
       className={`group relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C63] rounded-2xl active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer hover:z-10 ${
         showRank
           ? isDoubleDigit
@@ -333,36 +335,23 @@ function TrendingPosterCard({
         </svg>
       )}
 
-      {/* Rounded obsidian-glass poster frame matching the peeking-dragon shelf design */}
+      {/* Clean borderless squircle poster matching reference photo */}
       <div className="relative z-10 aspect-[2/3] w-full">
         <div className="relative h-full w-full transform-gpu [backface-visibility:hidden] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover:-translate-y-2.5 sm:group-hover:scale-[1.04] group-active:scale-[0.99]">
-          <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#131015] p-[2px] shadow-[0_18px_38px_rgba(0,0,0,0.72)] ring-1 ring-inset ring-white/[0.18] transition-all duration-300 group-hover:ring-[#FF5C63]/75 group-hover:shadow-[0_22px_48px_rgba(229,9,20,0.28)]">
-            <div className="relative h-full w-full overflow-hidden rounded-[14px] bg-[#0E0E12]">
-              <PersonalizedTitleArtwork
-                item={item}
-                sizes="(max-width: 639px) 140px, (max-width: 1023px) 192px, 206px"
-                imageClassName="h-full w-full object-cover object-center transform-gpu will-change-transform [backface-visibility:hidden]"
-                fallback={
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#141418] p-4 text-center">
-                    <Film className="h-7 w-7 text-white/45" />
-                    <span className="font-display text-sm font-bold text-white">{item.title}</span>
-                  </div>
-                }
-              />
-
-              {/* Subtle specular glass rim & bottom title strip */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/92 via-black/48 to-transparent"
-              />
-              <div className="absolute inset-x-2 bottom-2 z-10">
-                <div className="liquid-glass-nav flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-white transition-transform duration-200 group-hover:scale-[1.02]">
-                  <p className="truncate font-display text-[12px] font-semibold leading-none tracking-tight">
-                    {item.title}
-                  </p>
+          <div className="relative h-full w-full overflow-hidden rounded-[20px] sm:rounded-[22px] bg-[#0E0E12] shadow-[0_18px_42px_rgba(0,0,0,0.78)]">
+            <PersonalizedTitleArtwork
+              item={item}
+              sizes="(max-width: 639px) 140px, (max-width: 1023px) 192px, 206px"
+              imageClassName="h-full w-full object-cover object-center transform-gpu will-change-transform [backface-visibility:hidden]"
+              fallback={
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#141418] p-4 text-center">
+                  <Film className="h-7 w-7 text-white/45" />
+                  <span className="font-display text-sm font-bold text-white">{item.title}</span>
                 </div>
-              </div>
-            </div>
+              }
+            />
+
+            <KinooMonogram className="pointer-events-none absolute left-3 top-3 z-10 h-[28px] sm:h-[34px] w-auto drop-shadow-[0_3px_8px_rgba(0,0,0,0.92)]" />
           </div>
         </div>
       </div>
@@ -603,68 +592,66 @@ export function LowerSections({
     LANGUAGE_OPTIONS.find((opt) => opt.code === language)?.label ?? 'Português';
 
   return (
-    <div className="relative z-20 -mt-10 sm:-mt-14 w-full px-2 sm:px-5 md:px-7 bg-transparent text-white pb-20">
-      <div className="relative mx-auto w-full max-w-[1440px]">
-        {/* Main Rounded Dark-Obsidian Surface — dragon claws physically overhang this top edge */}
-        <div className="relative overflow-hidden rounded-t-[30px] rounded-b-[28px] sm:rounded-t-[44px] sm:rounded-b-[40px] bg-[#0B0B10] border border-white/[0.12] border-t-white/[0.2] shadow-[0_-22px_70px_rgba(0,0,0,0.82),0_26px_90px_rgba(0,0,0,0.88)]">
-          {/* Subtle ambient crimson glow washes inside the dark shelf */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -top-24 right-[14%] h-[340px] w-[520px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.16)_0%,transparent_72%)] blur-3xl" />
-            <div className="absolute top-[42%] -left-40 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.12)_0%,transparent_70%)] blur-3xl" />
-            <div className="absolute bottom-[8%] right-[-8%] h-[420px] w-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.13)_0%,transparent_72%)] blur-3xl" />
-          </div>
+    <div className="relative z-10 w-full bg-[#050507] text-white pt-10 sm:pt-14 pb-20 overflow-x-clip">
+      {/* Soft ambient crimson glow pools behind floating Liquid Glass sections */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-16 right-[12%] h-[360px] w-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.16)_0%,transparent_72%)] blur-3xl" />
+        <div className="absolute top-[38%] -left-36 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.13)_0%,transparent_70%)] blur-3xl" />
+        <div className="absolute top-[64%] right-[-6%] h-[420px] w-[540px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.14)_0%,transparent_72%)] blur-3xl" />
+        <div className="absolute bottom-[4%] left-[18%] h-[340px] w-[480px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,40,52,0.10)_0%,transparent_72%)] blur-3xl" />
+      </div>
 
-          <div className="relative z-10 px-4 pt-12 pb-14 sm:px-8 sm:pt-16 sm:pb-16 md:px-11 md:pt-20">
-            {/* 1. "EM ALTA" Shelf Header (echoes image_00c14471.png's NEWEST left + < > circles right) */}
-            <section id="kinoo-trending" className="scroll-mt-10">
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
-                  <h2 className="font-condensed text-[clamp(2.35rem,4.4vw,3.65rem)] font-extrabold leading-[0.9] tracking-[-0.02em] text-[#F7F5F2] uppercase">
-                    {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
-                  </h2>
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-7 md:px-10">
+        {/* 1. "EM ALTA" Shelf Header */}
+        <section id="kinoo-trending" className="scroll-mt-10">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+              <h2 className="font-condensed text-[clamp(2.35rem,4.4vw,3.65rem)] font-extrabold leading-[0.9] tracking-[-0.02em] text-[#F7F5F2] uppercase">
+                {isSearching ? landing.searchResultsTitle : landing.trendingTitle}
+              </h2>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pb-0.5">
-                    {!isSearching && (
-                      <div
-                        role="tablist"
-                        aria-label={landing.trendingTitle}
-                        className="liquid-glass-nav inline-flex items-center gap-0.5 rounded-full p-1"
-                      >
-                        {(['all', 'movie', 'tv'] as const).map((filterKey) => {
-                          const active = mediaFilter === filterKey;
-                          return (
-                            <button
-                              key={filterKey}
-                              type="button"
-                              role="tab"
-                              aria-selected={active}
-                              onClick={() => {
-                                if (filterKey !== mediaFilter) {
-                                  setIsTrendingLoading(true);
-                                  setMediaFilter(filterKey);
-                                }
-                              }}
-                              className={`relative min-h-[34px] rounded-full px-4 py-1 text-xs transition-colors duration-200 cursor-pointer whitespace-nowrap ${
-                                active
-                                  ? 'font-semibold text-white'
-                                  : 'font-medium text-white/60 hover:text-white/95'
-                              }`}
-                            >
-                              {active && (
-                                <motion.span
-                                  layoutId="landing-trending-glass-pill"
-                                  transition={{type: 'spring', stiffness: 420, damping: 34}}
-                                  className="liquid-glass-btn-primary pointer-events-none absolute inset-0 rounded-full"
-                                />
-                              )}
-                              <span className="relative z-10">
-                                {landing.trendingFilters[filterKey]}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+              <div className="flex flex-wrap items-center gap-2 pb-0.5">
+                {!isSearching && (
+                  <div
+                    role="tablist"
+                    aria-label={landing.trendingTitle}
+                    className="inline-flex items-center gap-2"
+                  >
+                    {(['all', 'movie', 'tv'] as const).map((filterKey) => {
+                      const active = mediaFilter === filterKey;
+                      return (
+                        <button
+                          key={filterKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            if (filterKey !== mediaFilter) {
+                              setIsTrendingLoading(true);
+                              setMediaFilter(filterKey);
+                            }
+                          }}
+                          className={`relative inline-flex min-h-[38px] items-center justify-center rounded-full px-4 text-xs transition-[transform,color,border-color] duration-200 hover:scale-[1.03] active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'font-semibold text-white'
+                              : 'liquid-glass-nav font-medium text-white/75 hover:text-white hover:border-white/35'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="landing-trending-glass-pill"
+                              transition={{type: 'spring', stiffness: 420, damping: 34}}
+                              className="liquid-glass-btn-primary pointer-events-none absolute inset-0 rounded-full"
+                            />
+                          )}
+                          <span className="relative z-10">
+                            {landing.trendingFilters[filterKey]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                     <div className="relative w-full sm:w-[228px]">
                       <Search
@@ -706,17 +693,17 @@ export function LowerSections({
                   </div>
                 </div>
 
-                {/* Two signature circular crimson Liquid Glass arrow buttons (< >) */}
+                {/* Two clear crystal Liquid Glass arrow buttons (< >) */}
                 <div className="flex items-center gap-2.5 self-start lg:self-end shrink-0">
                   <button
                     type="button"
                     onClick={() => scrollRail('left')}
                     disabled={!canScrollLeft || isLoadingRail || displayedItems.length === 0}
                     aria-label={landing.scrollLeftAria}
-                    className={`liquid-glass-btn-primary inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-white transition-[transform,opacity] duration-200 ${
+                    className={`liquid-glass-nav inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-white transition-[transform,opacity,border-color] duration-200 ${
                       !canScrollLeft || isLoadingRail || displayedItems.length === 0
                         ? 'opacity-40 cursor-not-allowed'
-                        : 'hover:scale-105 active:scale-95 cursor-pointer'
+                        : 'hover:scale-105 hover:border-white/45 active:scale-95 cursor-pointer'
                     }`}
                   >
                     <ChevronLeft className="h-5 w-5" strokeWidth={2.4} />
@@ -726,10 +713,10 @@ export function LowerSections({
                     onClick={() => scrollRail('right')}
                     disabled={!canScrollRight || isLoadingRail || displayedItems.length === 0}
                     aria-label={landing.scrollRightAria}
-                    className={`liquid-glass-btn-primary inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-white transition-[transform,opacity] duration-200 ${
+                    className={`liquid-glass-nav inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full text-white transition-[transform,opacity,border-color] duration-200 ${
                       !canScrollRight || isLoadingRail || displayedItems.length === 0
                         ? 'opacity-40 cursor-not-allowed'
-                        : 'hover:scale-105 active:scale-95 cursor-pointer'
+                        : 'hover:scale-105 hover:border-white/45 active:scale-95 cursor-pointer'
                     }`}
                   >
                     <ChevronRight className="h-5 w-5" strokeWidth={2.4} />
@@ -1167,8 +1154,6 @@ export function LowerSections({
               <p className="mt-6 text-xs font-medium text-white/65">{landing.footerCountry}</p>
               <p className="mt-2 text-xs text-white/45">{landing.footerNote}</p>
             </motion.footer>
-          </div>
-        </div>
       </div>
     </div>
   );

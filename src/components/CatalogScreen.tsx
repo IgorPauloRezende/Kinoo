@@ -357,7 +357,7 @@ export function LandscapeTitleCard({
         ref={cardBoxRef}
         onMouseEnter={handleCardMouseEnter}
         onMouseLeave={scheduleClose}
-        className="relative aspect-[2/3] w-full overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#141414] ring-1 ring-inset ring-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100 sm:group-hover/card:ring-white/35"
+        className="relative aspect-[2/3] w-full overflow-hidden rounded-[20px] sm:rounded-[22px] bg-[#141414] shadow-[0_14px_34px_rgba(0,0,0,0.58)] transition-[box-shadow,transform] duration-300 ease-out active:scale-[0.985] sm:active:scale-100"
       >
         <button
           type="button"
@@ -376,18 +376,23 @@ export function LandscapeTitleCard({
         <h3 className="sr-only">{item.title}</h3>
 
         {showProgress && remainingLabel && (
-          <span className="pointer-events-none absolute left-2 top-2 z-20 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-white/95 backdrop-blur-sm tabular-nums">
+          <span className="liquid-glass-nav pointer-events-none absolute left-2.5 top-2.5 z-20 rounded-full px-2.5 py-1 text-[10px] font-semibold leading-none tracking-tight text-white/95 tabular-nums">
             {remainingLabel}
           </span>
         )}
 
         {showProgress && (
-          <progress
-            value={normalizedProgress}
-            max={100}
-            aria-label={`${item.title} (${progress}%)`}
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 block h-1 w-full appearance-none overflow-hidden bg-white/20 [&::-webkit-progress-bar]:bg-white/20 [&::-webkit-progress-value]:bg-[#E50914] [&::-moz-progress-bar]:bg-[#E50914]"
-          />
+          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-20 h-[4px] overflow-hidden rounded-full bg-white/30 backdrop-blur-sm">
+            <div
+              role="progressbar"
+              aria-label={`${item.title} (${progress}%)`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={normalizedProgress}
+              style={{width: `${normalizedProgress}%`}}
+              className="h-full rounded-full bg-[linear-gradient(90deg,#C80812_0%,#E50914_65%,#FF5C63_100%)] shadow-[0_0_8px_rgba(229,9,20,0.85)]"
+            />
+          </div>
         )}
       </div>
 
@@ -698,7 +703,7 @@ function CatalogRankedCard({
       </svg>
 
       {/* Poster card sits ABOVE (z-10) so the right side of the numeral tucks cleanly behind it */}
-      <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#141414] ring-1 ring-inset ring-white/[0.08] shadow-[-12px_10px_30px_rgba(0,0,0,0.88)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.03] sm:group-hover/card:ring-white/35 sm:group-hover/card:shadow-[-16px_14px_40px_rgba(0,0,0,0.92)]">
+      <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-[20px] sm:rounded-[22px] bg-[#141414] shadow-[-12px_10px_30px_rgba(0,0,0,0.82)] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:group-hover/card:scale-[1.03] sm:group-hover/card:shadow-[-16px_14px_40px_rgba(0,0,0,0.9)]">
         <PersonalizedTitleArtwork
           item={item}
           sizes="(max-width: 639px) 136px, 200px"
@@ -2021,7 +2026,7 @@ export function CatalogScreen({
               }}
               aria-label={copy.searchOpenAria}
               aria-expanded={searchOpen}
-              className="liquid-glass-icon-btn flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+              className="liquid-glass-nav flex md:hidden h-11 w-11 items-center justify-center rounded-full text-white/90 hover:text-white hover:border-white/35 active:scale-95 transition-[transform,color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
               <Search className="h-[19px] w-[19px]" strokeWidth={2} />
             </button>
@@ -2036,8 +2041,8 @@ export function CatalogScreen({
                 transition={{
                   width: {duration: 0.42, ease: [0.22, 1, 0.36, 1]},
                 }}
-                className={`flex h-10 items-center rounded-full ${
-                  searchOpen ? 'liquid-glass-nav' : 'liquid-glass-icon-btn bg-transparent'
+                className={`liquid-glass-nav flex h-10 items-center rounded-full transition-[border-color] duration-200 ${
+                  searchOpen ? 'border-white/45' : 'hover:border-white/35'
                 }`}
               >
                 <button
@@ -2111,10 +2116,10 @@ export function CatalogScreen({
                 aria-label={copy.categoriesAria}
                 aria-expanded={categoriesOpen}
                 data-active={categoriesOpen || activeGenre !== 'all' ? 'true' : undefined}
-                className={`liquid-glass-icon-btn relative flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
+                className={`liquid-glass-nav relative flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-full transition-[transform,color,border-color] duration-200 hover:scale-[1.03] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer ${
                   categoriesOpen || activeGenre !== 'all'
-                    ? 'text-white'
-                    : 'text-white/85 hover:text-white'
+                    ? 'border-white/45 text-white'
+                    : 'text-white/90 hover:text-white hover:border-white/35'
                 }`}
               >
                 <LayoutGrid className="h-[19px] w-[19px]" strokeWidth={2} />
