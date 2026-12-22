@@ -11,11 +11,25 @@ export interface AdaptiveThemePalette {
   headerGlass: string;
   /** Subtle border tint harmonizing with the active title */
   borderTint: string;
-  /** Rich bottom under-glow shadow color reinforcing the top adaptive hue */
+  /** Rich bottom under-glow shadow color reinforcing the active cover bottom */
   bottomShadow: string;
   /** Soft bottom highlight glow hugging the lower edge of curved/framed heroes */
   bottomRim: string;
+  /** Spatial Ambilight zone glows sampled directly from each region of the cover */
+  topLeftGlow: string;
+  topRightGlow: string;
+  bottomLeftShadow: string;
+  bottomCenterShadow: string;
+  bottomRightShadow: string;
 }
+
+const API_BASE = (
+  import.meta.env?.VITE_API_BASE_URL ||
+  import.meta.env?.VITE_TMDB_PROXY_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -60,45 +74,50 @@ function hslToRgba(h: number, s: number, l: number, alpha: number): string {
 }
 
 export function buildAdaptiveThemeFromHsl(hue: number, saturation: number): AdaptiveThemePalette {
-  // Normalize dull olive/khaki tones subtly toward warm amber or forest emerald for cleaner cinema mood
-  let h = ((hue % 360) + 360) % 360;
-  if (h >= 62 && h <= 88) {
-    h = h < 75 ? 36 : 142;
-  }
+  const h = ((hue % 360) + 360) % 360;
+  // Preserve neutral charcoal/slate when source saturation is low instead of inflating into muddy brown
+  const satScale = clamp(saturation, 8, 86);
+  const baseSat = clamp(satScale * 0.62, 8, 56);
+  const topSat = clamp(satScale * 0.86, 12, 74);
+  const glowSat = clamp(satScale * 0.96, 14, 82);
+  const lowerSat = clamp(satScale * 0.72, 10, 64);
 
-  const baseSat = clamp(saturation * 0.68, 34, 62);
-  const topSat = clamp(saturation * 0.88, 42, 74);
-  const glowSat = clamp(saturation * 0.96, 48, 84);
-  const lowerSat = clamp(saturation * 0.74, 38, 66);
+  const shadowColor = hslToRgba(h, clamp(glowSat + 6, 16, 88), 42, 0.56);
+  const topGlowColor = hslToRgba(h, topSat, 28, 0.42);
 
   return {
-    base: hslToCss(h, baseSat, 10),
-    top: hslToCss(h, topSat, 18),
-    glow: hslToCss(h, glowSat, 27),
-    lowerGlow: hslToCss(h, lowerSat, 16),
-    headerGlass: hslToRgba(h, topSat * 0.8, 12, 0.84),
+    base: hslToCss(h, baseSat, 9),
+    top: hslToCss(h, topSat, 17),
+    glow: hslToCss(h, glowSat, 25),
+    lowerGlow: hslToCss(h, lowerSat, 15),
+    headerGlass: hslToRgba(h, topSat * 0.75, 11, 0.84),
     borderTint: hslToRgba(h, glowSat, 62, 0.22),
-    bottomShadow: hslToRgba(h, clamp(glowSat + 10, 58, 96), 44, 0.62),
-    bottomRim: hslToRgba(h, clamp(glowSat + 12, 64, 98), 58, 0.36),
+    bottomShadow: shadowColor,
+    bottomRim: hslToRgba(h, clamp(glowSat + 8, 18, 92), 56, 0.34),
+    topLeftGlow: topGlowColor,
+    topRightGlow: topGlowColor,
+    bottomLeftShadow: shadowColor,
+    bottomCenterShadow: shadowColor,
+    bottomRightShadow: shadowColor,
   };
 }
 
-/** Rich Netflix crimson default palette used while sampling or for monochrome titles */
-export const DEFAULT_ADAPTIVE_THEME: AdaptiveThemePalette = buildAdaptiveThemeFromHsl(353, 74);
+/** Neutral obsidian-slate default palette used only while loading or for pure B&W covers */
+export const DEFAULT_ADAPTIVE_THEME: AdaptiveThemePalette = buildAdaptiveThemeFromHsl(220, 14);
 
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+function rgbToHslChroma(r: number, g: number, b: number): [number, number, number, number] {
   const rn = r / 255;
   const gn = g / 255;
   const bn = b / 255;
   const max = Math.max(rn, gn, bn);
   const min = Math.min(rn, gn, bn);
   const l = (max + min) / 2;
+  const d = max - min;
 
-  if (max === min) {
-    return [0, 0, l * 100];
+  if (d === 0) {
+    return [0, 0, l * 100, 0];
   }
 
-  const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
   let h = 0;
   if (max === rn) {
@@ -110,7 +129,7 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   }
   h *= 60;
 
-  return [h, s * 100, l * 100];
+  return [h, s * 100, l * 100, d * 100];
 }
 
 const paletteCache = new Map<string, AdaptiveThemePalette>();
@@ -119,6 +138,217 @@ const paletteInFlight = new Map<string, Promise<AdaptiveThemePalette>>();
 export function getCachedAdaptiveTheme(imageUrl: string | undefined): AdaptiveThemePalette | null {
   if (!imageUrl) return null;
   return paletteCache.get(imageUrl) ?? null;
+}
+
+function toCompactTmdbSampleUrl(imageUrl: string): string {
+  if (!imageUrl.startsWith('https://image.tmdb.org/t/p/')) return imageUrl;
+  return imageUrl.replace(
+    /^https:\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\//,
+    'https://image.tmdb.org/t/p/w300/',
+  );
+}
+
+function buildSampleCandidateUrls(imageUrl: string): string[] {
+  const sampleUrl = toCompactTmdbSampleUrl(imageUrl);
+  const isTmdb = sampleUrl.startsWith('https://image.tmdb.org/');
+  if (!isTmdb) {
+    return [sampleUrl];
+  }
+
+  const encoded = encodeURIComponent(sampleUrl);
+  const corsCdnProxy = `https://wsrv.nl/?url=${encoded}&w=64&output=jpg`;
+  const isKnownStaticHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.endsWith('.github.io') || window.location.protocol === 'file:');
+
+  const candidates: string[] = [];
+
+  if (API_BASE) {
+    candidates.push(`${API_BASE}/api/tmdb/image-proxy?url=${encoded}`);
+  } else if (!isKnownStaticHost) {
+    candidates.push(`/api/tmdb/image-proxy?url=${encoded}`);
+  }
+
+  candidates.push(corsCdnProxy);
+  return candidates;
+}
+
+async function loadImagePixels(
+  src: string,
+  sampleW: number,
+  sampleH: number,
+): Promise<Uint8ClampedArray | null> {
+  const img = new Image();
+  img.decoding = 'async';
+  if (!src.startsWith('/')) {
+    img.crossOrigin = 'anonymous';
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      img.onload = null;
+      img.onerror = null;
+      reject(new Error('Image load timeout'));
+    }, 5500);
+
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error('Image load failed'));
+    };
+    img.src = src;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = sampleW;
+  canvas.height = sampleH;
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (!ctx) return null;
+
+  ctx.drawImage(img, 0, 0, sampleW, sampleH);
+  return ctx.getImageData(0, 0, sampleW, sampleH).data;
+}
+
+interface ColorSample {
+  h: number;
+  s: number;
+  l: number;
+}
+
+function findFocalAccent(data: Uint8ClampedArray, w: number, hPx: number): ColorSample {
+  const BIN_COUNT = 36;
+  const bins = new Float64Array(BIN_COUNT);
+  const cos = new Float64Array(BIN_COUNT);
+  const sin = new Float64Array(BIN_COUNT);
+  const satSum = new Float64Array(BIN_COUNT);
+  let totalW = 0;
+
+  for (let y = 0; y < hPx; y++) {
+    const ny = y / Math.max(1, hPx - 1);
+    for (let x = 0; x < w; x++) {
+      const nx = x / Math.max(1, w - 1);
+      const idx = (y * w + x) * 4;
+      if (data[idx + 3] < 128) continue;
+
+      const [h, s, l, chroma] = rgbToHslChroma(data[idx], data[idx + 1], data[idx + 2]);
+      // Reject low-chroma concrete/grey shadows so neutral stone never becomes muddy brown
+      if (chroma < 13 || l < 6 || l > 92) continue;
+
+      const isCenter = nx >= 0.24 && nx <= 0.76 && ny >= 0.14 && ny <= 0.78;
+      // Suppress human portrait skin tones while preserving high-chroma costumes (e.g. Spider-Man red)
+      const isLikelySkin =
+        isCenter && (h >= 346 || h <= 28) && chroma < 46 && s < 68 && l >= 26 && l <= 80;
+
+      const chromaScore = Math.pow(chroma / 100, 1.65);
+      const valBalance = 0.45 + 0.55 * (1 - Math.abs(l - 46) / 56);
+      const weight = chromaScore * valBalance * (isLikelySkin ? 0.18 : 1.0);
+
+      const bin = Math.floor((((h % 360) + 360) % 360) / 10) % BIN_COUNT;
+      const rad = (h * Math.PI) / 180;
+      bins[bin] += weight;
+      cos[bin] += Math.cos(rad) * weight;
+      sin[bin] += Math.sin(rad) * weight;
+      satSum[bin] += s * weight;
+      totalW += weight;
+    }
+  }
+
+  if (totalW < 0.04) {
+    return {h: 220, s: 14, l: 42};
+  }
+
+  let best = 0;
+  let bestScore = -1;
+  for (let i = 0; i < BIN_COUNT; i++) {
+    const p1 = (i - 1 + BIN_COUNT) % BIN_COUNT;
+    const n1 = (i + 1) % BIN_COUNT;
+    const sc = bins[i] + (bins[p1] + bins[n1]) * 0.55;
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = i;
+    }
+  }
+
+  const p = (best - 1 + BIN_COUNT) % BIN_COUNT;
+  const n = (best + 1) % BIN_COUNT;
+  const cw = bins[best] + bins[p] * 0.6 + bins[n] * 0.6;
+  if (cw <= 0) {
+    return {h: 220, s: 14, l: 42};
+  }
+
+  const avgH =
+    ((Math.atan2(sin[best] + sin[p] * 0.6 + sin[n] * 0.6, cos[best] + cos[p] * 0.6 + cos[n] * 0.6) *
+      180) /
+      Math.PI +
+      360) %
+    360;
+  const avgS = (satSum[best] + satSum[p] * 0.6 + satSum[n] * 0.6) / cw;
+
+  return {h: avgH, s: clamp(avgS, 14, 86), l: 44};
+}
+
+function sampleEdgeZone(
+  data: Uint8ClampedArray,
+  w: number,
+  hPx: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  focal: ColorSample,
+): ColorSample {
+  let rs = 0;
+  let gs = 0;
+  let bs = 0;
+  let ws = 0;
+
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = (y * w + x) * 4;
+      if (data[idx + 3] < 128) continue;
+
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const [, , l, chroma] = rgbToHslChroma(r, g, b);
+
+      const lFactor = l < 6 ? 0.12 : l > 92 ? 0.3 : 1.0;
+      const cFactor = 0.2 + Math.pow(chroma / 100, 1.45) * 4.0;
+      const weight = lFactor * cFactor;
+
+      rs += r * weight;
+      gs += g * weight;
+      bs += b * weight;
+      ws += weight;
+    }
+  }
+
+  if (ws <= 0) {
+    return focal;
+  }
+
+  const r = Math.round(rs / ws);
+  const g = Math.round(gs / ws);
+  const b = Math.round(bs / ws);
+  const [h, s, l, chroma] = rgbToHslChroma(r, g, b);
+
+  // Neutral grey/concrete edges defer gently to the poster's true hero focal color instead of turning brown
+  if (chroma < 12) {
+    return {
+      h: focal.h,
+      s: clamp(focal.s * 0.65, 14, 62),
+      l: 42,
+    };
+  }
+
+  return {
+    h,
+    s: clamp(s * 1.15, Math.min(s, 22), 78),
+    l: clamp(Math.max(l, 40), 40, 54),
+  };
 }
 
 export async function extractAdaptiveTheme(imageUrl: string): Promise<AdaptiveThemePalette> {
@@ -134,97 +364,94 @@ export async function extractAdaptiveTheme(imageUrl: string): Promise<AdaptiveTh
 
   const task = (async (): Promise<AdaptiveThemePalette> => {
     try {
-      const proxySrc = imageUrl.startsWith('https://image.tmdb.org/')
-        ? `/api/tmdb/image-proxy?url=${encodeURIComponent(imageUrl)}`
-        : imageUrl;
+      const sampleW = 48;
+      const sampleH = 27;
+      const candidates = buildSampleCandidateUrls(imageUrl);
 
-      const img = new Image();
-      img.decoding = 'async';
-      if (!proxySrc.startsWith('/')) {
-        img.crossOrigin = 'anonymous';
-      }
-
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = proxySrc;
-      });
-
-      const sampleW = 36;
-      const sampleH = 20;
-      const canvas = document.createElement('canvas');
-      canvas.width = sampleW;
-      canvas.height = sampleH;
-      const ctx = canvas.getContext('2d', {willReadFrequently: true});
-      if (!ctx) return DEFAULT_ADAPTIVE_THEME;
-
-      ctx.drawImage(img, 0, 0, sampleW, sampleH);
-      const {data} = ctx.getImageData(0, 0, sampleW, sampleH);
-
-      const BIN_COUNT = 36;
-      const binWeights = new Float64Array(BIN_COUNT);
-      const binHueCos = new Float64Array(BIN_COUNT);
-      const binHueSin = new Float64Array(BIN_COUNT);
-      const binSatSum = new Float64Array(BIN_COUNT);
-      let totalChromaticWeight = 0;
-
-      for (let y = 0; y < sampleH; y++) {
-        // Slightly favor upper & focal 75% of the key-art frame
-        const rowBoost = y < sampleH * 0.78 ? 1.15 : 0.75;
-        for (let x = 0; x < sampleW; x++) {
-          const idx = (y * sampleW + x) * 4;
-          const a = data[idx + 3];
-          if (a < 128) continue;
-
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const [h, s, l] = rgbToHsl(r, g, b);
-
-          // Skip deep shadow blacks and white highlights
-          if (l < 8 || l > 90 || s < 14) continue;
-
-          const midtoneScore = 1 - Math.abs(l - 48) / 58;
-          const satScore = Math.pow(s / 100, 1.35);
-          const weight = rowBoost * (0.15 + satScore * 2.1) * Math.max(0.18, midtoneScore);
-
-          const bin = Math.floor((((h % 360) + 360) % 360) / 10) % BIN_COUNT;
-          const rad = (h * Math.PI) / 180;
-          binWeights[bin] += weight;
-          binHueCos[bin] += Math.cos(rad) * weight;
-          binHueSin[bin] += Math.sin(rad) * weight;
-          binSatSum[bin] += s * weight;
-          totalChromaticWeight += weight;
+      let data: Uint8ClampedArray | null = null;
+      for (const candidateSrc of candidates) {
+        try {
+          data = await loadImagePixels(candidateSrc, sampleW, sampleH);
+          if (data) break;
+        } catch {
+          // Try next CORS-safe candidate URL
         }
       }
 
-      let theme = DEFAULT_ADAPTIVE_THEME;
-      if (totalChromaticWeight > 0.5) {
-        let bestBin = 0;
-        let bestScore = -1;
-        for (let i = 0; i < BIN_COUNT; i++) {
-          // Include smooth neighbor contribution so split hues (e.g. orange-red) don't lose to noise
-          const prev = (i - 1 + BIN_COUNT) % BIN_COUNT;
-          const next = (i + 1) % BIN_COUNT;
-          const smoothScore = binWeights[i] + (binWeights[prev] + binWeights[next]) * 0.45;
-          if (smoothScore > bestScore) {
-            bestScore = smoothScore;
-            bestBin = i;
-          }
-        }
-
-        const prev = (bestBin - 1 + BIN_COUNT) % BIN_COUNT;
-        const next = (bestBin + 1) % BIN_COUNT;
-        const clusterWeight = binWeights[bestBin] + binWeights[prev] * 0.5 + binWeights[next] * 0.5;
-        if (clusterWeight > 0) {
-          const cosSum = binHueCos[bestBin] + binHueCos[prev] * 0.5 + binHueCos[next] * 0.5;
-          const sinSum = binHueSin[bestBin] + binHueSin[prev] * 0.5 + binHueSin[next] * 0.5;
-          const avgHue = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
-          const avgSat =
-            (binSatSum[bestBin] + binSatSum[prev] * 0.5 + binSatSum[next] * 0.5) / clusterWeight;
-          theme = buildAdaptiveThemeFromHsl(avgHue, clamp(avgSat * 1.05, 36, 86));
-        }
+      if (!data) {
+        return DEFAULT_ADAPTIVE_THEME;
       }
+
+      const focal = findFocalAccent(data, sampleW, sampleH);
+      const topLeft = sampleEdgeZone(
+        data,
+        sampleW,
+        sampleH,
+        0,
+        Math.floor(sampleW * 0.5),
+        0,
+        Math.floor(sampleH * 0.3),
+        focal,
+      );
+      const topRight = sampleEdgeZone(
+        data,
+        sampleW,
+        sampleH,
+        Math.floor(sampleW * 0.5),
+        sampleW,
+        0,
+        Math.floor(sampleH * 0.3),
+        focal,
+      );
+      const bottomLeft = sampleEdgeZone(
+        data,
+        sampleW,
+        sampleH,
+        0,
+        Math.floor(sampleW * 0.38),
+        Math.floor(sampleH * 0.66),
+        sampleH,
+        focal,
+      );
+      const bottomCenter = sampleEdgeZone(
+        data,
+        sampleW,
+        sampleH,
+        Math.floor(sampleW * 0.31),
+        Math.floor(sampleW * 0.69),
+        Math.floor(sampleH * 0.66),
+        sampleH,
+        focal,
+      );
+      const bottomRight = sampleEdgeZone(
+        data,
+        sampleW,
+        sampleH,
+        Math.floor(sampleW * 0.62),
+        sampleW,
+        Math.floor(sampleH * 0.66),
+        sampleH,
+        focal,
+      );
+
+      // Anchor global canvas colors to the dominant atmosphere (focal accent balanced with upper sky edges)
+      const baseTheme = buildAdaptiveThemeFromHsl(focal.h, focal.s);
+
+      const theme: AdaptiveThemePalette = {
+        ...baseTheme,
+        bottomShadow: hslToRgba(bottomCenter.h, bottomCenter.s, bottomCenter.l, 0.58),
+        bottomRim: hslToRgba(
+          bottomCenter.h,
+          clamp(bottomCenter.s + 8, 18, 86),
+          clamp(bottomCenter.l + 10, 48, 62),
+          0.36,
+        ),
+        topLeftGlow: hslToRgba(topLeft.h, clamp(topLeft.s, 14, 76), 28, 0.44),
+        topRightGlow: hslToRgba(topRight.h, clamp(topRight.s, 14, 76), 28, 0.44),
+        bottomLeftShadow: hslToRgba(bottomLeft.h, bottomLeft.s, bottomLeft.l, 0.58),
+        bottomCenterShadow: hslToRgba(bottomCenter.h, bottomCenter.s, bottomCenter.l, 0.62),
+        bottomRightShadow: hslToRgba(bottomRight.h, bottomRight.s, bottomRight.l, 0.58),
+      };
 
       if (paletteCache.size >= 80) {
         const oldestKey = paletteCache.keys().next().value;

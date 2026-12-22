@@ -249,6 +249,7 @@ async function startServer() {
       }
       const buffer = Buffer.from(await upstream.arrayBuffer());
       res.setHeader('Content-Type', contentType);
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
       res.send(buffer);
     } catch {

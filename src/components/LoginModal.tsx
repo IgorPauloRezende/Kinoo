@@ -803,7 +803,7 @@ export function LoginModal({
           initial={{opacity: 0}}
           animate={{opacity: 1}}
           exit={{opacity: 0}}
-          transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
+          transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black text-white"
         >
           {/* Full-screen Kalifix Crimson Lava Bubbles Backdrop */}
@@ -827,10 +827,10 @@ export function LoginModal({
           {/* Centered Liquid Glass Authentication Panel */}
           <main className="relative z-10 flex flex-1 items-start sm:items-center justify-center px-4 pb-8 pt-2 sm:px-6 sm:pb-10">
             <motion.div
-              initial={{opacity: 0, scale: 0.96, y: 16}}
-              animate={{opacity: 1, scale: 1, y: 0}}
-              exit={{opacity: 0, scale: 0.97, y: 10}}
-              transition={{duration: 0.3, ease: [0.16, 1, 0.3, 1]}}
+              initial={{opacity: 0, y: 10}}
+              animate={{opacity: 1, y: 0}}
+              exit={{opacity: 0, y: 6}}
+              transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
               className="liquid-glass-panel relative w-full max-w-[460px] overflow-hidden rounded-[28px] px-5 py-7 sm:px-10 sm:py-10 shadow-[0_32px_90px_rgba(0,0,0,0.82)]"
             >
               {/* Soft specular top edge shimmer */}

@@ -537,17 +537,21 @@ export function TitleDetailsPage({
         transition={{duration: 0.9, ease: CINEMA_EASE}}
         className="catalog-mask-hero-fade pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(62svh+180px)] min-h-[590px] max-h-[720px] sm:h-[calc(min(77vh,740px)+210px)] sm:min-h-[700px] sm:max-h-[950px] overflow-hidden"
       >
-        <motion.div
-          initial={false}
-          animate={{backgroundColor: adaptiveTheme.top}}
-          transition={{duration: 0.9, ease: CINEMA_EASE}}
-          className="catalog-mask-top-wash absolute inset-0"
+        <div
+          aria-hidden="true"
+          className="catalog-mask-top-wash pointer-events-none absolute inset-0 transition-opacity duration-700"
+          style={{
+            background: `
+              radial-gradient(ellipse 68% 78% at 20% 8%, ${adaptiveTheme.topLeftGlow} 0%, transparent 72%),
+              radial-gradient(ellipse 68% 78% at 80% 8%, ${adaptiveTheme.topRightGlow} 0%, transparent 72%)
+            `,
+          }}
         />
         <motion.div
           initial={false}
           animate={{backgroundColor: adaptiveTheme.glow}}
           transition={{duration: 0.9, ease: CINEMA_EASE}}
-          className="catalog-mask-hero-bloom absolute inset-0"
+          className="catalog-mask-hero-bloom absolute inset-0 opacity-65"
         />
       </motion.div>
 
@@ -564,12 +568,12 @@ export function TitleDetailsPage({
           maxSrcSetWidth={1280}
           alt=""
           wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
-          className="h-full w-full scale-110 object-cover object-center opacity-50 blur-[60px] saturate-150"
+          className="h-full w-full scale-110 object-cover object-center opacity-28 blur-[72px] saturate-110"
           fallback={
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
           }
         />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.22)_0%,rgba(0,0,0,0.38)_48%,rgba(0,0,0,0.72)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.30)_0%,rgba(0,0,0,0.56)_54%,rgba(0,0,0,0.88)_100%)]" />
       </div>
 
       {/* Shared Sticky Floating Glass Top Bar */}

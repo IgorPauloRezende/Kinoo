@@ -519,6 +519,9 @@ export default function App() {
     openSubscribe('email', trimmed, 'premium');
   };
 
+  const hasBlockingOverlay =
+    loginOpen || subscribeOpen || accountOpen || Boolean(playerItem && !playerIsPip);
+
   return (
     <MotionConfig reducedMotion="user">
       <div id="top" className="min-h-screen w-full overflow-x-clip bg-[#050507] text-white">
@@ -579,6 +582,12 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        <div
+          aria-hidden={hasBlockingOverlay || undefined}
+          className={
+            hasBlockingOverlay ? 'pause-bg-animations invisible pointer-events-none' : undefined
+          }
+        >
         {authLoading ? (
           <div className="min-h-dvh w-full bg-black" />
         ) : showCatalogScreen ? (
@@ -889,6 +898,7 @@ export default function App() {
             />
           </>
         )}
+        </div>
 
         <SubscribeModal
           open={subscribeOpen}

@@ -282,6 +282,7 @@ function TrendingPosterCard({
   const rimGradId = `kinoo-rank-rim-${uid}`;
   const bodyGradId = `kinoo-rank-body-${uid}`;
   const sheenGradId = `kinoo-rank-sheen-${uid}`;
+  const outerRimMaskId = `kinoo-rank-mask-${uid}`;
   const glowFilterId = `kinoo-rank-glow-${uid}`;
   const isDoubleDigit = item.rank >= 10;
 
@@ -318,8 +319,8 @@ function TrendingPosterCard({
             </linearGradient>
             <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-              <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.48" />
-              <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.20" />
+              <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.50" />
+              <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.24" />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.88" />
             </linearGradient>
             <linearGradient id={sheenGradId} x1="0" y1="0" x2="116" y2="150" gradientUnits="userSpaceOnUse">
@@ -328,6 +329,30 @@ function TrendingPosterCard({
               <stop offset="62%" stopColor="#FFFFFF" stopOpacity="0" />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.14" />
             </linearGradient>
+            <mask
+              id={outerRimMaskId}
+              maskUnits="userSpaceOnUse"
+              x="-40"
+              y="-40"
+              width="280"
+              height="240"
+            >
+              <rect x="-40" y="-40" width="280" height="240" fill="white" />
+              <text
+                x={isDoubleDigit ? 90 : 54}
+                y="138"
+                textAnchor="middle"
+                fill="black"
+                style={{
+                  fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                  fontWeight: 800,
+                  fontSize: isDoubleDigit ? '156px' : '178px',
+                  letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
+                }}
+              >
+                {item.rank}
+              </text>
+            </mask>
             <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
               <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.68" />
             </filter>
@@ -338,16 +363,30 @@ function TrendingPosterCard({
               x={isDoubleDigit ? 90 : 54}
               y="138"
               textAnchor="middle"
-              fill={`url(#${bodyGradId})`}
+              fill="none"
               stroke={`url(#${rimGradId})`}
-              strokeWidth="4.4"
+              strokeWidth="4.8"
               strokeLinejoin="round"
+              mask={`url(#${outerRimMaskId})`}
               style={{
                 fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-                fontWeight: 900,
+                fontWeight: 800,
                 fontSize: isDoubleDigit ? '156px' : '178px',
                 letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
-                paintOrder: 'stroke fill',
+              }}
+            >
+              {item.rank}
+            </text>
+            <text
+              x={isDoubleDigit ? 90 : 54}
+              y="138"
+              textAnchor="middle"
+              fill={`url(#${bodyGradId})`}
+              style={{
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontWeight: 800,
+                fontSize: isDoubleDigit ? '156px' : '178px',
+                letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
               }}
             >
               {item.rank}
@@ -357,12 +396,9 @@ function TrendingPosterCard({
               y="138"
               textAnchor="middle"
               fill={`url(#${sheenGradId})`}
-              stroke="rgba(255,255,255,0.42)"
-              strokeWidth="1.15"
-              strokeLinejoin="round"
               style={{
                 fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-                fontWeight: 900,
+                fontWeight: 800,
                 fontSize: isDoubleDigit ? '156px' : '178px',
                 letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
               }}

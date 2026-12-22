@@ -655,6 +655,7 @@ function CatalogRankedCard({
   const rimGradId = `catalog-rank-rim-${uid}`;
   const bodyGradId = `catalog-rank-body-${uid}`;
   const sheenGradId = `catalog-rank-sheen-${uid}`;
+  const outerRimMaskId = `catalog-rank-mask-${uid}`;
   const glowFilterId = `catalog-rank-glow-${uid}`;
   const isDoubleDigit = rank >= 10;
 
@@ -688,8 +689,8 @@ function CatalogRankedCard({
           </linearGradient>
           <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-            <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.48" />
-            <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.20" />
+            <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.50" />
+            <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.88" />
           </linearGradient>
           <linearGradient id={sheenGradId} x1="0" y1="0" x2="116" y2="150" gradientUnits="userSpaceOnUse">
@@ -698,6 +699,28 @@ function CatalogRankedCard({
             <stop offset="62%" stopColor="#FFFFFF" stopOpacity="0" />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.14" />
           </linearGradient>
+          <mask
+            id={outerRimMaskId}
+            maskUnits="userSpaceOnUse"
+            x="-40"
+            y="-40"
+            width="280"
+            height="240"
+          >
+            <rect x="-40" y="-40" width="280" height="240" fill="white" />
+            <text
+              x={isDoubleDigit ? 90 : 54}
+              y="138"
+              textAnchor="middle"
+              fill="black"
+              fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+              fontWeight={800}
+              fontSize={isDoubleDigit ? 156 : 178}
+              letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+            >
+              {rank}
+            </text>
+          </mask>
           <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.68" />
           </filter>
@@ -708,13 +731,25 @@ function CatalogRankedCard({
             x={isDoubleDigit ? 90 : 54}
             y="138"
             textAnchor="middle"
-            fill={`url(#${bodyGradId})`}
+            fill="none"
             stroke={`url(#${rimGradId})`}
-            strokeWidth="4.4"
+            strokeWidth="4.8"
             strokeLinejoin="round"
-            paintOrder="stroke fill"
+            mask={`url(#${outerRimMaskId})`}
             fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
-            fontWeight={900}
+            fontWeight={800}
+            fontSize={isDoubleDigit ? 156 : 178}
+            letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+          >
+            {rank}
+          </text>
+          <text
+            x={isDoubleDigit ? 90 : 54}
+            y="138"
+            textAnchor="middle"
+            fill={`url(#${bodyGradId})`}
+            fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+            fontWeight={800}
             fontSize={isDoubleDigit ? 156 : 178}
             letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
           >
@@ -725,11 +760,8 @@ function CatalogRankedCard({
             y="138"
             textAnchor="middle"
             fill={`url(#${sheenGradId})`}
-            stroke="rgba(255,255,255,0.42)"
-            strokeWidth="1.15"
-            strokeLinejoin="round"
             fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
-            fontWeight={900}
+            fontWeight={800}
             fontSize={isDoubleDigit ? 156 : 178}
             letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
           >
@@ -1878,17 +1910,21 @@ export function CatalogScreen({
         transition={{duration: 0.9, ease: CINEMA_EASE}}
         className="catalog-mask-hero-fade pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(64svh+150px)] min-h-[560px] max-h-[690px] sm:h-[calc(min(76vh,760px)+185px)] sm:min-h-[680px] sm:max-h-[945px] overflow-hidden"
       >
-        <motion.div
-          initial={false}
-          animate={{backgroundColor: adaptiveTheme.top}}
-          transition={{duration: 0.9, ease: CINEMA_EASE}}
-          className="catalog-mask-top-wash absolute inset-0"
+        <div
+          aria-hidden="true"
+          className="catalog-mask-top-wash pointer-events-none absolute inset-0 transition-opacity duration-700"
+          style={{
+            background: `
+              radial-gradient(ellipse 68% 78% at 20% 8%, ${adaptiveTheme.topLeftGlow} 0%, transparent 72%),
+              radial-gradient(ellipse 68% 78% at 80% 8%, ${adaptiveTheme.topRightGlow} 0%, transparent 72%)
+            `,
+          }}
         />
         <motion.div
           initial={false}
           animate={{backgroundColor: adaptiveTheme.glow}}
           transition={{duration: 0.9, ease: CINEMA_EASE}}
-          className="catalog-mask-hero-bloom absolute inset-0"
+          className="catalog-mask-hero-bloom absolute inset-0 opacity-65"
         />
       </motion.div>
 
@@ -1921,7 +1957,7 @@ export function CatalogScreen({
                 maxSrcSetWidth={1280}
                 alt=""
                 wrapperClassName="pointer-events-none absolute inset-0 h-full w-full overflow-hidden"
-                className="h-full w-full scale-110 object-cover object-center opacity-50 blur-[60px] saturate-150"
+                className="h-full w-full scale-110 object-cover object-center opacity-28 blur-[72px] saturate-110"
                 fallback={
                   <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
                 }
@@ -1931,7 +1967,7 @@ export function CatalogScreen({
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#1a1a24_0%,#050507_70%)]" />
           )}
         </AnimatePresence>
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.22)_0%,rgba(0,0,0,0.38)_48%,rgba(0,0,0,0.72)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.30)_0%,rgba(0,0,0,0.56)_54%,rgba(0,0,0,0.88)_100%)]" />
       </div>
       <ScrollProgressHairline />
       {/* Sticky Floating Glass Top Bar */}
@@ -2512,9 +2548,13 @@ export function CatalogScreen({
               <div className="relative px-3 pt-[calc(4.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[82px] md:px-7 md:pt-[86px]">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-6 inset-x-[6%] z-0 h-28 rounded-full opacity-85 blur-3xl transition-colors duration-700"
+                  className="pointer-events-none absolute -bottom-7 inset-x-[4%] z-0 h-32 rounded-full opacity-90 blur-3xl transition-[background] duration-700"
                   style={{
-                    background: `radial-gradient(ellipse 85% 90% at 50% 45%, ${adaptiveTheme.bottomShadow} 0%, ${adaptiveTheme.bottomRim} 46%, transparent 78%)`,
+                    background: `
+                      radial-gradient(ellipse 44% 92% at 16% 45%, ${adaptiveTheme.bottomLeftShadow} 0%, transparent 76%),
+                      radial-gradient(ellipse 48% 96% at 50% 45%, ${adaptiveTheme.bottomCenterShadow} 0%, transparent 76%),
+                      radial-gradient(ellipse 44% 92% at 84% 45%, ${adaptiveTheme.bottomRightShadow} 0%, transparent 76%)
+                    `,
                   }}
                 />
                 <section
@@ -2543,7 +2583,13 @@ export function CatalogScreen({
                     }
                   }}
                   style={{
-                    boxShadow: `0 34px 92px -10px ${adaptiveTheme.bottomShadow}, 0 18px 48px -8px ${adaptiveTheme.bottomRim}, 0 24px 70px rgba(0, 0, 0, 0.88)`,
+                    boxShadow: `
+                      -20px 28px 80px -16px ${adaptiveTheme.bottomLeftShadow},
+                      0 34px 92px -12px ${adaptiveTheme.bottomCenterShadow},
+                      20px 28px 80px -16px ${adaptiveTheme.bottomRightShadow},
+                      0 16px 46px -8px ${adaptiveTheme.bottomRim},
+                      0 24px 70px rgba(0, 0, 0, 0.88)
+                    `,
                   }}
                   className="group/hero relative z-10 flex h-[64svh] min-h-[430px] max-h-[540px] sm:h-[76vh] sm:min-h-[520px] sm:max-h-[760px] w-full items-end overflow-hidden rounded-2xl sm:rounded-[26px] border border-white/[0.12] bg-[#0e0e10] pb-6 pt-8 sm:pb-11 sm:pt-10 transition-shadow duration-700"
                 >
