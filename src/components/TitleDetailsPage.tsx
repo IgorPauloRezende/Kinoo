@@ -1073,10 +1073,10 @@ export function TitleDetailsPage({
                     <button
                       type="button"
                       onClick={() => onPlayTrailer(item)}
-                      className="inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#6d6d6e]/75 px-5 sm:px-6 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-white backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition-[transform,background-color] duration-150 hover:bg-[#6d6d6e]/55 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
+                      className="liquid-glass-btn-slate inline-flex min-h-[46px] sm:min-h-[48px] items-center justify-center gap-2 rounded-md px-5 sm:px-6 py-2.5 text-[15px] sm:text-base font-bold tracking-tight text-white transition-[transform,box-shadow,background] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer whitespace-nowrap"
                     >
-                      <Clapperboard className="h-[18px] w-[18px] shrink-0" />
-                      <span>{dp.trailerTooltip}</span>
+                      <Clapperboard className="relative z-10 h-[18px] w-[18px] shrink-0" />
+                      <span className="relative z-10">{dp.trailerTooltip}</span>
                     </button>
                   )}
 

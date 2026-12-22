@@ -22,7 +22,7 @@ import {cn} from '../../lib/utils';
  * ─────────────────────────────────────────────────────────────── */
 
 const SLICES = 16;
-const CAMERA = 1.6;
+const CAMERA = 1.68;
 const MAX_WIDTH = 55;
 
 function arc(bend: number) {
@@ -43,13 +43,14 @@ function measure(
   );
   const radius = width * arc(bend);
   if (!(h > 0) || !(radius > 0)) {
-    return {columns: 2, sweep: 0, unit: 0, limit: 0};
+    return {columns: 4, sweep: 0, unit: 0, limit: 0};
   }
   const deg = (rad: number) => (rad * 180) / Math.PI;
   const unit = deg(h / radius);
   const pitch = (aspect + gap / 100) * unit;
   const limit = deg(bend) + (aspect * unit) / 2;
-  const columns = Math.min(60, Math.max(4, Math.ceil((2 * limit) / pitch) + 1));
+  // Add +2 offscreen columns so tile wrap-around always happens well behind the static edge fades
+  const columns = Math.min(60, Math.max(4, Math.ceil((2 * limit) / pitch) + 2));
   const round = (n: number) => +n.toFixed(4);
   const sweep = round((columns * pitch) / 2);
   return {
@@ -97,7 +98,8 @@ export function TiltedGridHero({
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const orbit = `tgh-o-${id}`;
   const tile = `tgh-t-${id}`;
-  const bend = (Math.min(76, Math.max(5, curve)) * Math.PI) / 180;
+  // Clamp max bend to avoid near-90deg grazing-plane flicker on the right/left cylinder edges
+  const bend = (Math.min(72, Math.max(5, curve)) * Math.PI) / 180;
 
   const [layout, setLayout] = React.useState<ReturnType<typeof measure> | null>(
     null,
@@ -128,10 +130,11 @@ export function TiltedGridHero({
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.src = src;
+      img.decode?.().catch(() => {});
     }
   }, [images]);
 
-  const {columns, sweep, unit, limit} =
+  const {columns, sweep, unit} =
     layout ?? measure(1200, 560, tileHeight, aspectRatio, gap, bend);
 
   const u = (n: number) =>
@@ -144,22 +147,16 @@ export function TiltedGridHero({
   const turn = (deg: number) =>
     `translateZ(${radius}) rotateY(${+deg.toFixed(4)}deg) translateZ(-${radius})`;
 
-  const rawHide = ((sweep - limit) / (2 * sweep || 1)) * 100;
-  const hide = +Math.min(18, Math.max(1.5, rawHide)).toFixed(4);
-  const fadeEnd = +Math.min(24, hide + 2.8).toFixed(4);
+  // Pure transform-only animation so Chromium never flattens preserve-3d (which occurs whenever opacity < 1)
   const css =
     `@keyframes ${orbit}{` +
-    `0%{transform:${turn(-sweep)};opacity:0}` +
-    `${hide}%{opacity:0}` +
-    `${fadeEnd}%{opacity:1}` +
-    `${100 - fadeEnd}%{opacity:1}` +
-    `${100 - hide}%{opacity:0}` +
-    `100%{transform:${turn(sweep)};opacity:0}}` +
+    `from{transform:${turn(-sweep)}}` +
+    `to{transform:${turn(sweep)}}}` +
     `@media(prefers-reduced-motion:reduce){.${tile}{animation-play-state:paused}}`;
 
   const share = aspectRatio / SLICES;
   const duration = columns * speed;
-  const clampedFade = Math.min(35, Math.max(4, fade));
+  const clampedFade = Math.min(35, Math.max(8, fade));
 
   return (
     <div
@@ -170,97 +167,108 @@ export function TiltedGridHero({
     >
       <style>{css}</style>
 
+      {/* Isolated z-0 compositor layer keeps positive-Z cylinder tiles from interpenetrating overlays */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-500"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-500"
         style={{
           opacity: layout ? 1 : 0,
-          perspective: `${+(r * CAMERA).toFixed(3)}cqw`,
-          perspectiveOrigin: `50% ${axis}%`,
+          contain: 'layout paint style',
+          transform: 'translate3d(0, 0, 0)',
         }}
       >
-        {Array.from({length: columns}, (_, t) => {
-          const first = columns - 1 - t;
-          const img = images[(shown[t] ?? first) % Math.max(images.length, 1)];
-          return (
-            <div
-              key={t}
-              className={cn(tile, 'absolute')}
-              style={{
-                left: `calc(50% - ${u(aspectRatio / 2)})`,
-                top: `calc(${axis}% - ${u(0.5)})`,
-                width: u(aspectRatio),
-                height: u(1),
-                transformStyle: 'preserve-3d',
-                willChange: 'transform, opacity',
-                animation: `${orbit} ${duration}s linear ${-t * speed}s infinite`,
-              }}
-              onAnimationIteration={(e) => {
-                const lap = Math.round(e.elapsedTime / duration);
-                setShown((prev) => {
-                  const next = lap * columns + first;
-                  return prev[t] === next ? prev : {...prev, [t]: next};
-                });
-              }}
-            >
-              {Array.from({length: SLICES}, (_, k) => (
-                <div
-                  key={k}
-                  className={cn(
-                    'absolute top-0 overflow-hidden bg-transparent',
-                    k === 0 && 'rounded-l-xl',
-                    k === SLICES - 1 && 'rounded-r-xl',
-                  )}
-                  style={{
-                    left: u((aspectRatio - share) / 2),
-                    width:
-                      k === SLICES - 1 ? u(share) : `calc(${u(share)} + 1.5px)`,
-                    height: u(1),
-                    backfaceVisibility: 'hidden',
-                    WebkitBackfaceVisibility: 'hidden',
-                    transform: turn(
-                      (aspectRatio / 2 - (k + 0.5) * share) * unit,
-                    ),
-                  }}
-                >
-                  {img ? (
-                    <img
-                      src={img.src}
-                      alt={k === 0 ? (img.alt ?? '') : ''}
-                      draggable={false}
-                      loading="eager"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="absolute top-0 max-w-none object-cover"
-                      style={{
-                        left: u(-k * share),
-                        width: u(aspectRatio),
-                        height: u(1),
-                      }}
-                    />
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          );
-        })}
+        <div
+          className="absolute inset-0"
+          style={{
+            perspective: `${+(r * CAMERA).toFixed(3)}cqw`,
+            perspectiveOrigin: `50% ${axis}%`,
+          }}
+        >
+          {Array.from({length: columns}, (_, t) => {
+            const first = columns - 1 - t;
+            const img = images[(shown[t] ?? first) % Math.max(images.length, 1)];
+            return (
+              <div
+                key={t}
+                className={cn(tile, 'absolute')}
+                style={{
+                  left: `calc(50% - ${u(aspectRatio / 2)})`,
+                  top: `calc(${axis}% - ${u(0.5)})`,
+                  width: u(aspectRatio),
+                  height: u(1),
+                  transformStyle: 'preserve-3d',
+                  willChange: 'transform',
+                  animation: `${orbit} ${duration}s linear ${-t * speed}s infinite`,
+                }}
+                onAnimationIteration={(e) => {
+                  const lap = Math.round(e.elapsedTime / duration);
+                  setShown((prev) => {
+                    const next = lap * columns + first;
+                    return prev[t] === next ? prev : {...prev, [t]: next};
+                  });
+                }}
+              >
+                {Array.from({length: SLICES}, (_, k) => (
+                  <div
+                    key={k}
+                    className={cn(
+                      'absolute top-0 overflow-hidden bg-transparent',
+                      k === 0 && 'rounded-l-xl',
+                      k === SLICES - 1 && 'rounded-r-xl',
+                    )}
+                    style={{
+                      left: u((aspectRatio - share) / 2),
+                      width:
+                        k === SLICES - 1 ? u(share) : `calc(${u(share)} + 2px)`,
+                      height: u(1),
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: turn(
+                        (aspectRatio / 2 - (k + 0.5) * share) * unit,
+                      ),
+                    }}
+                  >
+                    {img ? (
+                      <img
+                        src={img.src}
+                        alt={k === 0 ? (img.alt ?? '') : ''}
+                        draggable={false}
+                        loading="eager"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="absolute top-0 max-w-none object-cover"
+                        style={{
+                          left: u(-k * share),
+                          width: u(aspectRatio),
+                          height: u(1),
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Static GPU-safe edge fade overlays replacing CSS mask-image on the 3D perspective container */}
+      {/* Static GPU-promoted edge fade overlays safely hide the offscreen wrap on both edges */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-[2]"
+        className="pointer-events-none absolute inset-y-0 left-0 z-[3]"
         style={{
           width: `${clampedFade}%`,
-          background: `linear-gradient(90deg, ${fadeColor} 0%, ${fadeColor}cc 28%, transparent 100%)`,
+          transform: 'translate3d(0, 0, 0)',
+          background: `linear-gradient(90deg, ${fadeColor} 0%, ${fadeColor}f0 18%, ${fadeColor}a6 48%, ${fadeColor}38 78%, transparent 100%)`,
         }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-[2]"
+        className="pointer-events-none absolute inset-y-0 right-0 z-[3]"
         style={{
           width: `${clampedFade}%`,
-          background: `linear-gradient(270deg, ${fadeColor} 0%, ${fadeColor}cc 28%, transparent 100%)`,
+          transform: 'translate3d(0, 0, 0)',
+          background: `linear-gradient(270deg, ${fadeColor} 0%, ${fadeColor}f0 18%, ${fadeColor}a6 48%, ${fadeColor}38 78%, transparent 100%)`,
         }}
       />
 
