@@ -1757,7 +1757,7 @@ export function TitleDetailsPage({
                   {Array.from({length: 12}).map((_, idx) => (
                     <div
                       key={idx}
-                      className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
+                      className="t-card-skeleton aspect-[2/3] w-full rounded-[20px] sm:rounded-[22px]"
                     />
                   ))}
                 </div>

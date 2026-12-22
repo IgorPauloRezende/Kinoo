@@ -864,31 +864,6 @@ export default function App() {
                               </AnimatePresence>
                             </FadeUpReveal>
                           )}
-
-                          {/* Quick floating anchor pills */}
-                          <FadeUpReveal immediate delay={0.46} distance={10} duration={0.5}>
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                              <a
-                                href="#kinoo-trending"
-                                className="liquid-glass-nav inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97]"
-                              >
-                                {ed.navTrending}
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => openSubscribe('plan', '', 'ads')}
-                                className="liquid-glass-nav inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97] cursor-pointer"
-                              >
-                                {ed.navPlans}
-                              </button>
-                              <a
-                                href="#kinoo-faq"
-                                className="liquid-glass-nav lg:hidden inline-flex h-8 items-center rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,color,border-color] duration-200 hover:scale-[1.04] hover:text-white hover:border-white/40 active:scale-[0.97]"
-                              >
-                                {ed.navFaq}
-                              </a>
-                            </div>
-                          </FadeUpReveal>
                         </div>
                       </div>
                     </KalifixTiltedHero>

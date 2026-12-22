@@ -280,6 +280,9 @@ function TrendingPosterCard({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `kinoo-rank-rim-${uid}`;
+  const bodyGradId = `kinoo-rank-body-${uid}`;
+  const sheenGradId = `kinoo-rank-sheen-${uid}`;
+  const glowFilterId = `kinoo-rank-glow-${uid}`;
   const isDoubleDigit = item.rank >= 10;
 
   return (
@@ -295,7 +298,7 @@ function TrendingPosterCard({
           : 'w-[156px] sm:w-[200px] md:w-[212px]'
       }`}
     >
-      {/* Sculptural Top-10 SVG numeral tucked behind the left edge */}
+      {/* Sculptural Liquid Glass Top-10 SVG numeral tucked behind the left edge */}
       {showRank && (
         <svg
           viewBox={isDoubleDigit ? '0 0 185 150' : '0 0 116 150'}
@@ -307,31 +310,66 @@ function TrendingPosterCard({
           }`}
         >
           <defs>
-            <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-              <stop offset="55%" stopColor="#E4B8BC" stopOpacity="0.82" />
-              <stop offset="100%" stopColor="#8C0D16" stopOpacity="0.65" />
+            <linearGradient id={bodyGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+              <stop offset="32%" stopColor="#DCE8FF" stopOpacity="0.11" />
+              <stop offset="68%" stopColor="#121622" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.22" />
             </linearGradient>
+            <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+              <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.48" />
+              <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.20" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.88" />
+            </linearGradient>
+            <linearGradient id={sheenGradId} x1="0" y1="0" x2="116" y2="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+              <stop offset="36%" stopColor="#FFFFFF" stopOpacity="0.06" />
+              <stop offset="62%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.14" />
+            </linearGradient>
+            <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.68" />
+            </filter>
           </defs>
 
-          <text
-            x={isDoubleDigit ? 90 : 54}
-            y="138"
-            textAnchor="middle"
-            fill="#0A0608"
-            stroke={`url(#${rimGradId})`}
-            strokeWidth="5.2"
-            strokeLinejoin="round"
-            style={{
-              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-              fontWeight: 900,
-              fontSize: isDoubleDigit ? '156px' : '178px',
-              letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
-              paintOrder: 'stroke fill',
-            }}
-          >
-            {item.rank}
-          </text>
+          <g filter={`url(#${glowFilterId})`}>
+            <text
+              x={isDoubleDigit ? 90 : 54}
+              y="138"
+              textAnchor="middle"
+              fill={`url(#${bodyGradId})`}
+              stroke={`url(#${rimGradId})`}
+              strokeWidth="4.4"
+              strokeLinejoin="round"
+              style={{
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontWeight: 900,
+                fontSize: isDoubleDigit ? '156px' : '178px',
+                letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
+                paintOrder: 'stroke fill',
+              }}
+            >
+              {item.rank}
+            </text>
+            <text
+              x={isDoubleDigit ? 90 : 54}
+              y="138"
+              textAnchor="middle"
+              fill={`url(#${sheenGradId})`}
+              stroke="rgba(255,255,255,0.42)"
+              strokeWidth="1.15"
+              strokeLinejoin="round"
+              style={{
+                fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                fontWeight: 900,
+                fontSize: isDoubleDigit ? '156px' : '178px',
+                letterSpacing: isDoubleDigit ? '-0.11em' : '-0.06em',
+              }}
+            >
+              {item.rank}
+            </text>
+          </g>
         </svg>
       )}
 
@@ -747,9 +785,9 @@ export function LowerSections({
                                 : 'w-[164px] pl-6 sm:w-[224px] md:w-[238px]'
                             }`}
                           >
-                            <div className="t-card-skeleton aspect-[2/3] w-full rounded-2xl bg-[#16151B] ring-1 ring-inset ring-white/[0.08] p-3.5 flex flex-col justify-end">
-                              <div className="h-3.5 w-3/4 rounded-full bg-white/10" />
-                              <div className="mt-2 h-2.5 w-1/2 rounded-full bg-white/[0.06]" />
+                            <div className="t-card-skeleton aspect-[2/3] w-full rounded-[20px] sm:rounded-[22px] p-4 flex flex-col justify-end shadow-[0_18px_42px_rgba(0,0,0,0.62)]">
+                              <div className="h-3 w-3/4 rounded-full bg-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]" />
+                              <div className="mt-2 h-2.5 w-1/2 rounded-full bg-white/[0.08]" />
                             </div>
                           </div>
                         ))}
@@ -1047,8 +1085,12 @@ export function LowerSections({
               <p>
                 {landing.footerQuestions}{' '}
                 <a
-                  href={`tel:${landing.footerPhone.replace(/\s+/g, '')}`}
-                  className="liquid-glass-nav ml-1 inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-white/90 hover:text-white transition-transform hover:scale-[1.02] tabular-nums"
+                  href={
+                    landing.footerPhone.includes('@')
+                      ? `mailto:${landing.footerPhone.trim()}`
+                      : `tel:${landing.footerPhone.replace(/\s+/g, '')}`
+                  }
+                  className="liquid-glass-nav ml-1 inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-white/90 hover:text-white transition-transform hover:scale-[1.02]"
                 >
                   {landing.footerPhone}
                 </a>

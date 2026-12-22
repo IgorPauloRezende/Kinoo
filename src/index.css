@@ -838,32 +838,71 @@ body::-webkit-scrollbar {
 
 @keyframes t-card-shimmer {
   0% {
-    transform: translate3d(-100%, 0, 0);
+    transform: translate3d(-120%, -18%, 0);
   }
   100% {
-    transform: translate3d(100%, 0, 0);
+    transform: translate3d(120%, 18%, 0);
   }
 }
 
 .t-card-skeleton {
   position: relative;
   overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.03);
+  background:
+    radial-gradient(
+      ellipse 88% 95% at 50% 108%,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 48%,
+      transparent 74%
+    ),
+    linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.035) 36%,
+      rgba(12, 14, 20, 0.44) 72%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0.75px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0.75px rgba(255, 255, 255, 0.22),
+    inset 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.t-card-skeleton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.03) 22%,
+    transparent 62%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
 }
 
 .t-card-skeleton::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -45%;
+  pointer-events: none;
   background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(229, 9, 20, 0.14) 45%,
-    rgba(255, 255, 255, 0.05) 55%,
-    transparent 100%
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.03) 38%,
+    rgba(255, 255, 255, 0.16) 49%,
+    rgba(225, 238, 255, 0.22) 51%,
+    rgba(255, 255, 255, 0.04) 62%,
+    transparent 76%
   );
   will-change: transform;
-  animation: t-card-shimmer 1.4s var(--t-card-easing) infinite;
+  animation: t-card-shimmer 2.1s cubic-bezier(0.36, 0, 0.24, 1) infinite;
 }
 
 @keyframes kinoo-avatar-sheen-breathe {

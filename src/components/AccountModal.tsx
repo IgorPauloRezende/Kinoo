@@ -322,18 +322,23 @@ export function AccountModal({
           animate={{opacity: 1}}
           exit={{opacity: 0}}
           transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
-          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#141414] text-white"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-[#050507] text-white"
         >
-          {/* Top Navigation Bar — clean flat Netflix chrome */}
-          <header className="relative z-10 flex w-full shrink-0 items-center justify-end px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-5">
+          {/* Ambient crimson liquid pools behind frosted Liquid Glass cards */}
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
+            <div className="absolute -top-24 left-[18%] h-[420px] w-[520px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.20)_0%,transparent_72%)] blur-3xl" />
+            <div className="absolute bottom-[-8%] right-[12%] h-[380px] w-[480px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,9,20,0.16)_0%,transparent_72%)] blur-3xl" />
+          </div>
 
-            <div className="flex items-center gap-3 sm:gap-5">
+          {/* Top Navigation Bar */}
+          <header className="relative z-10 flex w-full shrink-0 items-center justify-end px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-5">
+            <div className="flex items-center gap-3 sm:gap-4">
               {isEmailVerified && (
                 <button
                   type="button"
                   onClick={handleSignOut}
                   disabled={signingOut}
-                  className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-[#333333] bg-transparent px-3.5 text-xs font-medium text-[#b3b3b3] transition-colors hover:border-white hover:text-white cursor-pointer disabled:opacity-60"
+                  className="liquid-glass-nav inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-medium text-white/85 transition-[transform,border-color,color] duration-200 hover:scale-[1.03] hover:border-white/40 hover:text-white active:scale-[0.97] cursor-pointer disabled:opacity-60"
                 >
                   {signingOut ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -348,14 +353,14 @@ export function AccountModal({
                 type="button"
                 onClick={onClose}
                 aria-label={copy.closeAria}
-                className="flex h-10 w-10 items-center justify-center rounded-[2px] text-[#b3b3b3] transition-colors duration-150 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                className="liquid-glass-nav flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-[transform,border-color,color] duration-200 hover:scale-105 hover:border-white/40 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
           </header>
 
-          {/* Main Theater Stage */}
+          {/* Main Stage */}
           <main
             className={`relative z-10 flex flex-1 justify-center px-4 sm:px-10 ${
               subView === 'icons' ? 'items-start pb-12 pt-2' : 'items-center pb-8 pt-2'
@@ -365,24 +370,29 @@ export function AccountModal({
               {!isEmailVerified && supabaseUser ? (
                 <motion.div
                   key="unverified-gate"
-                  initial={{opacity: 0, y: 14}}
-                  animate={{opacity: 1, y: 0}}
-                  exit={{opacity: 0, y: -10}}
-                  transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-[460px] rounded-xl bg-black/75 p-8 sm:p-11 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+                  initial={{opacity: 0, scale: 0.96, y: 14}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: -10}}
+                  transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
+                  className="liquid-glass-panel relative w-full max-w-[460px] overflow-hidden rounded-[28px] p-7 sm:p-10 shadow-[0_28px_88px_rgba(0,0,0,0.82)]"
                 >
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#ff6b71]">
-                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                  />
+
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-[#FF4D55]/35 bg-[#E50914]/15 px-3 py-1 text-xs font-medium text-[#ff7c82] backdrop-blur-md">
+                    <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                     <span>{copy.unverifiedBadge}</span>
                   </p>
 
                   <h1
                     id="account-modal-title"
-                    className="mt-3 font-display text-3xl font-bold tracking-tight text-white"
+                    className="mt-3.5 font-display text-3xl font-bold tracking-tight text-white"
                   >
                     {copy.unverifiedGateTitle}
                   </h1>
-                  <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                  <p className="mt-2.5 text-sm leading-relaxed text-white/75">
                     {copy.unverifiedGateBody}{' '}
                     <span className="font-semibold text-white">{activeEmail}</span>.
                   </p>
@@ -398,16 +408,16 @@ export function AccountModal({
                         if (error) setError('');
                       }}
                       placeholder={copy.otpPlaceholder}
-                      className="h-14 w-full rounded-[4px] border border-white/30 bg-[#161616] px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:border-white focus:outline-none"
+                      className="liquid-glass-input h-14 w-full rounded-2xl px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:outline-none"
                     />
 
                     {error && (
-                      <p className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-center text-xs text-[#ff7379]">
+                      <p className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-center text-xs text-[#ff848a] backdrop-blur-md">
                         {error}
                       </p>
                     )}
                     {gateNotice && (
-                      <p className="rounded-[4px] bg-emerald-950/60 px-3.5 py-2.5 text-center text-xs text-emerald-300">
+                      <p className="rounded-2xl border border-emerald-400/35 bg-emerald-950/50 px-4 py-3 text-center text-xs text-emerald-300 backdrop-blur-md">
                         {gateNotice}
                       </p>
                     )}
@@ -415,7 +425,7 @@ export function AccountModal({
                     <button
                       type="submit"
                       disabled={otpSubmitting}
-                      className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[4px] bg-[#E50914] text-[15px] font-semibold text-white transition-colors hover:bg-[#c11119] whitespace-nowrap cursor-pointer disabled:opacity-75"
+                      className="liquid-glass-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.015] active:scale-[0.985] whitespace-nowrap cursor-pointer disabled:opacity-75"
                     >
                       {otpSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                       <span>{copy.otpButton}</span>
@@ -427,7 +437,7 @@ export function AccountModal({
                       type="button"
                       onClick={handleResend}
                       disabled={resending || cooldownSeconds > 0}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-white/15 text-xs font-medium text-white transition-colors hover:bg-white/22 whitespace-nowrap cursor-pointer disabled:opacity-55"
+                      className="liquid-glass-nav inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-xs font-medium text-white transition-all hover:border-white/40 whitespace-nowrap cursor-pointer disabled:opacity-55"
                     >
                       {resending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       <span className="tabular-nums">
@@ -492,10 +502,10 @@ export function AccountModal({
                           className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
                         >
                           <div
-                            className={`relative h-24 w-24 sm:h-36 sm:w-36 overflow-hidden rounded-[4px] border-2 transition-[border-color] duration-150 group-hover:border-white group-focus-visible:border-white ${
+                            className={`relative h-24 w-24 sm:h-36 sm:w-36 overflow-hidden rounded-2xl border-2 transition-[border-color,transform] duration-200 group-hover:scale-[1.03] group-hover:border-white group-focus-visible:border-white shadow-[0_12px_32px_rgba(0,0,0,0.6)] ${
                               isCurrent && !managing
-                                ? 'border-white/80'
-                                : 'border-transparent'
+                                ? 'border-white/85'
+                                : 'border-white/15'
                             }`}
                           >
                             <ProfileAvatar
@@ -507,8 +517,8 @@ export function AccountModal({
                             />
 
                             {managing && (
-                              <span className="absolute inset-0 flex items-center justify-center bg-black/55 transition-colors group-hover:bg-black/40">
-                                <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-white">
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[2px] transition-colors group-hover:bg-black/40">
+                                <span className="liquid-glass-nav flex h-10 w-10 items-center justify-center rounded-full text-white">
                                   <Pencil className="h-4 w-4" />
                                 </span>
                               </span>
@@ -519,7 +529,7 @@ export function AccountModal({
                             className={`mt-3 max-w-[112px] sm:max-w-[144px] truncate text-center text-sm sm:text-[16px] transition-colors ${
                               isCurrent && !managing
                                 ? 'font-medium text-white'
-                                : 'text-[#808080] group-hover:text-white'
+                                : 'text-white/60 group-hover:text-white'
                             }`}
                           >
                             {profile.name}
@@ -534,12 +544,10 @@ export function AccountModal({
                         onClick={openAddProfile}
                         className="group flex flex-col items-center focus-visible:outline-none cursor-pointer"
                       >
-                        <div className="flex h-24 w-24 sm:h-36 sm:w-36 items-center justify-center rounded-[4px] border-2 border-transparent bg-transparent text-[#808080] transition-colors duration-150 group-hover:bg-[#e5e5e5] group-hover:text-[#141414]">
-                          <span className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-[#808080]/40 text-[#141414] transition-colors group-hover:bg-transparent">
-                            <Plus className="h-10 w-10 sm:h-12 sm:w-12" strokeWidth={2.2} />
-                          </span>
+                        <div className="liquid-glass-nav flex h-24 w-24 sm:h-36 sm:w-36 items-center justify-center rounded-2xl text-white/70 transition-[transform,border-color,color] duration-200 group-hover:scale-[1.03] group-hover:border-white/45 group-hover:text-white">
+                          <Plus className="h-10 w-10 sm:h-12 sm:w-12" strokeWidth={2.2} />
                         </div>
-                        <span className="mt-3 max-w-[112px] sm:max-w-[144px] truncate text-center text-sm sm:text-[16px] text-[#808080] transition-colors group-hover:text-white">
+                        <span className="mt-3 max-w-[112px] sm:max-w-[144px] truncate text-center text-sm sm:text-[16px] text-white/60 transition-colors group-hover:text-white">
                           {copy.addProfileButton}
                         </span>
                       </button>
@@ -552,8 +560,8 @@ export function AccountModal({
                       onClick={() => setManaging((prev) => !prev)}
                       className={
                         managing
-                          ? 'inline-flex min-h-[42px] items-center justify-center rounded-[2px] bg-white px-7 py-2 text-sm font-bold tracking-[0.06em] uppercase text-black transition-colors hover:bg-[#E50914] hover:text-white cursor-pointer'
-                          : 'inline-flex min-h-[42px] items-center justify-center rounded-[2px] border border-[#808080] px-7 py-2 text-sm font-medium tracking-[0.08em] uppercase text-[#808080] transition-colors hover:border-white hover:text-white cursor-pointer'
+                          ? 'liquid-glass-btn-primary inline-flex min-h-[44px] items-center justify-center rounded-full px-8 py-2 text-sm font-semibold tracking-wide text-white transition-transform hover:scale-[1.03] active:scale-[0.97] cursor-pointer'
+                          : 'liquid-glass-nav inline-flex min-h-[44px] items-center justify-center rounded-full px-8 py-2 text-sm font-medium tracking-wide text-white/85 transition-[transform,border-color,color] hover:scale-[1.03] hover:border-white/45 hover:text-white active:scale-[0.97] cursor-pointer'
                       }
                     >
                       {managing ? copy.doneManagingButton : copy.manageProfilesButton}
@@ -561,33 +569,33 @@ export function AccountModal({
                   </div>
                 </motion.div>
               ) : subView === 'icons' ? (
-                /* Netflix "Escolher ícone do perfil" Full Gallery Sub-view */
+                /* Escolher ícone do perfil Full Gallery Sub-view */
                 <motion.div
-                  key="netflix-icons-gallery"
+                  key="kalifix-icons-gallery"
                   initial={{opacity: 0, x: 18}}
                   animate={{opacity: 1, x: 0}}
                   exit={{opacity: 0, x: -18}}
                   transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-5xl"
+                  className="liquid-glass-panel w-full max-w-5xl rounded-[28px] p-5 sm:p-8"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#333333] pb-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/12 pb-5">
                     <div className="flex items-center gap-3 sm:gap-4">
                       <button
                         type="button"
                         onClick={() => setSubView(iconReturnView)}
                         aria-label={copy.backHome}
-                        className="flex h-10 w-10 items-center justify-center rounded-[2px] text-[#b3b3b3] transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
+                        className="liquid-glass-nav flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-[transform,color] hover:scale-105 hover:text-white cursor-pointer"
                       >
-                        <ArrowLeft className="h-6 w-6" />
+                        <ArrowLeft className="h-5 w-5" />
                       </button>
                       <div>
                         <h1
                           id="account-modal-title"
-                          className="font-display text-2xl sm:text-[38px] font-medium tracking-tight text-white"
+                          className="font-display text-2xl sm:text-[36px] font-bold tracking-tight text-white"
                         >
                           {copy.avatarSectionLabel}
                         </h1>
-                        <p className="mt-1 text-sm text-[#a3a3a3]">{copy.avatarHint}</p>
+                        <p className="mt-1 text-sm text-white/65">{copy.avatarHint}</p>
                       </div>
                     </div>
 
@@ -600,7 +608,7 @@ export function AccountModal({
                         name={draftName}
                         email={activeEmail}
                         sizeClass="h-14 w-14"
-                        roundedClass="rounded-[4px]"
+                        roundedClass="rounded-2xl"
                         className="border border-white/25"
                       />
                     </div>
@@ -752,22 +760,22 @@ export function AccountModal({
                   </div>
                 </motion.div>
               ) : subView === 'add' ? (
-                /* Netflix "Adicionar perfil" Screen */
+                /* Adicionar perfil Screen */
                 <motion.div
-                  key="netflix-add-profile"
-                  initial={{opacity: 0, y: 12}}
-                  animate={{opacity: 1, y: 0}}
-                  exit={{opacity: 0, y: -12}}
-                  transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-[600px]"
+                  key="kalifix-add-profile"
+                  initial={{opacity: 0, scale: 0.96, y: 12}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: -12}}
+                  transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
+                  className="liquid-glass-panel w-full max-w-[620px] rounded-[28px] p-6 sm:p-9 shadow-[0_28px_88px_rgba(0,0,0,0.82)]"
                 >
                   <h1
                     id="account-modal-title"
-                    className="font-display text-4xl sm:text-[52px] font-medium tracking-tight text-white"
+                    className="font-display text-3xl sm:text-[42px] font-bold tracking-tight text-white"
                   >
                     {copy.addProfileTitle}
                   </h1>
-                  <p className="mt-2 text-sm sm:text-base text-[#999999] border-b border-[#333333] pb-5">
+                  <p className="mt-2 text-sm sm:text-base text-white/65 border-b border-white/12 pb-5">
                     {copy.addProfileSubtitle}
                   </p>
 
@@ -778,16 +786,17 @@ export function AccountModal({
                           type="button"
                           onClick={() => openIconsGallery('add')}
                           aria-label={copy.avatarSectionLabel}
-                          className="group relative block h-28 w-28 sm:h-32 sm:w-32 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                          className="group relative block h-28 w-28 sm:h-32 sm:w-32 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                         >
                           <ProfileAvatar
                             avatarUrl={draftAvatarUrl}
                             name={draftName || copy.profileNamePlaceholder}
                             email={activeEmail}
                             sizeClass="h-full w-full"
-                            roundedClass="rounded-[4px]"
+                            roundedClass="rounded-2xl"
+                            className="border border-white/25"
                           />
-                          <span className="absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/80 bg-black/80 text-white transition-colors group-hover:bg-white group-hover:text-black">
+                          <span className="liquid-glass-nav absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform group-hover:scale-105">
                             <Pencil className="h-3.5 w-3.5" />
                           </span>
                         </button>
@@ -796,7 +805,7 @@ export function AccountModal({
                           <button
                             type="button"
                             onClick={() => openIconsGallery('add')}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#b3b3b3] transition-colors hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
                           >
                             <LayoutGrid className="h-3.5 w-3.5" />
                             <span>{copy.chooseIconButton}</span>
@@ -806,7 +815,7 @@ export function AccountModal({
                             <button
                               type="button"
                               onClick={() => setDraftAvatarUrl(null)}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#808080] transition-colors hover:text-[#E50914] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/55 transition-colors hover:text-[#ff6b72] cursor-pointer"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                               <span>{copy.removePhotoButton}</span>
@@ -831,19 +840,19 @@ export function AccountModal({
                             placeholder={copy.profileNamePlaceholder}
                             maxLength={40}
                             autoFocus
-                            className="h-11 w-full rounded-[2px] border border-transparent bg-[#666666] px-4 text-base font-medium text-white placeholder-white/65 transition-colors focus:border-white focus:bg-[#5e5e5e] focus:outline-none"
+                            className="liquid-glass-input h-12 w-full rounded-2xl px-4 text-base font-medium text-white placeholder-white/55 transition-[border-color,box-shadow] focus:outline-none"
                           />
                         </div>
 
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-2.5">
-                            <span className="text-sm font-medium text-[#b3b3b3]">
+                            <span className="text-sm font-medium text-white/75">
                               {copy.avatarPresetLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => openIconsGallery('add')}
-                              className="text-xs font-medium text-[#a3a3a3] underline underline-offset-4 hover:text-white cursor-pointer"
+                              className="text-xs font-medium text-white/65 underline underline-offset-4 hover:text-white cursor-pointer"
                             >
                               {copy.viewAllIconsButton}
                             </button>
@@ -859,10 +868,10 @@ export function AccountModal({
                                   title={preset.label}
                                   aria-label={preset.label}
                                   aria-pressed={selected}
-                                  className={`relative h-12 w-12 overflow-hidden rounded-[4px] border-2 transition-colors cursor-pointer ${
+                                  className={`relative h-12 w-12 overflow-hidden rounded-xl border-2 transition-transform hover:scale-105 cursor-pointer ${
                                     selected
                                       ? 'border-white'
-                                      : 'border-transparent opacity-80 hover:border-white/70 hover:opacity-100'
+                                      : 'border-white/15 opacity-80 hover:border-white/70 hover:opacity-100'
                                   }`}
                                 >
                                   <img
@@ -877,17 +886,17 @@ export function AccountModal({
                         </div>
 
                         {error && (
-                          <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">
+                          <p className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs text-[#ff848a] backdrop-blur-md">
                             {error}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3.5 border-t border-[#333333] pt-6">
+                    <div className="flex flex-wrap items-center gap-3.5 border-t border-white/12 pt-6">
                       <button
                         type="submit"
-                        className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-white px-7 py-2.5 text-sm font-bold uppercase tracking-[0.06em] text-black transition-colors hover:bg-[#E50914] hover:text-white whitespace-nowrap cursor-pointer"
+                        className="liquid-glass-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-7 py-2.5 text-sm font-semibold tracking-wide text-white transition-transform hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap cursor-pointer"
                       >
                         <Check className="h-4 w-4" />
                         <span>{copy.createProfileSubmit}</span>
@@ -899,7 +908,7 @@ export function AccountModal({
                           setError('');
                           setSubView('choose');
                         }}
-                        className="inline-flex items-center justify-center rounded-[2px] border border-[#808080] px-6 py-2.5 text-sm font-medium uppercase tracking-[0.06em] text-[#808080] transition-colors hover:border-white hover:text-white whitespace-nowrap cursor-pointer"
+                        className="liquid-glass-nav inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white whitespace-nowrap cursor-pointer"
                       >
                         {copy.cancelButton}
                       </button>
@@ -907,27 +916,27 @@ export function AccountModal({
                   </form>
                 </motion.div>
               ) : (
-                /* Main Netflix "Editar perfil" Two-Column Stage */
+                /* Main "Editar perfil" Two-Column Stage */
                 <motion.div
-                  key="netflix-edit-profile"
-                  initial={{opacity: 0, y: 12}}
-                  animate={{opacity: 1, y: 0}}
-                  exit={{opacity: 0, y: -12}}
+                  key="kalifix-edit-profile"
+                  initial={{opacity: 0, scale: 0.96, y: 12}}
+                  animate={{opacity: 1, scale: 1, y: 0}}
+                  exit={{opacity: 0, scale: 0.97, y: -12}}
                   transition={{duration: 0.25, ease: [0.16, 1, 0.3, 1]}}
-                  className="w-full max-w-[660px]"
+                  className="liquid-glass-panel w-full max-w-[680px] rounded-[28px] p-6 sm:p-9 shadow-[0_28px_88px_rgba(0,0,0,0.82)]"
                 >
-                  <div className="flex items-center gap-3 border-b border-[#333333] pb-3.5">
+                  <div className="flex items-center gap-3 border-b border-white/12 pb-4">
                     <button
                       type="button"
                       onClick={() => setSubView('choose')}
                       aria-label={copy.cancelButton}
-                      className="flex h-10 w-10 items-center justify-center rounded-[2px] text-[#b3b3b3] transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
+                      className="liquid-glass-nav flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-transform hover:scale-105 hover:text-white cursor-pointer"
                     >
-                      <ArrowLeft className="h-6 w-6" />
+                      <ArrowLeft className="h-5 w-5" />
                     </button>
                     <h1
                       id="account-modal-title"
-                      className="font-display text-3xl sm:text-[52px] font-medium leading-none tracking-tight text-white"
+                      className="font-display text-3xl sm:text-[40px] font-bold leading-none tracking-tight text-white"
                     >
                       {copy.accountTitle}
                     </h1>
@@ -935,23 +944,23 @@ export function AccountModal({
 
                   <form onSubmit={handleSaveEditProfile} noValidate>
                     <div className="flex flex-col gap-6 py-7 sm:flex-row sm:gap-8">
-                      {/* Left Column: Authentic Sharp-Rounded Square Netflix Avatar + Pencil */}
+                      {/* Left Column: Profile Avatar + Pencil */}
                       <div className="shrink-0">
                         <button
                           type="button"
                           onClick={() => openIconsGallery('edit')}
                           aria-label={copy.avatarSectionLabel}
-                          className="group relative block h-28 w-28 sm:h-32 sm:w-32 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                          className="group relative block h-28 w-28 sm:h-32 sm:w-32 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                         >
                           <ProfileAvatar
                             avatarUrl={draftAvatarUrl}
                             name={draftName}
                             email={activeEmail}
                             sizeClass="h-full w-full"
-                            roundedClass="rounded-[4px]"
+                            roundedClass="rounded-2xl"
+                            className="border border-white/25"
                           />
-                          <span className="absolute inset-0 rounded-[4px] bg-black/25 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
-                          <span className="absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/85 bg-black/80 text-white transition-colors group-hover:bg-white group-hover:text-black">
+                          <span className="liquid-glass-nav absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform group-hover:scale-105">
                             <Pencil className="h-3.5 w-3.5" />
                           </span>
                         </button>
@@ -961,7 +970,7 @@ export function AccountModal({
                             type="button"
                             onClick={() => openIconsGallery('edit')}
                             disabled={saving}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#b3b3b3] transition-colors hover:text-white cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 transition-colors hover:text-white cursor-pointer"
                           >
                             <LayoutGrid className="h-3.5 w-3.5" />
                             <span>{copy.chooseIconButton}</span>
@@ -972,7 +981,7 @@ export function AccountModal({
                               type="button"
                               onClick={() => setDraftAvatarUrl(null)}
                               disabled={saving}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#808080] transition-colors hover:text-[#E50914] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/55 transition-colors hover:text-[#ff6b72] cursor-pointer"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                               <span>{copy.removePhotoButton}</span>
@@ -997,28 +1006,28 @@ export function AccountModal({
                             }}
                             placeholder={copy.fullNameLabel}
                             disabled={saving}
-                            className="h-11 w-full rounded-[2px] border border-transparent bg-[#666666] px-4 text-base font-medium text-white placeholder-white/65 transition-colors focus:border-white focus:bg-[#5e5e5e] focus:outline-none"
+                            className="liquid-glass-input h-12 w-full rounded-2xl px-4 text-base font-medium text-white placeholder-white/55 transition-[border-color,box-shadow] focus:outline-none"
                           />
                           {isEditingPrimary && (
                             <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                              <span className="inline-flex items-center gap-1.5 font-medium text-[#46d369]">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
                                 <ShieldCheck className="h-3.5 w-3.5" />
                                 <span>{copy.verifiedBadge}</span>
                               </span>
-                              <span className="text-[#8c8c8c] truncate">{activeEmail}</span>
+                              <span className="text-white/55 truncate">{activeEmail}</span>
                             </div>
                           )}
                         </div>
 
-                        <div className="border-t border-[#333333] pt-4">
+                        <div className="border-t border-white/12 pt-4">
                           <div className="flex items-center justify-between gap-2 mb-2.5">
-                            <span className="text-sm font-medium text-[#b3b3b3]">
+                            <span className="text-sm font-medium text-white/75">
                               {copy.avatarPresetLabel}
                             </span>
                             <button
                               type="button"
                               onClick={() => openIconsGallery('edit')}
-                              className="text-xs font-medium text-[#a3a3a3] underline underline-offset-4 hover:text-white cursor-pointer"
+                              className="text-xs font-medium text-white/65 underline underline-offset-4 hover:text-white cursor-pointer"
                             >
                               {copy.viewAllIconsButton}
                             </button>
@@ -1037,10 +1046,10 @@ export function AccountModal({
                                   title={preset.label}
                                   aria-label={preset.label}
                                   aria-pressed={selected}
-                                  className={`relative h-12 w-12 sm:h-[52px] sm:w-[52px] overflow-hidden rounded-[4px] border-2 transition-colors cursor-pointer ${
+                                  className={`relative h-12 w-12 sm:h-[52px] sm:w-[52px] overflow-hidden rounded-xl border-2 transition-transform hover:scale-105 cursor-pointer ${
                                     selected
                                       ? 'border-white'
-                                      : 'border-transparent opacity-80 hover:border-white/70 hover:opacity-100'
+                                      : 'border-white/15 opacity-80 hover:border-white/70 hover:opacity-100'
                                   }`}
                                 >
                                   <img
@@ -1055,8 +1064,8 @@ export function AccountModal({
                         </div>
 
                         {isEditingPrimary && supabaseUser && (
-                          <div className="border-t border-[#333333] pt-4">
-                            <span className="block text-sm font-medium text-[#b3b3b3] mb-2.5">
+                          <div className="border-t border-white/12 pt-4">
+                            <span className="block text-sm font-medium text-white/75 mb-2.5">
                               {copy.planLabel}
                             </span>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1067,14 +1076,14 @@ export function AccountModal({
                                     key={plan.id}
                                     type="button"
                                     onClick={() => setPreferredPlan(plan.id)}
-                                    className={`rounded-[2px] border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                                    className={`rounded-2xl px-3.5 py-2.5 text-left transition-all cursor-pointer ${
                                       selected
-                                        ? 'border-white bg-[#2b2b2b] text-white'
-                                        : 'border-[#333333] bg-[#1a1a1a] text-[#b3b3b3] hover:border-[#808080] hover:text-white'
+                                        ? 'liquid-glass-btn-primary text-white'
+                                        : 'liquid-glass-nav text-white/80 hover:border-white/35 hover:text-white'
                                     }`}
                                   >
-                                    <p className="text-xs font-semibold truncate">{plan.name}</p>
-                                    <p className="mt-0.5 text-[11px] text-[#8c8c8c] tabular-nums">
+                                    <p className="relative z-10 text-xs font-semibold truncate">{plan.name}</p>
+                                    <p className="relative z-10 mt-0.5 text-[11px] text-white/65 tabular-nums">
                                       {plan.price}
                                     </p>
                                   </button>
@@ -1084,8 +1093,8 @@ export function AccountModal({
                           </div>
                         )}
 
-                        <div className="border-t border-[#333333] pt-4">
-                          <span className="block text-sm font-medium text-[#b3b3b3] mb-2.5">
+                        <div className="border-t border-white/12 pt-4">
+                          <span className="block text-sm font-medium text-white/75 mb-2.5">
                             {copy.languageLabel}
                           </span>
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1097,29 +1106,29 @@ export function AccountModal({
                                   type="button"
                                   onClick={() => setLanguage(option.code)}
                                   aria-pressed={selected}
-                                  className={`flex items-center gap-2.5 rounded-[2px] border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                                  className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition-all cursor-pointer ${
                                     selected
-                                      ? 'border-white bg-[#2b2b2b] text-white'
-                                      : 'border-[#333333] bg-[#1a1a1a] text-[#b3b3b3] hover:border-[#808080] hover:text-white'
+                                      ? 'liquid-glass-btn-primary text-white'
+                                      : 'liquid-glass-nav text-white/80 hover:border-white/35 hover:text-white'
                                   }`}
                                 >
-                                  <CountryFlag code={option.code} className="h-4 w-6" />
-                                  <span className="min-w-0 flex-1">
+                                  <CountryFlag code={option.code} className="relative z-10 h-4 w-6" />
+                                  <span className="relative z-10 min-w-0 flex-1">
                                     <span className="block truncate text-xs font-semibold">
                                       {option.label}
                                     </span>
-                                    <span className="block truncate text-[10px] text-[#8c8c8c]">
+                                    <span className="block truncate text-[10px] text-white/65">
                                       {option.regionLabel}
                                     </span>
                                   </span>
                                   {selected && (
-                                    <Check className="h-3.5 w-3.5 shrink-0 text-[#E50914]" strokeWidth={2.6} />
+                                    <Check className="relative z-10 h-3.5 w-3.5 shrink-0 text-white" strokeWidth={2.6} />
                                   )}
                                 </button>
                               );
                             })}
                           </div>
-                          <p className="mt-2 text-[11px] text-[#808080]">
+                          <p className="mt-2 text-[11px] text-white/50">
                             {copy.languageHint}
                           </p>
                         </div>
@@ -1128,18 +1137,18 @@ export function AccountModal({
                         <TVModeSettingsRow language={language} />
 
                         {error && (
-                          <p className="rounded-[2px] bg-[#E50914]/20 px-3.5 py-2.5 text-xs text-[#ff7379]">
+                          <p className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs text-[#ff848a] backdrop-blur-md">
                             {error}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3.5 border-t border-[#333333] pt-6">
+                    <div className="flex flex-wrap items-center gap-3.5 border-t border-white/12 pt-6">
                       <button
                         type="submit"
                         disabled={saving}
-                        className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-white px-7 py-2.5 text-sm font-bold uppercase tracking-[0.06em] text-black transition-colors hover:bg-[#E50914] hover:text-white whitespace-nowrap cursor-pointer disabled:opacity-75"
+                        className="liquid-glass-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-7 py-2.5 text-sm font-semibold tracking-wide text-white transition-transform hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap cursor-pointer disabled:opacity-75"
                       >
                         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                         <span>{copy.saveProfileButton}</span>
@@ -1148,7 +1157,7 @@ export function AccountModal({
                       <button
                         type="button"
                         onClick={() => setSubView('choose')}
-                        className="inline-flex items-center justify-center rounded-[2px] border border-[#808080] px-6 py-2.5 text-sm font-medium uppercase tracking-[0.06em] text-[#808080] transition-colors hover:border-white hover:text-white whitespace-nowrap cursor-pointer"
+                        className="liquid-glass-nav inline-flex items-center justify-center rounded-full px-6 py-2.5 text-sm font-medium text-white/85 transition-colors hover:border-white/40 hover:text-white whitespace-nowrap cursor-pointer"
                       >
                         {copy.cancelButton}
                       </button>
@@ -1157,7 +1166,7 @@ export function AccountModal({
                         <button
                           type="button"
                           onClick={handleDeleteCurrentProfile}
-                          className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#808080] px-5 py-2.5 text-sm font-medium uppercase tracking-[0.06em] text-[#808080] transition-colors hover:border-[#E50914] hover:text-[#E50914] whitespace-nowrap sm:ml-auto cursor-pointer"
+                          className="liquid-glass-nav inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white/75 transition-colors hover:border-[#FF4D55]/60 hover:text-[#ff7379] whitespace-nowrap sm:ml-auto cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                           <span>{copy.deleteProfileButton}</span>

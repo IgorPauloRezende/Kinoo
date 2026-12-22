@@ -780,13 +780,13 @@ export function SubscribeModal({
             animate={{opacity: 1, scale: 1, y: 0}}
             exit={{opacity: 0, scale: 0.95, y: 12}}
             transition={{type: 'spring', stiffness: 300, damping: 26, mass: 0.85}}
-            className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl border border-[#7c1216]/70 bg-[#080202]/95 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-8 shadow-[0_24px_80px_rgba(229,9,20,0.22)]"
+            className="liquid-glass-panel relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-[28px] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-8 shadow-[0_28px_88px_rgba(0,0,0,0.72),0_0_60px_rgba(229,9,20,0.16)]"
           >
             <button
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/10 text-white/70 transition-[transform,border-color,color] duration-200 hover:border-white/25 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="liquid-glass-nav absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-white/80 transition-[transform,border-color,color] duration-200 hover:scale-105 hover:border-white/40 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -836,7 +836,7 @@ export function SubscribeModal({
                           }}
                           placeholder={copy.emailPlaceholder}
                           autoComplete="email"
-                          className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none"
+                          className="liquid-glass-input w-full rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] focus:outline-none"
                         />
                         <AnimatePresence>
                           {error && (
@@ -845,7 +845,7 @@ export function SubscribeModal({
                               animate={{opacity: 1, y: 0}}
                               exit={{opacity: 0, y: -4}}
                               transition={{duration: 0.18}}
-                              className="mt-2 text-xs text-[#ff5259]"
+                              className="mt-2 text-xs text-[#ff6b72]"
                             >
                               {error}
                             </motion.p>
@@ -855,7 +855,7 @@ export function SubscribeModal({
 
                       <button
                         type="submit"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.32)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_32px_rgba(229,9,20,0.48)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                        className="liquid-glass-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.015] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                       >
                         <span>{copy.emailStepButton}</span>
                         <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
@@ -983,7 +983,7 @@ export function SubscribeModal({
                           placeholder={authCopy.namePlaceholder}
                           autoComplete="name"
                           disabled={isSubmitting}
-                          className="w-full rounded-2xl border border-white/15 bg-black/65 px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                          className="liquid-glass-input w-full rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] focus:outline-none disabled:opacity-60"
                         />
                       </div>
 
@@ -1002,7 +1002,7 @@ export function SubscribeModal({
                           placeholder={copy.passwordPlaceholder}
                           autoComplete="new-password"
                           disabled={isSubmitting}
-                          className="w-full rounded-2xl border border-white/15 bg-black/65 py-3.5 pl-4 pr-11 text-sm text-white placeholder:text-white/45 transition-colors focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                          className="liquid-glass-input w-full rounded-2xl py-3.5 pl-4 pr-11 text-sm text-white placeholder:text-white/45 transition-[border-color,box-shadow] focus:outline-none disabled:opacity-60"
                         />
                         <button
                           type="button"
@@ -1109,7 +1109,7 @@ export function SubscribeModal({
                         }}
                         placeholder={authCopy.otpPlaceholder}
                         disabled={isSubmitting}
-                        className="w-full rounded-2xl border border-[#7c1216]/80 bg-black/75 px-4 py-3 text-center font-mono text-xl tracking-[0.35em] text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/40 focus:border-[#E50914] focus:outline-none disabled:opacity-60"
+                        className="liquid-glass-input w-full rounded-2xl px-4 py-3 text-center font-mono text-xl tracking-[0.35em] text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/40 focus:outline-none disabled:opacity-60"
                       />
 
                       <p className="text-center text-[11px] text-white/50">{authCopy.otpHint}</p>
@@ -1117,7 +1117,7 @@ export function SubscribeModal({
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff6b71]"
+                          className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-center text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                         >
                           {error}
                         </p>
@@ -1126,7 +1126,7 @@ export function SubscribeModal({
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_26px_rgba(229,9,20,0.34)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] hover:shadow-[0_0_34px_rgba(229,9,20,0.52)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-80 disabled:cursor-wait"
+                        className="liquid-glass-btn-primary inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.015] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-80 disabled:cursor-wait"
                       >
                         {submittingAction === 'verify-otp' && (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1140,7 +1140,7 @@ export function SubscribeModal({
                         type="button"
                         onClick={handleResend}
                         disabled={isSubmitting || cooldownSeconds > 0}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#7c1216]/80 bg-white/[0.06] py-3 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-[#E50914]/85 hover:bg-white/[0.11] hover:text-white active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer disabled:opacity-55"
+                        className="liquid-glass-nav inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold tracking-wide text-white/95 transition-all duration-200 hover:border-white/40 hover:text-white active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer disabled:opacity-55"
                       >
                         {submittingAction === 'resend' ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -1164,7 +1164,7 @@ export function SubscribeModal({
                           setNotice('');
                           setStep('create-password');
                         }}
-                        className="inline-flex w-full items-center justify-center rounded-full border border-white/10 bg-transparent py-2.5 text-xs font-medium text-white/70 transition-colors hover:border-white/25 hover:text-white cursor-pointer disabled:opacity-55"
+                        className="liquid-glass-nav inline-flex w-full items-center justify-center rounded-full py-2.5 text-xs font-medium text-white/75 transition-colors hover:border-white/35 hover:text-white cursor-pointer disabled:opacity-55"
                       >
                         {copy.preferPassword}
                       </button>
@@ -1238,17 +1238,17 @@ export function SubscribeModal({
                             animate={{opacity: 1, y: 0}}
                             transition={{duration: 0.26, delay: 0.04 + idx * 0.045, ease: [0.16, 1, 0.3, 1]}}
                             onClick={() => setSelectedPlan(plan.id)}
-                            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 cursor-pointer ${
+                            className={`flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left transition-all duration-200 cursor-pointer ${
                               active
-                                ? 'border-[#E50914] bg-[#E50914]/15 shadow-[0_0_24px_rgba(229,9,20,0.16)]'
-                                : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                                ? 'liquid-glass-btn-primary text-white'
+                                : 'liquid-glass-nav text-white/90 hover:border-white/35'
                             }`}
                           >
-                            <div>
+                            <div className="relative z-10">
                               <p className="text-sm font-semibold text-white">{plan.name}</p>
-                              <p className="mt-0.5 text-xs text-white/60">{plan.detail}</p>
+                              <p className="mt-0.5 text-xs text-white/70">{plan.detail}</p>
                             </div>
-                            <span className="text-sm font-semibold text-white tabular-nums whitespace-nowrap">
+                            <span className="relative z-10 text-sm font-semibold text-white tabular-nums whitespace-nowrap">
                               {plan.price}
                             </span>
                           </motion.button>
@@ -1258,7 +1258,7 @@ export function SubscribeModal({
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-xl border border-[#E50914]/45 bg-[#2a0408]/75 px-3.5 py-2.5 text-center text-xs text-[#ff6b71]"
+                          className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-center text-xs text-[#ff848a] backdrop-blur-md"
                         >
                           {error}
                         </p>
@@ -1267,7 +1267,7 @@ export function SubscribeModal({
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="!mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#FF1F27] to-[#CC0710] py-3.5 text-sm font-semibold tracking-wide text-white shadow-[0_0_24px_rgba(229,9,20,0.3)] transition-all duration-200 hover:from-[#FF2C34] hover:to-[#E50914] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
+                        className="liquid-glass-btn-primary !mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition-all duration-200 hover:scale-[1.015] active:scale-[0.985] cursor-pointer disabled:opacity-85 disabled:cursor-wait"
                       >
                         {submittingAction === 'plan' && (
                           <Loader2 className="h-4 w-4 animate-spin" />

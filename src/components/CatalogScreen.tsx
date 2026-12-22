@@ -653,6 +653,9 @@ function CatalogRankedCard({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const rimGradId = `catalog-rank-rim-${uid}`;
+  const bodyGradId = `catalog-rank-body-${uid}`;
+  const sheenGradId = `catalog-rank-sheen-${uid}`;
+  const glowFilterId = `catalog-rank-glow-${uid}`;
   const isDoubleDigit = rank >= 10;
 
   return (
@@ -660,13 +663,13 @@ function CatalogRankedCard({
       type="button"
       onClick={() => onSelect(item)}
       aria-label={`${rank}. ${item.title}`}
-      className={`group/card relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-[8px] active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
+      className={`group/card relative flex shrink-0 items-end text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-[20px] active:scale-[0.98] sm:active:scale-100 transition-transform duration-150 cursor-pointer ${
         isDoubleDigit
           ? 'w-[214px] pl-[78px] sm:w-[298px] sm:pl-[112px] md:w-[322px] md:pl-[124px]'
           : 'w-[188px] pl-[52px] sm:w-[264px] sm:pl-[78px] md:w-[284px] md:pl-[86px]'
       }`}
     >
-      {/* Sculptural Top-10 SVG numeral tucked BEHIND the left edge of the poster card */}
+      {/* Sculptural Liquid Glass Top-10 SVG numeral tucked BEHIND the left edge of the poster card */}
       <svg
         viewBox={isDoubleDigit ? '0 0 185 150' : '0 0 116 150'}
         aria-hidden="true"
@@ -677,29 +680,62 @@ function CatalogRankedCard({
         }`}
       >
         <defs>
-          <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
-            <stop offset="52%" stopColor="#C8C8D2" stopOpacity="0.78" />
-            <stop offset="100%" stopColor="#5E5E68" stopOpacity="0.55" />
+          <linearGradient id={bodyGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+            <stop offset="32%" stopColor="#DCE8FF" stopOpacity="0.11" />
+            <stop offset="68%" stopColor="#121622" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.22" />
           </linearGradient>
+          <linearGradient id={rimGradId} x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+            <stop offset="38%" stopColor="#E4EEFF" stopOpacity="0.48" />
+            <stop offset="72%" stopColor="#FFFFFF" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.88" />
+          </linearGradient>
+          <linearGradient id={sheenGradId} x1="0" y1="0" x2="116" y2="150" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+            <stop offset="36%" stopColor="#FFFFFF" stopOpacity="0.06" />
+            <stop offset="62%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.14" />
+          </linearGradient>
+          <filter id={glowFilterId} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.68" />
+          </filter>
         </defs>
 
-        <text
-          x={isDoubleDigit ? 90 : 54}
-          y="138"
-          textAnchor="middle"
-          fill="#060609"
-          stroke={`url(#${rimGradId})`}
-          strokeWidth="5.5"
-          strokeLinejoin="round"
-          paintOrder="stroke fill"
-          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
-          fontWeight={900}
-          fontSize={isDoubleDigit ? 156 : 178}
-          letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
-        >
-          {rank}
-        </text>
+        <g filter={`url(#${glowFilterId})`}>
+          <text
+            x={isDoubleDigit ? 90 : 54}
+            y="138"
+            textAnchor="middle"
+            fill={`url(#${bodyGradId})`}
+            stroke={`url(#${rimGradId})`}
+            strokeWidth="4.4"
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
+            fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+            fontWeight={900}
+            fontSize={isDoubleDigit ? 156 : 178}
+            letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+          >
+            {rank}
+          </text>
+          <text
+            x={isDoubleDigit ? 90 : 54}
+            y="138"
+            textAnchor="middle"
+            fill={`url(#${sheenGradId})`}
+            stroke="rgba(255,255,255,0.42)"
+            strokeWidth="1.15"
+            strokeLinejoin="round"
+            fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+            fontWeight={900}
+            fontSize={isDoubleDigit ? 156 : 178}
+            letterSpacing={isDoubleDigit ? '-0.11em' : '-0.06em'}
+          >
+            {rank}
+          </text>
+        </g>
       </svg>
 
       {/* Poster card sits ABOVE (z-10) so the right side of the numeral tucks cleanly behind it */}
@@ -1093,8 +1129,8 @@ function CatalogShelfRow({
                 key={`skeleton-${category.id}-${idx}`}
                 className={
                   category.kind === 'ranked'
-                    ? 't-card-skeleton aspect-[7/10] w-[140px] sm:w-[204px] shrink-0 rounded-[6px] sm:rounded-[8px]'
-                    : 't-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]'
+                    ? 't-card-skeleton aspect-[7/10] w-[140px] sm:w-[204px] shrink-0 rounded-[20px] sm:rounded-[22px]'
+                    : 't-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[20px] sm:rounded-[22px]'
                 }
               />
             ))
@@ -1172,7 +1208,7 @@ function CatalogShelfRow({
                 Array.from({length: 2}).map((_, idx) => (
                   <div
                     key={`more-${category.id}-${idx}`}
-                    className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]"
+                    className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[20px] sm:rounded-[22px]"
                   />
                 ))}
             </>
@@ -2251,7 +2287,7 @@ export function CatalogScreen({
                 {Array.from({length: 12}).map((_, idx) => (
                   <div
                     key={idx}
-                    className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
+                    className="t-card-skeleton aspect-[2/3] w-full rounded-[20px] sm:rounded-[22px]"
                   />
                 ))}
               </div>
@@ -2379,7 +2415,7 @@ export function CatalogScreen({
                 {Array.from({length: 12}).map((_, idx) => (
                   <div
                     key={idx}
-                    className="t-card-skeleton aspect-[2/3] w-full rounded-[6px] sm:rounded-[8px]"
+                    className="t-card-skeleton aspect-[2/3] w-full rounded-[20px] sm:rounded-[22px]"
                   />
                 ))}
               </div>
@@ -2449,7 +2485,7 @@ export function CatalogScreen({
                     {Array.from({length: 7}).map((_, cardIdx) => (
                       <div
                         key={cardIdx}
-                        className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[6px] sm:rounded-[8px]"
+                        className="t-card-skeleton aspect-[2/3] w-[38vw] min-w-[136px] max-w-[164px] sm:w-[172px] md:w-[188px] lg:w-[200px] shrink-0 rounded-[20px] sm:rounded-[22px]"
                       />
                     ))}
                   </div>

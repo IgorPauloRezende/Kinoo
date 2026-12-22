@@ -889,13 +889,13 @@ async function startServer() {
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
       } else {
-        res.json({ok: true, service: 'kinoo-api', health: '/api/health'});
+        res.json({ok: true, service: 'kalifix-api', health: '/api/health'});
       }
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Kinoo server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Kalifix server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

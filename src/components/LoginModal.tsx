@@ -41,7 +41,6 @@ import {
 } from '../lib/authApi';
 import {PRESET_AVATARS} from '../lib/avatars';
 import {supabase} from '../lib/supabaseClient';
-import {KinooWordmark} from './KinooWordmark';
 import {LavaLampCanvas} from './LavaLampCanvas';
 import {ProfileAvatar} from './ProfileAvatar';
 
@@ -85,7 +84,7 @@ interface FloatingFieldProps {
   };
 }
 
-function NetflixFloatingField({
+function LiquidGlassFloatingField({
   type,
   value,
   onChange,
@@ -105,13 +104,13 @@ function NetflixFloatingField({
         placeholder=" "
         autoComplete={autoComplete}
         disabled={disabled}
-        className={`peer h-14 w-full rounded-[4px] border border-white/35 bg-[#161616]/85 pt-5 pb-1.5 pl-4 text-[15px] text-white transition-colors focus:border-white focus:bg-[#1e1e1e] focus:outline-none disabled:opacity-60 ${
+        className={`liquid-glass-input peer h-14 w-full rounded-2xl pt-5 pb-1.5 pl-4 text-[15px] text-white transition-[border-color,box-shadow] duration-200 focus:outline-none disabled:opacity-60 ${
           trailingToggle ? 'pr-12' : 'pr-4'
         }`}
       />
       <label
         htmlFor={inputId}
-        className="pointer-events-none absolute left-4 top-2 origin-left text-[11px] font-medium text-white/70 transition-all duration-150 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[15px] peer-placeholder-shown:font-normal peer-placeholder-shown:text-white/60 peer-focus:top-2 peer-focus:text-[11px] peer-focus:font-medium peer-focus:text-white/80"
+        className="pointer-events-none absolute left-4 top-2 origin-left text-[11px] font-medium text-white/75 transition-all duration-150 peer-placeholder-shown:top-4 peer-placeholder-shown:text-[15px] peer-placeholder-shown:font-normal peer-placeholder-shown:text-white/55 peer-focus:top-2 peer-focus:text-[11px] peer-focus:font-medium peer-focus:text-white/85"
       >
         {label}
       </label>
@@ -120,7 +119,7 @@ function NetflixFloatingField({
           type="button"
           onClick={trailingToggle.onToggle}
           aria-label={trailingToggle.shown ? trailingToggle.hideAria : trailingToggle.showAria}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded text-white/55 transition-colors hover:text-white cursor-pointer"
+          className="absolute right-2 top-1/2 -translate-y-1/2 flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
         >
           {trailingToggle.shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
@@ -132,10 +131,10 @@ function NetflixFloatingField({
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const PRIMARY_BUTTON_CLASS =
-  'inline-flex h-12 w-full items-center justify-center gap-2 rounded-[4px] bg-[#E50914] px-6 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#c11119] active:scale-[0.99] whitespace-nowrap cursor-pointer disabled:opacity-70 disabled:cursor-wait';
+  'liquid-glass-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold tracking-wide text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.015] active:scale-[0.985] whitespace-nowrap cursor-pointer disabled:opacity-70 disabled:cursor-wait';
 
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-[4px] bg-white/16 px-6 text-[15px] font-medium text-white transition-colors duration-150 hover:bg-white/24 active:scale-[0.99] whitespace-nowrap cursor-pointer disabled:opacity-65 disabled:cursor-wait';
+  'liquid-glass-nav inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-medium text-white transition-[transform,border-color,color] duration-200 hover:scale-[1.015] hover:border-white/40 active:scale-[0.985] whitespace-nowrap cursor-pointer disabled:opacity-65 disabled:cursor-wait';
 
 function isStrongPassword(value: string): boolean {
   return value.length >= 8 && value.length <= 128 && /[A-Za-zÀ-ÿ]/.test(value) && /\d/.test(value);
@@ -807,34 +806,38 @@ export function LoginModal({
           transition={{duration: 0.24, ease: [0.16, 1, 0.3, 1]}}
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black text-white"
         >
-          {/* Full-screen Kinoo Crimson Lava Bubbles Backdrop */}
+          {/* Full-screen Kalifix Crimson Lava Bubbles Backdrop */}
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden bg-black">
             <LavaLampCanvas />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.68)_100%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.22)_0%,rgba(0,0,0,0.68)_100%)]" />
           </div>
 
-          {/* Netflix-style Top Header Bar */}
+          {/* Top Header Bar */}
           <header className="relative z-10 flex w-full shrink-0 items-center justify-end px-4 pt-[calc(0.875rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-12 sm:py-6">
-
             <button
               type="button"
               onClick={resetAndClose}
               aria-label={copy.closeAria}
-              className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white/75 transition-[transform,border-color,color] duration-200 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
+              className="liquid-glass-nav flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/85 transition-[transform,border-color,color] duration-200 hover:scale-105 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />
             </button>
           </header>
 
-          {/* Centered Netflix Authentication Panel */}
+          {/* Centered Liquid Glass Authentication Panel */}
           <main className="relative z-10 flex flex-1 items-start sm:items-center justify-center px-4 pb-8 pt-2 sm:px-6 sm:pb-10">
             <motion.div
-              initial={{opacity: 0, y: 14}}
-              animate={{opacity: 1, y: 0}}
-              exit={{opacity: 0, y: 10}}
-              transition={{duration: 0.28, ease: [0.16, 1, 0.3, 1]}}
-              className="w-full max-w-[450px] px-4 py-6 rounded-[8px] bg-black/78 backdrop-blur-md sm:px-12 sm:py-10 sm:shadow-[0_24px_80px_rgba(0,0,0,0.88)]"
+              initial={{opacity: 0, scale: 0.96, y: 16}}
+              animate={{opacity: 1, scale: 1, y: 0}}
+              exit={{opacity: 0, scale: 0.97, y: 10}}
+              transition={{duration: 0.3, ease: [0.16, 1, 0.3, 1]}}
+              className="liquid-glass-panel relative w-full max-w-[460px] overflow-hidden rounded-[28px] px-5 py-7 sm:px-10 sm:py-10 shadow-[0_32px_90px_rgba(0,0,0,0.82)]"
             >
+              {/* Soft specular top edge shimmer */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/55 to-transparent"
+              />
               <AnimatePresence mode="wait">
                 {mode === 'login' && (
                   <motion.div
@@ -852,13 +855,13 @@ export function LoginModal({
                     </h1>
 
                     {notice && (
-                      <p className="mt-4 rounded-[4px] bg-white/10 px-3.5 py-2.5 text-xs leading-relaxed text-white/90">
+                      <p className="mt-4 rounded-2xl border border-white/18 bg-white/[0.08] px-4 py-3 text-xs leading-relaxed text-white/90 backdrop-blur-md">
                         {notice}
                       </p>
                     )}
 
                     <form onSubmit={handleLoginSubmit} noValidate className="mt-5 space-y-3.5">
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type="email"
                         value={email}
                         onChange={(val) => {
@@ -871,7 +874,7 @@ export function LoginModal({
                         disabled={isBusy}
                       />
 
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(val) => {
@@ -897,7 +900,7 @@ export function LoginModal({
                             animate={{opacity: 1, y: 0}}
                             exit={{opacity: 0, y: -4}}
                             transition={{duration: 0.16}}
-                            className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
+                            className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                           >
                             <p>{error}</p>
                             {unverifiedLoginOffer && (
@@ -1004,9 +1007,9 @@ export function LoginModal({
                     <p className="mt-1.5 text-sm text-white/65">{copy.registerSubtitle}</p>
 
                     <form onSubmit={handleRegisterSubmit} noValidate className="mt-6 space-y-3.5">
-                      {/* Optional Netflix-style profile icon selector at sign up */}
-                      <div className="pb-1">
-                        <span className="block text-xs font-medium text-white/65 mb-2.5">
+                      {/* Optional profile icon selector at sign up */}
+                      <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-3.5 backdrop-blur-md">
+                        <span className="block text-xs font-medium text-white/70 mb-2.5">
                           {copy.avatarSectionLabel}
                         </span>
                         <div className="flex items-center gap-3">
@@ -1016,15 +1019,15 @@ export function LoginModal({
                             disabled={isBusy}
                             aria-label={copy.defaultAnimatedLabel}
                             title={copy.defaultAnimatedLabel}
-                            className="group relative shrink-0 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                            className="group relative shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                           >
                             <ProfileAvatar
                               avatarUrl={registerAvatarUrl}
                               name={fullName}
                               email={email}
                               sizeClass="h-14 w-14"
-                              roundedClass="rounded-[4px]"
-                              className="border border-white/25 transition-colors group-hover:border-white"
+                              roundedClass="rounded-xl"
+                              className="border border-white/30 shadow-[0_6px_18px_rgba(0,0,0,0.45)] transition-colors group-hover:border-white"
                             />
                           </button>
 
@@ -1043,10 +1046,10 @@ export function LoginModal({
                                   title={preset.label}
                                   aria-label={preset.label}
                                   aria-pressed={selected}
-                                  className={`relative h-10 w-10 overflow-hidden rounded-[4px] border-2 transition-transform duration-150 hover:scale-105 cursor-pointer ${
+                                  className={`relative h-10 w-10 overflow-hidden rounded-xl border-2 transition-transform duration-150 hover:scale-105 cursor-pointer ${
                                     selected
-                                      ? 'border-white opacity-100'
-                                      : 'border-transparent opacity-80 hover:border-white/60 hover:opacity-100'
+                                      ? 'border-white shadow-[0_0_14px_rgba(255,255,255,0.3)] opacity-100'
+                                      : 'border-white/15 opacity-80 hover:border-white/60 hover:opacity-100'
                                   }`}
                                 >
                                   <img
@@ -1061,7 +1064,7 @@ export function LoginModal({
                         </div>
                       </div>
 
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type="text"
                         value={fullName}
                         onChange={(val) => {
@@ -1073,7 +1076,7 @@ export function LoginModal({
                         disabled={isBusy}
                       />
 
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type="email"
                         value={email}
                         onChange={(val) => {
@@ -1085,7 +1088,7 @@ export function LoginModal({
                         disabled={isBusy}
                       />
 
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(val) => {
@@ -1103,7 +1106,7 @@ export function LoginModal({
                         }}
                       />
 
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(val) => {
@@ -1128,7 +1131,7 @@ export function LoginModal({
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
+                          className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                         >
                           {error}
                         </p>
@@ -1163,7 +1166,7 @@ export function LoginModal({
                     exit={{opacity: 0, y: -8}}
                     transition={{duration: 0.2}}
                   >
-                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/[0.08] text-[#ff5c64] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md">
                       <MailCheck className="h-5 w-5" />
                     </div>
 
@@ -1173,13 +1176,13 @@ export function LoginModal({
                     >
                       {copy.verifyTitle}
                     </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-white/70">
+                    <p className="mt-2 text-sm leading-relaxed text-white/75">
                       {copy.verifySubtitle}{' '}
                       <span className="font-semibold text-white break-all">{email}</span>.
                     </p>
 
                     {notice && (
-                      <p className="mt-4 rounded-[4px] bg-emerald-950/60 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-300">
+                      <p className="mt-4 rounded-2xl border border-emerald-400/35 bg-emerald-950/50 px-4 py-3 text-xs leading-relaxed text-emerald-300 backdrop-blur-md">
                         {notice}
                       </p>
                     )}
@@ -1196,7 +1199,7 @@ export function LoginModal({
                         }}
                         placeholder={copy.otpPlaceholder}
                         disabled={isBusy}
-                        className="h-14 w-full rounded-[4px] border border-white/35 bg-[#161616] px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:border-white focus:outline-none"
+                        className="liquid-glass-input h-14 w-full rounded-2xl px-4 text-center font-mono text-xl tracking-[0.35em] tabular-nums text-white placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-white/45 focus:outline-none"
                       />
 
                       <p className="text-center text-xs text-white/55">{copy.otpHint}</p>
@@ -1204,7 +1207,7 @@ export function LoginModal({
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#ff767c]"
+                          className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-center text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                         >
                           {error}
                         </p>
@@ -1238,7 +1241,7 @@ export function LoginModal({
                       <button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/65 hover:text-white cursor-pointer"
+                        className="inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/70 hover:text-white cursor-pointer"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         <span>{copy.backToLogin}</span>
@@ -1255,7 +1258,7 @@ export function LoginModal({
                     exit={{opacity: 0, y: -8}}
                     transition={{duration: 0.2}}
                   >
-                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
+                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/[0.08] text-[#ff5c64] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md">
                       <KeyRound className="h-5 w-5" />
                     </div>
 
@@ -1265,12 +1268,12 @@ export function LoginModal({
                     >
                       {copy.forgotTitle}
                     </h1>
-                    <p className="mt-2 text-sm leading-relaxed text-white/70">
+                    <p className="mt-2 text-sm leading-relaxed text-white/75">
                       {copy.forgotSubtitle}
                     </p>
 
                     <form onSubmit={handleForgotSubmit} noValidate className="mt-6 space-y-4">
-                      <NetflixFloatingField
+                      <LiquidGlassFloatingField
                         type="email"
                         value={email}
                         onChange={(val) => {
@@ -1285,7 +1288,7 @@ export function LoginModal({
                       {error && (
                         <p
                           role="alert"
-                          className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
+                          className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                         >
                           {error}
                         </p>
@@ -1302,7 +1305,7 @@ export function LoginModal({
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
-                      className="mt-5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/65 hover:text-white cursor-pointer"
+                      className="mt-5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium text-white/70 hover:text-white cursor-pointer"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>{copy.backToLogin}</span>
@@ -1319,13 +1322,13 @@ export function LoginModal({
                     transition={{duration: 0.2}}
                     className="py-2 text-center"
                   >
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff4d55]">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/[0.08] text-[#ff5c64] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md">
                       <MailCheck className="h-6 w-6" />
                     </div>
                     <h1 id="login-title" className="font-display text-[30px] font-bold text-white">
                       {copy.forgotSentTitle}
                     </h1>
-                    <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                    <p className="mt-2.5 text-sm leading-relaxed text-white/75">
                       {copy.forgotSentBody}
                     </p>
                     <button
@@ -1356,11 +1359,11 @@ export function LoginModal({
                     {submittingMode === 'reset-validate' ? (
                       <div className="py-10 text-center">
                         <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#E50914]" />
-                        <p className="mt-3 text-sm text-white/70">{copy.validatingLinkText}</p>
+                        <p className="mt-3 text-sm text-white/75">{copy.validatingLinkText}</p>
                       </div>
                     ) : resetTokenStatus === 'invalid' ? (
                       <div className="mt-5">
-                        <div className="flex items-start gap-3 rounded-[4px] bg-[#E50914]/18 p-4 text-xs leading-relaxed text-[#ff767c]">
+                        <div className="flex items-start gap-3 rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 p-4 text-xs leading-relaxed text-[#ff848a] backdrop-blur-md">
                           <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
                           <p>{error || copy.confirmLinkExpiredError}</p>
                         </div>
@@ -1374,7 +1377,7 @@ export function LoginModal({
                       </div>
                     ) : (
                       <>
-                        <p className="mt-1.5 text-sm leading-relaxed text-white/70">
+                        <p className="mt-1.5 text-sm leading-relaxed text-white/75">
                           {copy.resetSubtitle}
                         </p>
 
@@ -1383,7 +1386,7 @@ export function LoginModal({
                           noValidate
                           className="mt-6 space-y-4"
                         >
-                          <NetflixFloatingField
+                          <LiquidGlassFloatingField
                             type={showPassword ? 'text' : 'password'}
                             value={password}
                             onChange={(val) => {
@@ -1401,7 +1404,7 @@ export function LoginModal({
                             }}
                           />
 
-                          <NetflixFloatingField
+                          <LiquidGlassFloatingField
                             type={showConfirmPassword ? 'text' : 'password'}
                             value={confirmPassword}
                             onChange={(val) => {
@@ -1422,7 +1425,7 @@ export function LoginModal({
                           {error && (
                             <p
                               role="alert"
-                              className="rounded-[4px] bg-[#E50914]/18 px-3.5 py-2.5 text-xs leading-relaxed text-[#ff767c]"
+                              className="rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/16 px-4 py-3 text-xs leading-relaxed text-[#ff848a] backdrop-blur-md"
                             >
                               {error}
                             </p>
@@ -1449,13 +1452,13 @@ export function LoginModal({
                     transition={{duration: 0.2}}
                     className="py-2 text-center"
                   >
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-emerald-950/60 text-emerald-300">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-950/55 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
                       <Check className="h-6 w-6" />
                     </div>
                     <h1 id="login-title" className="font-display text-[30px] font-bold text-white">
                       {copy.resetSuccessTitle}
                     </h1>
-                    <p className="mt-2.5 text-sm text-white/70">{copy.resetSuccessBody}</p>
+                    <p className="mt-2.5 text-sm text-white/75">{copy.resetSuccessBody}</p>
                     <button
                       type="button"
                       onClick={() => switchMode('login')}
@@ -1478,11 +1481,11 @@ export function LoginModal({
                     {confirmResultStatus === 'loading' ? (
                       <div className="py-8">
                         <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#E50914]" />
-                        <p className="mt-3 text-sm text-white/70">{copy.confirmingLinkText}</p>
+                        <p className="mt-3 text-sm text-white/75">{copy.confirmingLinkText}</p>
                       </div>
                     ) : confirmResultStatus === 'success' ? (
                       <>
-                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-emerald-950/60 text-emerald-300">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-950/55 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
                           <Check className="h-6 w-6" />
                         </div>
                         <h1
@@ -1491,7 +1494,7 @@ export function LoginModal({
                         >
                           {copy.emailConfirmedSuccessTitle}
                         </h1>
-                        <p className="mt-2.5 text-sm leading-relaxed text-white/70">
+                        <p className="mt-2.5 text-sm leading-relaxed text-white/75">
                           {copy.emailConfirmedSuccessBody}
                         </p>
                         <button
@@ -1504,7 +1507,7 @@ export function LoginModal({
                       </>
                     ) : (
                       <>
-                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[4px] bg-[#E50914]/20 text-[#ff767c]">
+                        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#FF4D55]/45 bg-[#E50914]/18 text-[#ff848a] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md">
                           <ShieldAlert className="h-6 w-6" />
                         </div>
                         <h1
@@ -1513,7 +1516,7 @@ export function LoginModal({
                         >
                           {copy.verifyTitle}
                         </h1>
-                        <p className="mt-2.5 text-sm leading-relaxed text-[#ff767c]">
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#ff848a]">
                           {error || copy.confirmLinkExpiredError}
                         </p>
                         <button
