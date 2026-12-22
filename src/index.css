@@ -344,7 +344,7 @@ input[type="search"]::-ms-reveal {
     content: "";
     position: absolute;
     inset: -1px;
-    border-radius: 9999px;
+    border-radius: inherit;
     pointer-events: none;
     padding: 1px;
     background: linear-gradient(

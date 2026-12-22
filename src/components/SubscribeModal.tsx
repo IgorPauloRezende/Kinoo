@@ -129,98 +129,146 @@ function AdventureIllustration() {
 
 function PlanCheckIllustration() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const frontGrad = `kinoo-tier-front-${uid}`;
-  const midGrad = `kinoo-tier-mid-${uid}`;
-  const orbGrad = `kinoo-tier-orb-${uid}`;
+  const backGrad = `kinoo-card-back-${uid}`;
+  const glassBaseGrad = `kinoo-card-glass-${uid}`;
+  const glassSheenGrad = `kinoo-card-sheen-${uid}`;
+  const glassRimGrad = `kinoo-card-rim-${uid}`;
+  const orbGrad = `kinoo-card-orb-${uid}`;
+  const frontClip = `kinoo-card-clip-${uid}`;
+  const frostFilter = `kinoo-card-frost-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 92 64"
+      viewBox="0 0 92 74"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="h-13 w-auto sm:h-14 overflow-visible drop-shadow-[0_10px_24px_rgba(229,9,20,0.34)]"
+      className="h-16 w-auto sm:h-[72px] overflow-visible drop-shadow-[0_12px_28px_rgba(229,9,20,0.28)]"
     >
       <defs>
-        <linearGradient id={midGrad} x1="18" y1="12" x2="66" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1B0204" />
-          <stop offset="100%" stopColor="#5C040B" />
+        <linearGradient id={backGrad} x1="12" y1="20" x2="46" y2="66" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF2E3A" />
+          <stop offset="52%" stopColor="#E50914" />
+          <stop offset="100%" stopColor="#A6040D" />
         </linearGradient>
-        <linearGradient id={frontGrad} x1="26" y1="14" x2="76" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7E051E" />
-          <stop offset="55%" stopColor="#CE0818" />
-          <stop offset="100%" stopColor="#FF2830" />
+
+        <linearGradient id={glassBaseGrad} x1="36" y1="8" x2="72" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B3D47" stopOpacity="0.54" />
+          <stop offset="55%" stopColor="#262830" stopOpacity="0.64" />
+          <stop offset="100%" stopColor="#1B1D24" stopOpacity="0.72" />
         </linearGradient>
+
+        <linearGradient id={glassSheenGrad} x1="36" y1="8" x2="70" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+          <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.08" />
+        </linearGradient>
+
+        <linearGradient id={glassRimGrad} x1="36" y1="7" x2="72" y2="55" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F5F7FA" stopOpacity="0.90" />
+          <stop offset="48%" stopColor="#D6DAE3" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.56" />
+        </linearGradient>
+
         <radialGradient id={orbGrad} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FF5A60" stopOpacity="0.85" />
-          <stop offset="48%" stopColor="#E50914" stopOpacity="0.32" />
+          <stop offset="0%" stopColor="#FF3B44" stopOpacity="0.52" />
+          <stop offset="55%" stopColor="#E50914" stopOpacity="0.16" />
           <stop offset="100%" stopColor="#E50914" stopOpacity="0" />
         </radialGradient>
+
+        <clipPath id={frontClip}>
+          <rect
+            x="36"
+            y="8"
+            width="34"
+            height="46"
+            rx="5.5"
+            transform="rotate(14 53 31)"
+          />
+        </clipPath>
+
+        <filter id={frostFilter} filterUnits="userSpaceOnUse" x="-16" y="-12" width="124" height="104">
+          <feGaussianBlur stdDeviation="5.2" />
+        </filter>
       </defs>
 
-      {/* Soft crimson rim aura */}
-      <circle cx="56" cy="24" r="22" fill={`url(#${orbGrad})`} />
+      {/* Soft crimson ambient halo behind the cards */}
+      <circle cx="38" cy="40" r="28" fill={`url(#${orbGrad})`} />
 
-      {/* Tier 1 (back left pass) */}
-      <g transform="rotate(-14 32 36)">
+      {/* Back vibrant crimson card */}
+      <g transform="rotate(-19 29 44)">
         <rect
-          x="10"
-          y="17"
-          width="32"
-          height="40"
-          rx="5"
-          fill="#0B0102"
-          stroke="#75060E"
+          x="12"
+          y="21"
+          width="34"
+          height="46"
+          rx="5.5"
+          fill={`url(#${backGrad})`}
+          stroke="#FF7078"
+          strokeOpacity="0.68"
+          strokeWidth="1.25"
+        />
+        {/* Metallic light chip */}
+        <rect x="25.2" y="26.5" width="7.6" height="10.6" rx="2.4" fill="#E6E8EE" />
+      </g>
+
+      {/* Front frosted liquid glass card: optical blurred crimson refraction inside overlap */}
+      <g clipPath={`url(#${frontClip})`}>
+        {/* Smoked translucent glass body */}
+        <rect
+          x="36"
+          y="8"
+          width="34"
+          height="46"
+          rx="5.5"
+          transform="rotate(14 53 31)"
+          fill={`url(#${glassBaseGrad})`}
+        />
+
+        {/* Blurred crimson card bleeding cleanly through the frosted overlapping glass */}
+        <g filter={`url(#${frostFilter})`}>
+          <g transform="rotate(-19 29 44)">
+            <rect
+              x="12"
+              y="21"
+              width="34"
+              height="46"
+              rx="5.5"
+              fill="#FF2834"
+              fillOpacity="0.88"
+            />
+            <rect x="25.2" y="26.5" width="7.6" height="10.6" rx="2.4" fill="#FFFFFF" fillOpacity="0.42" />
+          </g>
+        </g>
+
+        {/* Subtle surface frost sheen */}
+        <rect
+          x="36"
+          y="8"
+          width="34"
+          height="46"
+          rx="5.5"
+          transform="rotate(14 53 31)"
+          fill={`url(#${glassSheenGrad})`}
+        />
+      </g>
+
+      {/* Crisp silver-white glass perimeter rim & minimal card markings */}
+      <g transform="rotate(14 53 31)">
+        <rect
+          x="36"
+          y="8"
+          width="34"
+          height="46"
+          rx="5.5"
+          stroke={`url(#${glassRimGrad})`}
           strokeWidth="1.4"
         />
-        <path d="M16 26 H28" stroke="#8E0812" strokeWidth="1.8" strokeLinecap="round" />
-      </g>
-
-      {/* Tier 2 (middle pass) */}
-      <g transform="rotate(-3 46 34)">
-        <rect
-          x="26"
-          y="14"
-          width="34"
-          height="42"
-          rx="5"
-          fill={`url(#${midGrad})`}
-          stroke="#C80714"
-          strokeWidth="1.5"
-        />
-        <path d="M33 23 H46" stroke="#FF3B43" strokeOpacity="0.7" strokeWidth="1.8" strokeLinecap="round" />
-      </g>
-
-      {/* Tier 3 (front featured crimson pass) */}
-      <g transform="rotate(9 62 35)">
-        <rect
-          x="42"
-          y="13"
-          width="35"
-          height="43"
-          rx="5.5"
-          fill={`url(#${frontGrad})`}
-          stroke="#FF5C62"
-          strokeOpacity="0.75"
-          strokeWidth="1.3"
-        />
-        {/* Gloss highlight */}
-        <path
-          d="M46 15 H61 L48 48 H44 Z"
-          fill="#FFFFFF"
-          fillOpacity="0.09"
-        />
-        {/* Fused Kinoo infinity emblem on featured pass */}
-        <circle cx="55.5" cy="27" r="4.2" stroke="#FFE2E4" strokeWidth="1.6" />
-        <circle cx="63.5" cy="27" r="4.2" stroke="#FFE2E4" strokeWidth="1.6" />
-        {/* Tier signal bars */}
-        <path
-          d="M50 39 H69 M50 44.5 H62"
-          stroke="#FFD6D9"
-          strokeOpacity="0.85"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-        />
+        {/* Light neutral chip */}
+        <rect x="46.4" y="13.5" width="7.6" height="10.6" rx="2.4" fill="#E9EBEF" />
+        {/* Two minimal frosted vertical pill details */}
+        <rect x="58" y="13.5" width="2.8" height="16.5" rx="1.4" fill="#FFFFFF" fillOpacity="0.24" />
+        <rect x="58" y="33.2" width="2.8" height="8.2" rx="1.4" fill="#FFFFFF" fillOpacity="0.22" />
       </g>
     </svg>
   );
