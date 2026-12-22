@@ -332,7 +332,7 @@ export function AccountModal({
               aria-label={copy.backHome}
               className="inline-flex min-h-[44px] sm:min-h-0 items-center rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooWordmark className="h-9 w-auto sm:h-11" />
+              <KinooWordmark className="h-[52px] w-auto sm:h-[66px]" />
             </button>
 
             <div className="flex items-center gap-3 sm:gap-5">

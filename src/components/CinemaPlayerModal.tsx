@@ -1296,7 +1296,7 @@ export function CinemaPlayerModal({
                 <span className="truncate text-xs font-bold text-white drop-shadow pointer-events-none">
                   {title}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1305,7 +1305,7 @@ export function CinemaPlayerModal({
                     }}
                     aria-label={copy.exitPipTooltip}
                     title={copy.exitPipTooltip}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white/20 cursor-pointer"
+                    className="liquid-glass-nav flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
                   </button>
@@ -1313,7 +1313,7 @@ export function CinemaPlayerModal({
                     type="button"
                     onClick={handleClosePlayer}
                     aria-label={closeAria}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white hover:text-black transition-colors cursor-pointer"
+                    className="liquid-glass-nav flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1325,7 +1325,7 @@ export function CinemaPlayerModal({
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPaused ? copy.play : copy.pause}
-                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-black hover:bg-white/90 cursor-pointer"
+                  className="liquid-glass-btn-primary flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   {isPaused ? (
                     <Play className="h-4 w-4 fill-current translate-x-[1px]" />
@@ -1333,7 +1333,7 @@ export function CinemaPlayerModal({
                     <Pause className="h-4 w-4 fill-current" />
                   )}
                 </button>
-                <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/25 pointer-events-none">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20 backdrop-blur-sm ring-1 ring-inset ring-white/15 pointer-events-none">
                   <div
                     className="h-full bg-[#E50914]"
                     style={{width: `${progressPct}%`}}
@@ -1343,7 +1343,7 @@ export function CinemaPlayerModal({
                   type="button"
                   onClick={toggleMute}
                   aria-label={isMuted ? copy.unmute : copy.mute}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#141416]/80 text-white hover:bg-white/20 cursor-pointer"
+                  className="liquid-glass-nav flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   {isMuted || volume === 0 ? (
                     <VolumeX className="h-3.5 w-3.5" />
@@ -1369,25 +1369,25 @@ export function CinemaPlayerModal({
                       type="button"
                       onClick={handleClosePlayer}
                       aria-label={closeAria}
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-white/95 transition-transform duration-150 hover:scale-110 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                      className="liquid-glass-nav flex h-11 w-11 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-200 hover:scale-105 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
-                      <ArrowLeft className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
+                      <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.2} />
                     </button>
                     <span
                       role="tooltip"
-                      className="hidden sm:block pointer-events-none absolute left-0 top-full mt-1.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                      className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-0 top-full mt-2 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-0.5 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                     >
                       {closeAria}
                     </span>
                   </div>
 
                   {/* Mobile compact title (hidden on md+ where Netflix places title in bottom-center) */}
-                  <div className="min-w-0 md:hidden">
-                    <h1 className="font-display truncate text-base font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                  <div className="liquid-glass-nav min-w-0 rounded-full px-3.5 py-1.5 md:hidden">
+                    <h1 className="font-display truncate text-sm font-bold tracking-tight text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
                       {title}
                     </h1>
                     {headerSubtitle && (
-                      <p className="truncate text-[11px] font-medium text-white/75">
+                      <p className="truncate text-[10px] font-medium text-white/75 leading-tight">
                         {headerSubtitle}
                       </p>
                     )}
@@ -1395,7 +1395,7 @@ export function CinemaPlayerModal({
                 </div>
               </div>
 
-              {/* NETFLIX BOTTOM HUD CONTAINER (Red Scrubber + 3-Zone Bottom Transport Bar + Expandable Episodes Strip) */}
+              {/* BOTTOM HUD (Floating Liquid Glass Controls + Expandable Episodes Strip) */}
               <div
                 className={`relative z-30 flex flex-col gap-2.5 sm:gap-3 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pl-[max(1.75rem,env(safe-area-inset-left,0px))] sm:pr-[max(1.75rem,env(safe-area-inset-right,0px))] sm:pb-6 transition-opacity duration-300 ${
                   controlsVisible
@@ -1403,8 +1403,8 @@ export function CinemaPlayerModal({
                     : 'opacity-0 pointer-events-none'
                 }`}
               >
-                {/* Netflix Red Seekbar + Hover Thumbnail Preview + Remaining Countdown */}
-                <div className="flex items-center gap-3 sm:gap-4">
+                {/* Red Seekbar + Hover Thumbnail Preview + Remaining Countdown */}
+                <div className="relative z-10 flex items-center gap-3 sm:gap-4">
                   <div
                     ref={scrubberRef}
                     role="slider"
@@ -1459,28 +1459,28 @@ export function CinemaPlayerModal({
                     {/* Floating Frame Preview Card */}
                     {hoverTimeSec !== null && previewThumbnail && (
                       <div
-                        className="pointer-events-none absolute bottom-8 z-40 -translate-x-1/2 overflow-hidden rounded-lg border border-white/20 bg-[#141416] shadow-[0_14px_38px_rgba(0,0,0,0.9)]"
+                        className="liquid-glass-panel pointer-events-none absolute bottom-9 z-40 -translate-x-1/2 overflow-hidden rounded-2xl p-1"
                         style={{
                           left: `${Math.max(8, Math.min(92, hoverPercent))}%`,
                         }}
                       >
-                        <div className="relative h-[82px] w-[146px] sm:h-[96px] sm:w-[172px] bg-[#141416]">
+                        <div className="relative h-[82px] w-[146px] sm:h-[96px] sm:w-[172px] overflow-hidden rounded-xl bg-[#141416]">
                           <img
                             src={previewThumbnail}
                             alt=""
                             referrerPolicy="no-referrer"
                             className="h-full w-full object-cover"
                           />
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/90 to-transparent" />
-                          <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded bg-black/80 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/85 to-transparent" />
+                          <span className="liquid-glass-nav absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
                             {formatClock(hoverTimeSec)}
                           </span>
                         </div>
                       </div>
                     )}
 
-                    {/* Netflix Signature Red Track */}
-                    <div className="relative h-[4px] w-full rounded-full bg-white/30 transition-[height] duration-150 group-hover/scrub:h-[7px]">
+                    {/* Liquid Glass Crimson Seek Track */}
+                    <div className="relative h-[5px] w-full rounded-full bg-white/20 ring-1 ring-inset ring-white/15 transition-[height] duration-150 group-hover/scrub:h-[8px]">
                       {hoverTimeSec !== null && (
                         <div
                           className="absolute inset-y-0 left-0 rounded-full bg-white/35"
@@ -1488,36 +1488,36 @@ export function CinemaPlayerModal({
                         />
                       )}
                       <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-[#E50914]"
+                        className="absolute inset-y-0 left-0 rounded-full bg-[#E50914] shadow-[0_0_12px_rgba(229,9,20,0.65)]"
                         style={{width: `${progressPct}%`}}
                       />
                       <span
-                        className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-[#E50914] shadow-[0_0_14px_rgba(229,9,20,0.9)] transition-transform duration-150 group-hover/scrub:scale-115"
+                        className="liquid-glass-btn-primary absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scale-95 rounded-full transition-transform duration-150 group-hover/scrub:scale-120"
                         style={{left: `${progressPct}%`}}
                       />
                     </div>
                   </div>
 
-                  {/* Classic Netflix Remaining Time Countdown */}
-                  <span className="min-w-[48px] sm:min-w-[58px] text-right text-xs sm:text-sm font-medium text-white/90 tabular-nums">
+                  {/* Classic Remaining Time Countdown in Liquid Glass capsule */}
+                  <span className="liquid-glass-nav inline-flex h-7 min-w-[54px] sm:min-w-[64px] items-center justify-center rounded-full px-2.5 text-center text-[11px] sm:text-xs font-semibold text-white/95 tabular-nums">
                     {safeDuration > 0 ? `-${formatClock(Math.max(0, safeDuration - currentTimeSec))}` : formatClock(currentTimeSec)}
                   </span>
                 </div>
 
-                {/* Netflix 3-Zone Bottom Transport Row: Left (Play/Skip/Volume) · Center (Title + Episode) · Right (Next/Episodes/CC/Settings/Cast/PiP/Fullscreen) */}
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+                {/* 3-Zone Liquid Glass Transport Row */}
+                <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
                   {/* Bottom-Left Controls */}
-                  <div className="flex items-center justify-start gap-1 sm:gap-3 min-w-0">
+                  <div className="flex items-center justify-start gap-1.5 sm:gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={togglePlay}
                       aria-label={isPaused ? copy.play : copy.pause}
-                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/95 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
+                      className="liquid-glass-btn-primary flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white transition-transform duration-150 hover:scale-108 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
                       {isPaused ? (
-                        <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-current translate-x-[1px]" />
+                        <Play className="h-4.5 w-4.5 sm:h-5 sm:w-5 fill-current translate-x-[1px]" />
                       ) : (
-                        <Pause className="h-6 w-6 sm:h-7 sm:w-7 fill-current" />
+                        <Pause className="h-4.5 w-4.5 sm:h-5 sm:w-5 fill-current" />
                       )}
                     </button>
 
@@ -1525,21 +1525,21 @@ export function CinemaPlayerModal({
                       type="button"
                       onClick={() => handleSkipTime(-10)}
                       aria-label={copy.rewind10Aria}
-                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
+                      className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
-                      <Rewind10Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                      <Rewind10Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleSkipTime(10)}
                       aria-label={copy.forward10Aria}
-                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full cursor-pointer"
+                      className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                     >
-                      <Forward10Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                      <Forward10Icon className="h-5 w-5 sm:h-6 sm:w-6" />
                     </button>
 
-                    {/* Volume Speaker + Inline Netflix Expanding Slider */}
+                    {/* Volume Speaker + Inline Expanding Slider */}
                     <div
                       ref={volumeRef}
                       className="relative flex items-center"
@@ -1551,14 +1551,14 @@ export function CinemaPlayerModal({
                         onClick={toggleMute}
                         onFocus={() => setVolumeOpen(true)}
                         aria-label={isMuted || volume === 0 ? copy.unmute : copy.mute}
-                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white rounded-full cursor-pointer"
+                        className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 cursor-pointer"
                       >
                         {isMuted || volume === 0 ? (
-                          <VolumeX className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <VolumeX className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         ) : volume < 45 ? (
-                          <Volume1 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <Volume1 className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         ) : (
-                          <Volume2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <Volume2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         )}
                       </button>
 
@@ -1605,8 +1605,8 @@ export function CinemaPlayerModal({
                     )}
                   </div>
 
-                  {/* Bottom-Right Netflix Feature Cluster */}
-                  <div className="flex items-center justify-end gap-0.5 sm:gap-2 shrink-0">
+                  {/* Bottom-Right Liquid Glass Feature Cluster */}
+                  <div className="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
                     {/* Next Episode */}
                     {nextEpisodeMeta && (
                       <div className="relative group/ctrl">
@@ -1620,13 +1620,13 @@ export function CinemaPlayerModal({
                             )
                           }
                           aria-label={copy.nextEpisodeLabel}
-                          className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                          className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 cursor-pointer"
                         >
-                          <SkipForward className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <SkipForward className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         </button>
                         <span
                           role="tooltip"
-                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                          className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                         >
                           {copy.nextEpisodeLabel}
                         </span>
@@ -1644,22 +1644,24 @@ export function CinemaPlayerModal({
                           }}
                           aria-label={copy.episodesLabel}
                           aria-expanded={episodesOpen}
-                          className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
-                            episodesOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                          className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-[transform,color,border-color] duration-150 hover:scale-108 active:scale-95 cursor-pointer ${
+                            episodesOpen
+                              ? 'liquid-glass-btn-primary text-white'
+                              : 'liquid-glass-nav text-white/95 hover:border-white/45 hover:text-white'
                           }`}
                         >
-                          <Layers className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <Layers className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         </button>
                         <span
                           role="tooltip"
-                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                          className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                         >
                           {copy.episodesLabel}
                         </span>
                       </div>
                     )}
 
-                    {/* Cast Drawer Trigger (on-demand instead of Prime floating chip) */}
+                    {/* Cast Drawer Trigger */}
                     {castProfiles.length > 0 && (
                       <div className="relative group/ctrl hidden sm:block">
                         <button
@@ -1670,15 +1672,17 @@ export function CinemaPlayerModal({
                           }}
                           aria-label={copy.inSceneLabel}
                           aria-expanded={castDrawerOpen}
-                          className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
-                            castDrawerOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                          className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-[transform,color,border-color] duration-150 hover:scale-108 active:scale-95 cursor-pointer ${
+                            castDrawerOpen
+                              ? 'liquid-glass-btn-primary text-white'
+                              : 'liquid-glass-nav text-white/95 hover:border-white/45 hover:text-white'
                           }`}
                         >
-                          <Users className="h-5 w-5" strokeWidth={2} />
+                          <Users className="h-4.5 w-4.5" strokeWidth={2} />
                         </button>
                         <span
                           role="tooltip"
-                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                          className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                         >
                           {copy.inSceneLabel}
                         </span>
@@ -1692,18 +1696,17 @@ export function CinemaPlayerModal({
                         onClick={toggleSubtitles}
                         aria-label={subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
                         aria-pressed={subtitlesOn}
-                        className={`relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-transform duration-150 hover:scale-115 cursor-pointer ${
-                          subtitlesOn ? 'text-white' : 'text-white/85 hover:text-white'
+                        className={`relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition-[transform,color,border-color] duration-150 hover:scale-108 active:scale-95 cursor-pointer ${
+                          subtitlesOn
+                            ? 'liquid-glass-btn-primary text-white'
+                            : 'liquid-glass-nav text-white/95 hover:border-white/45 hover:text-white'
                         }`}
                       >
-                        <Subtitles className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
-                        {subtitlesOn && (
-                          <span className="absolute bottom-1.5 h-[3px] w-4 rounded-full bg-[#E50914]" />
-                        )}
+                        <Subtitles className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                       </button>
                       <span
                         role="tooltip"
-                        className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                       >
                         {subtitlesOn ? copy.subtitlesOffTooltip : copy.subtitlesOnTooltip}
                       </span>
@@ -1723,11 +1726,13 @@ export function CinemaPlayerModal({
                         }}
                         aria-label={copy.settingsTooltip}
                         aria-expanded={settingsOpen}
-                        className={`flex h-10 min-w-[40px] sm:h-11 items-center justify-center gap-1 rounded-full px-1.5 transition-transform duration-150 hover:scale-110 cursor-pointer ${
-                          settingsOpen ? 'text-[#E50914]' : 'text-white/90 hover:text-white'
+                        className={`flex h-9 min-w-[36px] sm:h-10 sm:min-w-[40px] items-center justify-center gap-1 rounded-full px-2 transition-[transform,color,border-color] duration-150 hover:scale-108 active:scale-95 cursor-pointer ${
+                          settingsOpen
+                            ? 'liquid-glass-btn-primary text-white'
+                            : 'liquid-glass-nav text-white/95 hover:border-white/45 hover:text-white'
                         }`}
                       >
-                        <SlidersHorizontal className="h-5 w-5" strokeWidth={2} />
+                        <SlidersHorizontal className="h-4.5 w-4.5" strokeWidth={2} />
                         {playbackSpeed !== 1 && (
                           <span className="text-[11px] font-bold tabular-nums">
                             {playbackSpeed}x
@@ -1738,7 +1743,7 @@ export function CinemaPlayerModal({
                       {!settingsOpen && (
                         <span
                           role="tooltip"
-                          className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                          className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                         >
                           {copy.settingsTooltip}
                         </span>
@@ -1751,7 +1756,7 @@ export function CinemaPlayerModal({
                             animate={{opacity: 1, y: 0, scale: 1}}
                             exit={{opacity: 0, y: 6, scale: 0.97}}
                             transition={{duration: 0.16, ease: [0.16, 1, 0.3, 1]}}
-                            className="absolute right-0 bottom-full mb-3 z-50 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#18181c]/[0.94] p-2 text-sm text-white backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_22px_54px_rgba(0,0,0,0.9)]"
+                            className="liquid-glass-panel absolute right-0 bottom-full mb-4 z-50 w-72 overflow-hidden rounded-[22px] p-2 text-sm text-white"
                           >
                             {settingsView === 'main' ? (
                               <div>
@@ -1963,13 +1968,13 @@ export function CinemaPlayerModal({
                           setPipState(true);
                         }}
                         aria-label={copy.enterPipTooltip}
-                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                        className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 cursor-pointer"
                       >
-                        <PictureInPicture2 className="h-5 w-5" strokeWidth={2} />
+                        <PictureInPicture2 className="h-4.5 w-4.5" strokeWidth={2} />
                       </button>
                       <span
                         role="tooltip"
-                        className="hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        className="liquid-glass-panel hidden sm:block pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                       >
                         {copy.enterPipTooltip}
                       </span>
@@ -1981,17 +1986,17 @@ export function CinemaPlayerModal({
                         type="button"
                         onClick={toggleFullscreen}
                         aria-label={isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
-                        className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full text-white/90 transition-transform duration-150 hover:scale-115 hover:text-white cursor-pointer"
+                        className="liquid-glass-nav flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/95 transition-[transform,color,border-color] duration-150 hover:scale-108 hover:border-white/45 hover:text-white active:scale-95 cursor-pointer"
                       >
                         {isFullscreen ? (
-                          <Minimize2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <Minimize2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         ) : (
-                          <Maximize2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
+                          <Maximize2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} />
                         )}
                       </button>
                       <span
                         role="tooltip"
-                        className="hidden sm:block pointer-events-none absolute right-0 bottom-full mb-2.5 z-40 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold leading-none tracking-tight text-black shadow-[0_6px_18px_rgba(0,0,0,0.85)] whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
+                        className="liquid-glass-panel hidden sm:block pointer-events-none absolute right-0 bottom-full mb-3 z-40 rounded-full px-3 py-1 text-[11px] font-semibold leading-none tracking-tight text-white whitespace-nowrap opacity-0 translate-y-1 transition-[opacity,transform] duration-150 group-hover/ctrl:opacity-100 group-hover/ctrl:translate-y-0"
                       >
                         {isFullscreen ? copy.exitFullscreenTooltip : copy.fullscreenTooltip}
                       </span>
@@ -1999,7 +2004,7 @@ export function CinemaPlayerModal({
                   </div>
                 </div>
 
-                {/* Expandable Episodes Strip (Bottom of Player like Prime Video) */}
+                {/* Expandable Episodes Strip */}
                 <AnimatePresence>
                   {episodesOpen && isSeries && !isTrailerMode && (
                     <motion.div
@@ -2019,13 +2024,13 @@ export function CinemaPlayerModal({
                               onClick={() =>
                                 handleSwitchEpisode(activeSeason, ep.episodeNumber, ep.runtime)
                               }
-                              className={`group/ep relative w-52 sm:w-60 shrink-0 overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
+                              className={`liquid-glass-panel group/ep relative w-52 sm:w-60 shrink-0 overflow-hidden rounded-2xl p-1 text-left transition-all cursor-pointer ${
                                 isCurrent
-                                  ? 'border-white bg-[#141416]/[0.92] shadow-[0_0_24px_rgba(255,255,255,0.18)]'
-                                  : 'border-white/[0.08] bg-[#141416]/[0.85] hover:border-white/30'
+                                  ? 'ring-2 ring-[#FF5C63]/85 shadow-[0_0_26px_rgba(229,9,20,0.34)]'
+                                  : 'hover:ring-1 hover:ring-white/40'
                               }`}
                             >
-                              <div className="relative aspect-video w-full overflow-hidden bg-[#141416]">
+                              <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#141416]">
                                 <TmdbImage
                                   src={ep.stillUrl || ep.stillThumbUrl || heroImage}
                                   fallbackSrcs={[ep.stillThumbUrl, heroImage]}
@@ -2040,8 +2045,8 @@ export function CinemaPlayerModal({
                                   }
                                 />
                                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                                <div className="absolute inset-x-2.5 bottom-2 flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-bold text-white/95 truncate">
+                                <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                                  <span className="liquid-glass-nav rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white/95 truncate">
                                     Ep.{ep.episodeNumber} · {ep.name}
                                   </span>
                                 </div>

@@ -245,7 +245,7 @@ function PersonAvatar({
   if (!src || failed) {
     return (
       <div
-        className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.08] text-white/70`}
+        className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]`}
       >
         <User className="h-1/2 w-1/2" strokeWidth={1.6} />
       </div>
@@ -257,7 +257,7 @@ function PersonAvatar({
       src={src}
       alt={name}
       onError={() => setFailed(true)}
-      className={`${sizeClass} shrink-0 rounded-full border border-white/10 bg-white/10 object-cover object-top`}
+      className={`${sizeClass} shrink-0 rounded-full border border-white/25 bg-white/10 object-cover object-top shadow-[0_6px_18px_rgba(0,0,0,0.45)]`}
     />
   );
 }
@@ -424,14 +424,14 @@ export function InSceneXRayDrawer({
             transition={{duration: 0.2, ease: [0.16, 1, 0.3, 1]}}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-white/10 bg-[#0c0c10]/[0.94] text-white backdrop-blur-[40px] backdrop-saturate-150 shadow-[0_24px_80px_rgba(0,0,0,0.92)] transition-[width] duration-200 ${
+            className={`liquid-glass-panel fixed inset-y-0 left-0 sm:inset-y-3 sm:left-3 z-40 flex flex-col overflow-hidden sm:rounded-[28px] text-white transition-[width] duration-200 ${
               isExpandedWidth
                 ? 'w-full sm:w-[680px] lg:w-[760px]'
-                : 'w-full sm:w-[400px]'
+                : 'w-full sm:w-[404px]'
             }`}
           >
             {/* Header */}
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4 pt-[env(safe-area-inset-top,0px)]">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.12] px-4 pt-[env(safe-area-inset-top,0px)]">
               <div className="flex min-w-0 items-center gap-2.5">
                 {activePerson && (
                   <button
@@ -442,101 +442,116 @@ export function InSceneXRayDrawer({
                       setLightboxIndex(null);
                     }}
                     aria-label={copy.backAria}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                    className="liquid-glass-nav flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/90 transition-transform hover:scale-105 hover:text-white active:scale-95 cursor-pointer"
                   >
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeft className="h-4.5 w-4.5" />
                   </button>
                 )}
-                <h2 className="font-display truncate text-base font-bold tracking-tight text-white">
+                <h2 className="font-display truncate text-base font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
                   {activePerson ? activePerson.name : copy.panelTitle}
                 </h2>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsExpandedWidth((prev) => !prev)}
                   aria-label={isExpandedWidth ? copy.collapseAria : copy.expandAria}
                   title={isExpandedWidth ? copy.collapseAria : copy.expandAria}
-                  className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="liquid-glass-nav hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-white/85 transition-transform hover:scale-105 hover:text-white active:scale-95 cursor-pointer"
                 >
                   {isExpandedWidth ? (
-                    <Minimize2 className="h-4 w-4" />
+                    <Minimize2 className="h-3.5 w-3.5" />
                   ) : (
-                    <Maximize2 className="h-4 w-4" />
+                    <Maximize2 className="h-3.5 w-3.5" />
                   )}
                 </button>
-                <span aria-hidden="true" className="hidden sm:block mx-1 h-4 w-px bg-white/15" />
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label={copy.closeAria}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="liquid-glass-nav flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition-transform hover:scale-105 hover:text-white active:scale-95 cursor-pointer"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Underline Tabs */}
+            {/* Liquid Glass Segmented Tabs */}
             {!activePerson ? (
-              <div className="flex shrink-0 border-b border-white/10 px-4">
-                <button
-                  type="button"
-                  onClick={() => setListTab('scene')}
-                  className={`relative flex-1 py-3 text-center text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                    listTab === 'scene'
-                      ? 'text-white'
-                      : 'text-white/55 hover:text-white/85'
-                  }`}
-                >
-                  {copy.tabScene}
-                  {listTab === 'scene' && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />
-                  )}
-                </button>
-                {hasCrew && (
+              <div className="shrink-0 px-4 pt-3 pb-1">
+                <div className="liquid-glass-nav flex items-center gap-1 rounded-full p-1">
                   <button
                     type="button"
-                    onClick={() => setListTab('crew')}
-                    className={`relative flex-1 py-3 text-center text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                      listTab === 'crew'
+                    onClick={() => setListTab('scene')}
+                    className={`relative flex-1 rounded-full py-2 text-center text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
+                      listTab === 'scene'
                         ? 'text-white'
-                        : 'text-white/55 hover:text-white/85'
+                        : 'text-white/60 hover:text-white/90'
                     }`}
                   >
-                    {copy.tabCrew}
-                    {listTab === 'crew' && (
-                      <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />
+                    {listTab === 'scene' && (
+                      <motion.span
+                        layoutId="xray-list-tab-pill"
+                        transition={{type: 'spring', stiffness: 420, damping: 34}}
+                        className="liquid-glass-btn-primary pointer-events-none absolute inset-0 rounded-full"
+                      />
                     )}
+                    <span className="relative z-10">{copy.tabScene}</span>
                   </button>
-                )}
+                  {hasCrew && (
+                    <button
+                      type="button"
+                      onClick={() => setListTab('crew')}
+                      className={`relative flex-1 rounded-full py-2 text-center text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
+                        listTab === 'crew'
+                          ? 'text-white'
+                          : 'text-white/60 hover:text-white/90'
+                      }`}
+                    >
+                      {listTab === 'crew' && (
+                        <motion.span
+                          layoutId="xray-list-tab-pill"
+                          transition={{type: 'spring', stiffness: 420, damping: 34}}
+                          className="liquid-glass-btn-primary pointer-events-none absolute inset-0 rounded-full"
+                        />
+                      )}
+                      <span className="relative z-10">{copy.tabCrew}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
-              <div className="flex shrink-0 border-b border-white/10 px-4">
-                {(
-                  [
-                    {id: 'bio', label: copy.tabBio},
-                    {id: 'knownFor', label: copy.tabKnownFor},
-                    {id: 'photos', label: copy.tabPhotos},
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setDetailTab(tab.id)}
-                    className={`relative flex-1 py-3 text-center text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                      detailTab === tab.id
-                        ? 'text-white'
-                        : 'text-white/55 hover:text-white/85'
-                    }`}
-                  >
-                    {tab.label}
-                    {detailTab === tab.id && (
-                      <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-white" />
-                    )}
-                  </button>
-                ))}
+              <div className="shrink-0 px-4 pt-3 pb-1">
+                <div className="liquid-glass-nav flex items-center gap-1 rounded-full p-1">
+                  {(
+                    [
+                      {id: 'bio', label: copy.tabBio},
+                      {id: 'knownFor', label: copy.tabKnownFor},
+                      {id: 'photos', label: copy.tabPhotos},
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setDetailTab(tab.id)}
+                      className={`relative flex-1 rounded-full py-2 text-center text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap px-2 ${
+                        detailTab === tab.id
+                          ? 'text-white'
+                          : 'text-white/60 hover:text-white/90'
+                      }`}
+                    >
+                      {detailTab === tab.id && (
+                        <motion.span
+                          layoutId="xray-detail-tab-pill"
+                          transition={{type: 'spring', stiffness: 420, damping: 34}}
+                          className="liquid-glass-btn-primary pointer-events-none absolute inset-0 rounded-full"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -564,13 +579,15 @@ export function InSceneXRayDrawer({
                     return (
                       <div
                         key={`${k}-${idx}`}
-                        className="overflow-hidden rounded-xl border border-white/10 bg-[#141416]/[0.85] transition-colors hover:border-white/20"
+                        className={`liquid-glass-panel overflow-hidden rounded-[20px] transition-all duration-200 ${
+                          isOpen ? 'ring-1 ring-inset ring-[#FF5C63]/35' : 'hover:border-white/30'
+                        }`}
                       >
                         <button
                           type="button"
                           onClick={() => toggleCard(person)}
                           aria-expanded={isOpen}
-                          className="flex w-full items-center gap-3.5 p-3.5 text-left cursor-pointer"
+                          className="flex w-full items-center gap-3.5 p-3.5 text-left transition-colors hover:bg-white/[0.04] cursor-pointer"
                         >
                           <PersonAvatar
                             src={avatarUrl}
@@ -582,20 +599,26 @@ export function InSceneXRayDrawer({
                               {person.name}
                             </p>
                             {character && (
-                              <p className="mt-0.5 truncate text-xs text-white/60">
+                              <p className="mt-0.5 truncate text-xs text-white/65">
                                 {copy.rolePrefix}:{' '}
-                                <span className="font-semibold text-white/90">{character}</span>
+                                <span className="font-semibold text-white/95">{character}</span>
                               </p>
                             )}
                             {!character && roleLabel && (
-                              <p className="mt-0.5 truncate text-xs text-white/70">{roleLabel}</p>
+                              <p className="mt-0.5 truncate text-xs text-white/75">{roleLabel}</p>
                             )}
                           </div>
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-transform duration-200 ${
+                              isOpen
+                                ? 'liquid-glass-btn-primary text-white'
+                                : 'liquid-glass-nav text-white/85'
+                            }`}
+                          >
                             {isOpen ? (
-                              <ChevronUp className="h-4 w-4" />
+                              <ChevronUp className="h-3.5 w-3.5" />
                             ) : (
-                              <ChevronDown className="h-4 w-4" />
+                              <ChevronDown className="h-3.5 w-3.5" />
                             )}
                           </span>
                         </button>
@@ -609,18 +632,18 @@ export function InSceneXRayDrawer({
                               transition={{duration: 0.18, ease: [0.16, 1, 0.3, 1]}}
                               className="overflow-hidden"
                             >
-                              <div className="space-y-3 border-t border-white/10 px-3.5 pb-3.5 pt-3 text-xs">
+                              <div className="space-y-3 border-t border-white/[0.1] px-3.5 pb-3.5 pt-3 text-xs">
                                 {isLoading ? (
                                   <div className="space-y-2 py-1">
-                                    <div className="h-3.5 w-3/4 animate-pulse rounded bg-white/10" />
-                                    <div className="h-3.5 w-1/2 animate-pulse rounded bg-white/10" />
-                                    <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/10" />
+                                    <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-white/10" />
+                                    <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-white/10" />
+                                    <div className="h-3.5 w-2/3 animate-pulse rounded-full bg-white/10" />
                                   </div>
                                 ) : detail && detail.person ? (
                                   <div className="space-y-2">
                                     {(birthFormatted || place) && (
-                                      <div className="grid grid-cols-[108px_1fr] gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2">
-                                        <span className="font-medium text-white/55">
+                                      <div className="grid grid-cols-[108px_1fr] gap-2.5 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.08] px-2.5 py-2">
+                                        <span className="font-medium text-white/60">
                                           {copy.born}
                                         </span>
                                         <span className="leading-snug text-white/95">
@@ -636,7 +659,7 @@ export function InSceneXRayDrawer({
 
                                     {deathFormatted && (
                                       <div className="grid grid-cols-[108px_1fr] gap-2.5 px-2.5 py-1">
-                                        <span className="font-medium text-white/55">
+                                        <span className="font-medium text-white/60">
                                           {copy.died}
                                         </span>
                                         <span className="text-white/90">{deathFormatted}</span>
@@ -645,7 +668,7 @@ export function InSceneXRayDrawer({
 
                                     {topKnownFor.length > 0 && (
                                       <div className="grid grid-cols-[108px_1fr] gap-2.5 px-2.5 py-1">
-                                        <span className="font-medium text-white/55">
+                                        <span className="font-medium text-white/60">
                                           {copy.knownFor}
                                         </span>
                                         <ul className="space-y-1 text-white/95">
@@ -660,8 +683,8 @@ export function InSceneXRayDrawer({
                                     )}
 
                                     {deptLabel && (
-                                      <div className="grid grid-cols-[108px_1fr] gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2">
-                                        <span className="font-medium text-white/55">
+                                      <div className="grid grid-cols-[108px_1fr] gap-2.5 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.08] px-2.5 py-2">
+                                        <span className="font-medium text-white/60">
                                           {copy.department}
                                         </span>
                                         <span className="text-white/90">{deptLabel}</span>
@@ -669,7 +692,7 @@ export function InSceneXRayDrawer({
                                     )}
                                   </div>
                                 ) : (
-                                  <p className="py-1 text-white/60">{copy.noData}</p>
+                                  <p className="py-1 text-white/65">{copy.noData}</p>
                                 )}
 
                                 <button
@@ -683,11 +706,11 @@ export function InSceneXRayDrawer({
                                       profileUrl: avatarUrl,
                                     })
                                   }
-                                  className="mt-1 flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2.5 text-left text-xs font-semibold text-white transition-colors hover:border-white/25 hover:bg-white/[0.1] cursor-pointer"
+                                  className="liquid-glass-nav mt-1 flex w-full items-center gap-2.5 rounded-full px-4 py-2.5 text-left text-xs font-semibold text-white/95 transition-[transform,color,border-color] duration-200 hover:scale-[1.015] hover:border-white/40 hover:text-white active:scale-[0.985] cursor-pointer"
                                 >
-                                  <Images className="h-4 w-4 shrink-0 text-white/80" />
+                                  <Images className="h-4 w-4 shrink-0 text-white/85" />
                                   <span className="flex-1">{copy.viewMore}</span>
-                                  <ChevronRight className="h-4 w-4 shrink-0 text-white/60" />
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-white/75" />
                                 </button>
                               </div>
                             </motion.div>
@@ -771,7 +794,7 @@ export function InSceneXRayDrawer({
                             ))}
                         </div>
                       ) : (
-                        <p className="rounded-xl border border-white/10 bg-[#141416]/80 p-4 text-sm text-white/65">
+                        <p className="liquid-glass-panel rounded-[20px] p-4 text-sm text-white/70">
                           {copy.noBio}
                         </p>
                       )}
@@ -786,7 +809,7 @@ export function InSceneXRayDrawer({
                               profileUrl: activeDetails?.person?.profileUrl || activePerson.profileUrl,
                             })
                           }
-                          className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-black transition-colors hover:bg-white/90 cursor-pointer"
+                          className="liquid-glass-btn-primary flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-xs sm:text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                         >
                           <Search className="h-4 w-4" />
                           <span>{copy.fullFilmographySearch}</span>
@@ -805,7 +828,7 @@ export function InSceneXRayDrawer({
                               profileUrl: activeDetails?.person?.profileUrl || activePerson.profileUrl,
                             })
                           }
-                          className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-white/[0.12] cursor-pointer"
+                          className="liquid-glass-nav flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                         >
                           <Search className="h-4 w-4" />
                           <span>{copy.fullFilmographySearch}</span>
@@ -823,9 +846,9 @@ export function InSceneXRayDrawer({
                               key={work.id}
                               type="button"
                               onClick={() => onSelectTitle?.(work)}
-                              className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#141416] text-left transition-all hover:border-white/30 cursor-pointer"
+                              className="liquid-glass-panel group flex flex-col overflow-hidden rounded-2xl p-1 text-left transition-all hover:scale-[1.02] hover:border-white/35 cursor-pointer"
                             >
-                              <div className="relative aspect-[2/3] w-full overflow-hidden bg-white/[0.04]">
+                              <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-white/[0.04]">
                                 <TmdbImage
                                   src={work.poster || work.backdropCard || work.backdrop}
                                   fallbackSrcs={[work.backdropCard, work.backdrop]}
@@ -840,17 +863,17 @@ export function InSceneXRayDrawer({
                                   }
                                 />
                                 {typeof work.voteAverage === 'number' && work.voteAverage > 0 && (
-                                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm">
+                                  <span className="liquid-glass-nav absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white">
                                     <Star className="h-3 w-3 fill-[#F5C518] text-[#F5C518]" />
                                     {work.voteAverage.toFixed(1)}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex flex-1 flex-col gap-0.5 p-2.5">
+                              <div className="flex flex-1 flex-col gap-0.5 p-2">
                                 <p className="line-clamp-2 text-xs font-bold leading-snug text-white">
                                   {work.title}
                                 </p>
-                                <p className="mt-auto text-[11px] text-white/55">
+                                <p className="mt-auto text-[11px] text-white/60">
                                   {getTitleTypeLabel(work, copy)}
                                   {work.year ? ` · ${work.year}` : ''}
                                 </p>
@@ -859,7 +882,7 @@ export function InSceneXRayDrawer({
                           ))}
                         </div>
                       ) : (
-                        <p className="rounded-xl border border-white/10 bg-[#141416]/80 p-4 text-sm text-white/65">
+                        <p className="liquid-glass-panel rounded-[20px] p-4 text-sm text-white/70">
                           {copy.noKnownFor}
                         </p>
                       )}
@@ -875,19 +898,19 @@ export function InSceneXRayDrawer({
                           key={`${img.url}-${idx}`}
                           type="button"
                           onClick={() => setLightboxIndex(idx)}
-                          className="group relative aspect-[2/3] overflow-hidden rounded-lg border border-white/10 bg-[#141416] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+                          className="liquid-glass-panel group relative aspect-[2/3] overflow-hidden rounded-2xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                         >
                           <img
                             src={img.thumbUrl || img.url}
                             alt={`${activePerson.name} ${idx + 1}`}
                             loading="lazy"
-                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                            className="h-full w-full rounded-xl object-cover object-top transition-transform duration-300 group-hover:scale-105"
                           />
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <p className="rounded-xl border border-white/10 bg-[#141416]/80 p-4 text-sm text-white/65">
+                    <p className="liquid-glass-panel rounded-[20px] p-4 text-sm text-white/70">
                       {copy.noPhotos}
                     </p>
                   )}
@@ -922,7 +945,7 @@ export function InSceneXRayDrawer({
                 setLightboxIndex(null);
               }}
               aria-label={copy.closeLightboxAria}
-              className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+              className="liquid-glass-nav absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -940,7 +963,7 @@ export function InSceneXRayDrawer({
                     );
                   }}
                   aria-label={copy.prevPhotoAria}
-                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                  className="liquid-glass-nav absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   <ChevronLeft className="h-6 w-6" />
                 </button>
@@ -953,7 +976,7 @@ export function InSceneXRayDrawer({
                     );
                   }}
                   aria-label={copy.nextPhotoAria}
-                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                  className="liquid-glass-nav absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </button>
@@ -964,11 +987,11 @@ export function InSceneXRayDrawer({
               src={currentLightboxImage.url}
               alt={activePerson?.name ?? copy.tabPhotos}
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] max-w-[90vw] rounded-xl border border-white/10 object-contain shadow-2xl"
+              className="max-h-[88dvh] max-w-[90vw] rounded-2xl border border-white/20 object-contain shadow-2xl"
             />
 
             {lightboxIndex !== null && (
-              <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white/85 tabular-nums">
+              <span className="liquid-glass-nav absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full px-3.5 py-1 text-xs font-semibold text-white/95 tabular-nums">
                 {lightboxIndex + 1} / {activeImages.length}
               </span>
             )}

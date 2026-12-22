@@ -102,9 +102,9 @@ export function PWAInstallButton({
         <button
           type="button"
           onClick={handleAction}
-          className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-4 text-xs sm:text-[13px] font-medium text-white/90 transition-colors hover:border-white/50 hover:bg-white/[0.12] hover:text-white cursor-pointer whitespace-nowrap"
+          className="liquid-glass-nav inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs sm:text-[13px] font-medium text-white/95 transition-[transform,border-color,color] duration-200 hover:scale-[1.03] hover:border-white/45 hover:text-white active:scale-[0.97] cursor-pointer whitespace-nowrap"
         >
-          <Download className="h-4 w-4 text-white/80" />
+          <Download className="h-4 w-4 text-white/85" />
           <span>{isInstallable ? copy.installButton : copy.installIOSButton}</span>
         </button>
       )}
@@ -141,7 +141,7 @@ export function PWAInstallButton({
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   aria-label={copy.close}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="liquid-glass-nav flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -167,7 +167,7 @@ export function PWAInstallButton({
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-6 h-11 w-full rounded-xl bg-white text-sm font-semibold text-black transition-colors hover:bg-white/90 cursor-pointer"
+                className="liquid-glass-btn-primary mt-6 h-11 w-full rounded-full text-sm font-semibold text-white transition-transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
               >
                 {copy.close}
               </button>

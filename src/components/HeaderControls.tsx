@@ -67,9 +67,9 @@ export function HeaderControls({
     LANGUAGE_OPTIONS.find((opt) => opt.code === language)?.label ?? 'Português';
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+    <div className="relative z-10 flex items-center gap-2 sm:gap-3 shrink-0">
       {/* Language selector */}
-      <div ref={dropdownRef} className="relative z-30">
+      <div ref={dropdownRef} className="relative z-40">
         <button
           type="button"
           onClick={() => setLangOpen((prev) => !prev)}
@@ -96,12 +96,12 @@ export function HeaderControls({
             <motion.div
               role="listbox"
               aria-label={languageAria}
-              initial={{opacity: 0, y: -8, scale: 0.95}}
+              initial={{opacity: 0, y: -8, scale: 0.96}}
               animate={{opacity: 1, y: 0, scale: 1}}
               exit={{opacity: 0, y: -6, scale: 0.96}}
-              transition={{type: 'spring', stiffness: 340, damping: 28, mass: 0.8}}
+              transition={{type: 'spring', stiffness: 360, damping: 28, mass: 0.8}}
               style={{transformOrigin: 'top right'}}
-              className="liquid-glass-panel absolute right-0 top-full mt-3.5 sm:mt-4 w-48 overflow-hidden rounded-[20px] p-1.5 z-50 shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
+              className="liquid-glass-panel absolute right-0 top-full mt-5 sm:mt-7 md:mt-8 w-48 overflow-hidden rounded-[20px] p-1.5 z-50 shadow-[0_22px_54px_rgba(0,0,0,0.88)]"
             >
               {LANGUAGE_OPTIONS.map((option, idx) => {
                 const selected = option.code === language;

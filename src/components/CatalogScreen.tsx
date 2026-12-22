@@ -60,7 +60,7 @@ import {
 import {useMobileScrollLock} from '../lib/mobileScrollLock';
 import type {AccountModalLaunch} from './AccountModal';
 import {CINEMA_EASE, ScrollProgressHairline, VIEWPORT_ONCE} from './CinemaMotion';
-import {KinooCardMark, KinooMonogram, KinooScrollLogo} from './KinooWordmark';
+import {KinooCardMark, KinooMonogram} from './KinooWordmark';
 import {MobileBottomNav} from './MobileBottomNav';
 import {MobileBottomSheet} from './MobileBottomSheet';
 import {PersonalizedTitleArtwork} from './PersonalizedTitleArtwork';
@@ -1895,23 +1895,13 @@ export function CatalogScreen({
       <ScrollProgressHairline />
       {/* Sticky Floating Glass Top Bar */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-3 md:px-7">
-        <div className="pointer-events-auto relative mx-auto w-full rounded-2xl md:rounded-[20px]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.12] bg-[linear-gradient(135deg,rgba(255,255,255,0.065)_0%,rgba(255,255,255,0.025)_55%,rgba(255,255,255,0.015)_100%),linear-gradient(180deg,rgba(12,12,16,0.14)_0%,rgba(12,12,16,0.22)_100%)] backdrop-blur-md backdrop-saturate-150 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
-          />
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-2xl md:rounded-[20px] border border-white/[0.15] bg-[linear-gradient(135deg,rgba(255,255,255,0.085)_0%,rgba(255,255,255,0.04)_55%,rgba(255,255,255,0.025)_100%),linear-gradient(180deg,rgba(12,12,16,0.52)_0%,rgba(12,12,16,0.62)_100%)] backdrop-blur-xl backdrop-saturate-150 shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition-opacity duration-300 ${
-              headerSolid || isSearchMode || isPersonMode ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          <div className="relative z-10 flex h-16 md:h-[68px] w-full items-center justify-between gap-2 md:gap-6 px-3 sm:px-5 md:px-6 lg:px-7">
+        <div className="pointer-events-auto relative mx-auto w-full">
+          <div className="relative z-10 flex h-[66px] md:h-[76px] w-full items-center justify-between gap-2 md:gap-6 px-2 sm:px-4 md:px-6 lg:px-7">
           {/* Mobile Full-Width Inline Search Mode (<md) */}
           {searchOpen && (
             <div
               ref={mobileSearchContainerRef}
-              className="flex w-full items-center gap-1.5 md:hidden"
+              className="liquid-glass-nav flex w-full items-center gap-1.5 rounded-full px-1.5 md:hidden"
             >
               <button
                 type="button"
@@ -1973,10 +1963,7 @@ export function CatalogScreen({
               aria-label={homeAria}
               className="inline-flex min-h-[44px] md:min-h-0 shrink-0 items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooScrollLogo
-                expanded={headerSolid || isSearchMode || isPersonMode}
-                heightClass="h-9 sm:h-10 md:h-11.5"
-              />
+              <KinooMonogram className="h-[52px] sm:h-[58px] md:h-[64px] w-auto shrink-0" />
             </button>
 
             <nav
@@ -2604,7 +2591,7 @@ export function CatalogScreen({
                           transition={{duration: 0.5, delay: 0.04, ease: CINEMA_EASE}}
                           className="inline-flex items-center gap-2"
                         >
-                          <KinooMonogram className="h-6 sm:h-7.5 md:h-8 w-auto shrink-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]" />
+                          <KinooMonogram className="h-10 sm:h-12 md:h-14 w-auto shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]" />
                           <span className="text-[11px] sm:text-[13px] font-bold uppercase tracking-[0.26em] text-white/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.98)]">
                             {heroKickerLabel}
                           </span>

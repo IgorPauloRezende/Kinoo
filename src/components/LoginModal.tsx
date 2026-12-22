@@ -821,7 +821,7 @@ export function LoginModal({
               aria-label={copy.closeAria}
               className="inline-flex min-h-[44px] items-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914] cursor-pointer"
             >
-              <KinooWordmark className="h-9 w-auto sm:h-12" />
+              <KinooWordmark className="h-[56px] w-auto sm:h-[74px]" />
             </button>
 
             <button
