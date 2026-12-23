@@ -2050,7 +2050,7 @@ export function CatalogScreen({
 
             <nav
               aria-label={copy.nav.home}
-              className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"
+              className="liquid-glass-nav hidden md:flex items-center gap-1 rounded-full p-1.5 text-[13.5px]"
             >
               {navItems.map((nav) => {
                 const active = navSection === nav.id && !isSearchMode && !isPersonMode;
@@ -2065,10 +2065,10 @@ export function CatalogScreen({
                       onClearSelectedPerson?.();
                       window.scrollTo({top: 0, behavior: 'smooth'});
                     }}
-                    className={`relative z-10 cursor-pointer rounded-full px-4 py-[7px] lg:px-5 transition-colors duration-200 whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                    className={`relative z-10 cursor-pointer rounded-full px-4 py-1.5 lg:px-5 transition-colors duration-200 whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
                       active
-                        ? 'font-medium text-white'
-                        : 'font-normal text-white/55 hover:text-white/90'
+                        ? 'font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]'
+                        : 'font-medium text-white/75 hover:text-white hover:bg-white/[0.06]'
                     }`}
                   >
                     {active && (
@@ -2077,7 +2077,7 @@ export function CatalogScreen({
                         aria-hidden="true"
                         className="liquid-glass-nav-active pointer-events-none absolute inset-0 rounded-full"
                         initial={false}
-                        transition={{type: 'spring', stiffness: 420, damping: 34}}
+                        transition={{type: 'spring', stiffness: 380, damping: 30}}
                       />
                     )}
                     <span className="relative z-10">{nav.label}</span>

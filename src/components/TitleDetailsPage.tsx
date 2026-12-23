@@ -659,14 +659,14 @@ export function TitleDetailsPage({
 
             <nav
               aria-label={copy.nav.home}
-              className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"
+              className="liquid-glass-nav hidden md:flex items-center gap-1 rounded-full p-1.5 text-[13.5px]"
             >
               {navItems.map((nav) => (
                 <button
                   key={nav.id}
                   type="button"
                   onClick={() => onBackToCatalog(nav.id, 'all')}
-                  className="relative z-10 cursor-pointer rounded-full px-4 py-[7px] lg:px-5 font-normal text-white/55 transition-colors duration-200 hover:bg-black/20 hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                  className="relative z-10 cursor-pointer rounded-full px-4 py-1.5 lg:px-5 font-medium text-white/75 transition-colors duration-200 hover:bg-white/[0.08] hover:text-white whitespace-nowrap select-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 >
                   {nav.label}
                 </button>
