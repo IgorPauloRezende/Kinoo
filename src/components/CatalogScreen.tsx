@@ -2028,12 +2028,26 @@ export function CatalogScreen({
             </div>
           )}
 
-          {/* Zone 1: Brand + Netflix Navigation Links */}
+          {/* Zone 1: Brand + Navigation Links */}
           <div
-            className={`items-center gap-6 lg:gap-9 shrink-0 ${
+            className={`items-center gap-4 sm:gap-6 lg:gap-8 shrink-0 ${
               searchOpen ? 'hidden md:flex' : 'flex'
             }`}
           >
+            <button
+              type="button"
+              onClick={() => {
+                setNavSection('home');
+                setSearchQuery('');
+                onClearSelectedPerson?.();
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}
+              aria-label={homeAria}
+              className="inline-flex items-center rounded-md p-1 transition-transform duration-200 hover:scale-[1.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+            >
+              <KinooMonogram className="h-7 sm:h-8 w-auto" />
+            </button>
+
             <nav
               aria-label={copy.nav.home}
               className="liquid-glass-nav hidden md:flex items-center gap-0.5 lg:gap-1 rounded-full p-1 text-[13.5px]"

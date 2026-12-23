@@ -635,7 +635,7 @@ export function TitleDetailsPage({
           )}
 
           <div
-            className={`items-center gap-6 lg:gap-9 shrink-0 ${
+            className={`items-center gap-3 md:gap-6 lg:gap-8 shrink-0 ${
               searchOpen ? 'hidden md:flex' : 'flex'
             }`}
           >
@@ -646,6 +646,15 @@ export function TitleDetailsPage({
               className="liquid-glass-nav flex md:hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/90 hover:text-white hover:border-white/35 active:scale-95 transition-[transform,color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
               <ArrowLeft className="h-[19px] w-[19px]" strokeWidth={2} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onBackToCatalog('home', 'all')}
+              aria-label={homeAria}
+              className="hidden md:inline-flex items-center rounded-md p-1 transition-transform duration-200 hover:scale-[1.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
+            >
+              <KinooMonogram className="h-8 w-auto" />
             </button>
 
             <nav

@@ -24,7 +24,7 @@ import {
 import {CinemaPlayerModal} from './components/CinemaPlayerModal';
 import {HeaderControls} from './components/HeaderControls';
 import {KalifixTiltedHero} from './components/KalifixTiltedHero';
-import {KinooRefreshLoader} from './components/KinooWordmark';
+import {KalifixWordmark, KinooRefreshLoader} from './components/KinooWordmark';
 import {LiquidGlassScrollbar} from './components/LiquidGlassScrollbar';
 import {LavaButton} from './components/LavaButton';
 import {type AuthModalMode, LoginModal} from './components/LoginModal';
@@ -703,9 +703,21 @@ export default function App() {
                     <div className="crimson-grain-surface absolute inset-0 opacity-[0.06] mix-blend-overlay" />
                   </div>
 
-                  {/* Floating Minimal Header (NO outer bar — individual Liquid Glass controls, logo hidden) */}
+                  {/* Floating Minimal Header (NO outer bar — individual Liquid Glass controls) */}
                   <header className="relative z-40 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3 sm:px-7 sm:pt-5 md:px-10">
-                    <div aria-hidden="true" className="hidden lg:block lg:w-[140px] shrink-0" />
+                    <div className="flex items-center lg:w-[156px] shrink-0">
+                      <a
+                        href="#top"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }}
+                        aria-label={t.homeAria}
+                        className="inline-flex items-center rounded-md p-1 transition-transform duration-200 hover:scale-[1.04] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                      >
+                        <KalifixWordmark className="h-7 sm:h-8 md:h-9 w-auto" />
+                      </a>
+                    </div>
 
                     <nav
                       aria-label="Navegação principal"

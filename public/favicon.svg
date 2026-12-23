@@ -1,23 +1,32 @@
 <svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#140407" />
-      <stop offset="100%" stop-color="#050507" />
+      <stop offset="0%" stop-color="#141822" />
+      <stop offset="100%" stop-color="#07090D" />
     </linearGradient>
-    <linearGradient id="br" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#00D96F" />
-      <stop offset="50%" stop-color="#FFD21F" />
-      <stop offset="100%" stop-color="#E50914" />
+    <linearGradient id="lgPillar" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="30%" stop-color="#D4DFEE" stop-opacity="0.16" />
+      <stop offset="60%" stop-color="#141822" stop-opacity="0.52" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.26" />
     </linearGradient>
-    <linearGradient id="kr" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FF9CA2" />
-      <stop offset="35%" stop-color="#E50914" />
-      <stop offset="100%" stop-color="#8A030B" />
+    <linearGradient id="lgDiag" x1="120" y1="0" x2="430" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="28%" stop-color="#E0EAF6" stop-opacity="0.24" />
+      <stop offset="60%" stop-color="#161B26" stop-opacity="0.40" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.40" />
+    </linearGradient>
+    <linearGradient id="lgRim" x1="0" y1="0" x2="0" y2="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="32%" stop-color="#E4EDFA" stop-opacity="0.60" />
+      <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#bg)" />
-  <g transform="translate(10, 6) skewX(-5) scale(0.76)">
-    <path d="M 10 8 C 16 6 23 7 27 9 L 26 32 L 43 8 C 49 6 57 8 60 13 L 40 40 L 62 70 C 57 76 48 78 42 74 L 27 52 L 26 74 C 20 77 13 76 9 72 Z" transform="translate(4, 4)" fill="url(#br)" />
-    <path d="M 10 8 C 16 6 23 7 27 9 L 26 32 L 43 8 C 49 6 57 8 60 13 L 40 40 L 62 70 C 57 76 48 78 42 74 L 27 52 L 26 74 C 20 77 13 76 9 72 Z" fill="url(#kr)" stroke="#FFFFFF" stroke-opacity="0.82" stroke-width="1.6" stroke-linejoin="round" />
+  <rect width="64" height="64" rx="14" fill="url(#bg)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
+  <g transform="translate(18.77, 8) scale(0.048)">
+    <path d="M-1.152-1.152 2.305 1002.67c73.273-14.111 130.892-12.569 195.924-18.44V0Z" fill="url(#lgPillar)" stroke="url(#lgRim)" stroke-width="20" stroke-linejoin="round" />
+    <path d="M353.816 0h199.381l2.305 1000.365-202.839-33.422z" fill="url(#lgPillar)" stroke="url(#lgRim)" stroke-width="20" stroke-linejoin="round" />
+    <path d="M1.152 0c4.61 11.525 345.749 981.925 345.749 981.925 56.056-.4 131.219 8.754 205.144 17.288L197.077 0Z" fill="url(#lgDiag)" stroke="url(#lgRim)" stroke-width="22" stroke-linejoin="round" />
   </g>
 </svg>

@@ -425,7 +425,7 @@ function TrendingPosterCard({
               }
             />
 
-            <KinooMonogram className="pointer-events-none absolute left-3 top-3 z-10 h-[28px] sm:h-[34px] w-auto drop-shadow-[0_3px_8px_rgba(0,0,0,0.92)]" />
+            <KinooMonogram className="pointer-events-none absolute left-3 top-3 z-10 h-[28px] sm:h-[34px] w-auto" />
           </div>
         </div>
       </div>
